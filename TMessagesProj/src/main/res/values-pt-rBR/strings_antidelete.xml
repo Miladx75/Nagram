@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="BurnTtlMessage">Queimar</string>
+    <string name="ClearDeleted">Limpar apagadas</string>
+    <string name="ClearDeletedAlertMessage">Tem certeza de que deseja limpar todas as mensagens apagadas deste chat?</string>
+    <string name="ClearMessageDatabase">Limpar BD de mensagens</string>
+    <string name="ClearMessageDatabaseNotification">Banco de dados de mensagens limpo.</string>
+    <string name="CopySticker">Copiar Sticker</string>
+    <string name="CustomDeletedMark">Marca de exclusão personalizada</string>
+    <string name="DeleteKeepLocally">Manter localmente</string>
+    <string name="DeletedMessage">apagada</string>
+    <string name="EditsHistoryMenuText">Histórico de edições</string>
+    <string name="EnableSaveDeletedMessages">Salvar mensagens apagadas</string>
+    <string name="EnableSaveEditsHistory">Salvar histórico de edições</string>
+    <string name="ExportAyuDB">Exportar banco de dados</string>
+    <string name="ForwardsRestrictedInfoAyuDeleted">O encaminhamento não é permitido.</string>
+    <string name="ImportAyuDB">Importar banco de dados</string>
+    <string name="ImportAyuDBAlert">O banco de dados de mensagens atual será substituído. O aplicativo será reiniciado após a importação.</string>
+    <string name="MessageSavingSaveMedia">Salvar mídia</string>
+    <string name="MessageSavingSaveMediaHint">Clique para mais.</string>
+    <string name="MessageSavingSaveMediaInPrivateChannels">... em canais privados</string>
+    <string name="MessageSavingSaveMediaInPrivateChats">... em chats privados</string>
+    <string name="MessageSavingSaveMediaInPrivateGroups">... em grupos privados</string>
+    <string name="MessageSavingSaveMediaInPublicChannels">... em canais públicos</string>
+    <string name="MessageSavingSaveMediaInPublicGroups">... em grupos públicos</string>
+    <string name="SaveDeletedExcluded">Excluir</string>
+    <string name="SaveDeletedExclusionMenu">Salvar apagadas</string>
+    <string name="SaveDeletedMessageForBot">Salvar no chat do bot</string>
+    <string name="SaveDeletedMessageForBotUser">Salvar mensagens do bot</string>
+    <string name="TranslucentDeletedMessages">Mensagens apagadas translúcidas</string>
+    <string name="UseDeletedIcon">Mostrar ícone em vez de \"apagada\"</string>
+    <string name="ViewDeleted">Ver apagadas</string>
+</resources>

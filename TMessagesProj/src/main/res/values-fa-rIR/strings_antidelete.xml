@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="BurnTtlMessage">سوزاندن</string>
+    <string name="ClearDeleted">پاک کردن حذف‌شده‌ها</string>
+    <string name="ClearDeletedAlertMessage">آیا مطمئنید که می‌خواهید تمام پیام‌های حذف شده در این گفتگو را پاک کنید؟</string>
+    <string name="ClearMessageDatabase">پاک کردن پایگاه داده پیام‌ها</string>
+    <string name="ClearMessageDatabaseNotification">پایگاه داده پاک شد.</string>
+    <string name="CopySticker">کپی کردن استیکر</string>
+    <string name="CustomDeletedMark">نماد سفارشی پیام حذف شده</string>
+    <string name="DeleteKeepLocally">نگهداری در حافظه محلی</string>
+    <string name="DeletedMessage">حذف شده</string>
+    <string name="EditsHistoryMenuText">تاریخچه ویرایش</string>
+    <string name="EnableSaveDeletedMessages">نمایش پیام‌های حذف شده</string>
+    <string name="EnableSaveEditsHistory">ذخیره تاریخچه ویرایش پیام‌ها</string>
+    <string name="ForwardsRestrictedInfoAyuDeleted">ارسال پیام ممنوع است.</string>
+    <string name="MessageSavingSaveMedia">ذخیره رسانه‌ها</string>
+    <string name="MessageSavingSaveMediaHint">برای اطلاعات بیشتر کلیک کنید.</string>
+    <string name="MessageSavingSaveMediaInPrivateChannels">... در کانال‌های خصوصی</string>
+    <string name="MessageSavingSaveMediaInPrivateChats">... در گفتگوهای خصوصی</string>
+    <string name="MessageSavingSaveMediaInPrivateGroups">... در گروه‌های خصوصی</string>
+    <string name="MessageSavingSaveMediaInPublicChannels">... در کانال‌های عمومی</string>
+    <string name="MessageSavingSaveMediaInPublicGroups">... در گروه‌های عمومی</string>
+    <string name="SaveDeletedExcluded">مستثنی کردن</string>
+    <string name="SaveDeletedExclusionMenu">ذخیره حذف شده‌ها</string>
+    <string name="SaveDeletedMessageForBot">ذخیره پیام‌های حذف شده ربات‌ها</string>
+    <string name="SaveDeletedMessageForBotUser">ذخیره پیام‌های ربات</string>
+    <string name="TranslucentDeletedMessages">کم‌رنگ کردن پیام‌های حذف شده</string>
+    <string name="UseDeletedIcon">نمایش نماد به جای \"حذف شده\"</string>
+    <string name="ViewDeleted">مشاهده موارد حذف‌شده</string>
+    <string name="ExportAyuDB">خروجی گرفتن از پایگاه داده پیام‌ها</string>
+    <string name="ImportAyuDB">وارد کردن پایگاه داده پیام‌ها</string>
+    <string name="ImportAyuDBAlert">پایگاه داده فعلی پیام‌ها جایگزین می‌شود. برنامه پس از وارد کردن دوباره راه‌اندازی می‌شود.</string>
+</resources>

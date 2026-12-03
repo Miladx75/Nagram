@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="BurnTtlMessage">Quemado</string>
+    <string name="ClearDeleted">Limpiar eliminados</string>
+    <string name="ClearDeletedAlertMessage">¿Estás seguro de que quieres borrar todos los mensajes eliminados de este chat?</string>
+    <string name="ClearMessageDatabase">Limpiar la base de datos de mensajes</string>
+    <string name="ClearMessageDatabaseNotification">Base de datos de mensajes limpiada.</string>
+    <string name="CopySticker">Copiar sticker</string>
+    <string name="CustomDeletedMark">Marca personalizada eliminada</string>
+    <string name="DeleteKeepLocally">Mantener localmente</string>
+    <string name="DeletedMessage">eliminado</string>
+    <string name="EditsHistoryMenuText">Historial de ediciones</string>
+    <string name="EnableSaveDeletedMessages">Guardar Mensajes Borrados</string>
+    <string name="EnableSaveEditsHistory">Guardar Historial de Edición</string>
+    <string name="ForwardsRestrictedInfoAyuDeleted">El reenvío no está permitido.</string>
+    <string name="MessageSavingSaveMedia">Guardar Multimedia</string>
+    <string name="MessageSavingSaveMediaHint">Haga clic para más información.</string>
+    <string name="MessageSavingSaveMediaInPrivateChannels">… en canales privados</string>
+    <string name="MessageSavingSaveMediaInPrivateChats">… en chats privados</string>
+    <string name="MessageSavingSaveMediaInPrivateGroups">… en grupos privados</string>
+    <string name="MessageSavingSaveMediaInPublicChannels">… en canales públicos</string>
+    <string name="MessageSavingSaveMediaInPublicGroups">… en Grupos Públicos</string>
+    <string name="SaveDeletedExcluded">Excluir</string>
+    <string name="SaveDeletedExclusionMenu">Guardar eliminados</string>
+    <string name="SaveDeletedMessageForBot">Guardar en chats de bot</string>
+    <string name="SaveDeletedMessageForBotUser">Guardar mensajes de bot</string>
+    <string name="TranslucentDeletedMessages">Mensajes eliminados translúcidos</string>
+    <string name="UseDeletedIcon">Mostrar icono en lugar de \"eliminado\"</string>
+    <string name="ViewDeleted">Ver eliminados</string>
+</resources>

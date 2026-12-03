@@ -14,6 +14,28 @@ import android.widget.Toast;
 
 import androidx.recyclerview.widget.RecyclerView;
 
+import android.util.TypedValue;
+import android.view.Gravity;
+import android.widget.FrameLayout;
+import android.widget.LinearLayout;
+import android.widget.TextView;
+
+import com.radolyn.ayugram.AyuConstants;
+import com.radolyn.ayugram.database.AyuData;
+import com.radolyn.ayugram.messages.AyuMessagesController;
+
+import org.telegram.messenger.Utilities;
+import org.telegram.ui.ActionBar.BottomSheet;
+import org.telegram.ui.Cells.TextCheckBoxCell;
+import org.telegram.ui.Components.BulletinFactory;
+import org.telegram.ui.Components.LayoutHelper;
+
+import java.io.IOException;
+import java.util.Arrays;
+import java.util.List;
+
+import tw.nekomimi.nekogram.utils.ShareUtil;
+
 import org.telegram.messenger.AndroidUtilities;
 import org.telegram.messenger.ApplicationLoader;
 import org.telegram.messenger.FileLog;
@@ -92,6 +114,22 @@ public class NekoExperimentalSettingsActivity extends BaseNekoXSettingsActivity 
     private final AbstractConfigCell navigationAnimationSpringRow = cellGroup.appendCell(new ConfigCellTextCheck(NaConfig.INSTANCE.getNavigationAnimationSpring()));
     private final AbstractConfigCell useSystemPhotoPickerRow = cellGroup.appendCell(new ConfigCellTextCheck(NaConfig.INSTANCE.getUseSystemPhotoPicker(), LocaleController.getString(R.string.UseSystemPhotoPickerDesc)));
     private final AbstractConfigCell divider0 = cellGroup.appendCell(new ConfigCellDivider());
+
+    // Save deleted messages & edits history (ported from NagramX / AyuGram)
+    private final AbstractConfigCell headerAyuMoments = cellGroup.appendCell(new ConfigCellHeader("AyuMoments"));
+    private final AbstractConfigCell enableSaveDeletedMessagesRow = cellGroup.appendCell(new ConfigCellTextCheck(NaConfig.INSTANCE.getEnableSaveDeletedMessages()));
+    private final AbstractConfigCell enableSaveEditsHistoryRow = cellGroup.appendCell(new ConfigCellTextCheck(NaConfig.INSTANCE.getEnableSaveEditsHistory()));
+    private final AbstractConfigCell messageSavingSaveMediaRow = cellGroup.appendCell(new ConfigCellTextCheck(NaConfig.INSTANCE.getMessageSavingSaveMedia(), LocaleController.getString(R.string.MessageSavingSaveMediaHint)));
+    private final AbstractConfigCell saveDeletedMessageForBotsUserRow = cellGroup.appendCell(new ConfigCellTextCheck(NaConfig.INSTANCE.getSaveDeletedMessageForBotUser()));
+    private final AbstractConfigCell saveDeletedMessageInBotChatRow = cellGroup.appendCell(new ConfigCellTextCheck(NaConfig.INSTANCE.getSaveDeletedMessageForBot()));
+    private final AbstractConfigCell translucentDeletedMessagesRow = cellGroup.appendCell(new ConfigCellTextCheck(NaConfig.INSTANCE.getTranslucentDeletedMessages()));
+    private final AbstractConfigCell useDeletedIconRow = cellGroup.appendCell(new ConfigCellTextCheck(NaConfig.INSTANCE.getUseDeletedIcon()));
+    private final AbstractConfigCell customDeletedMarkRow = cellGroup.appendCell(new ConfigCellTextInput(null, NaConfig.INSTANCE.getCustomDeletedMark(), "", null));
+    private final AbstractConfigCell chatMenuItemViewDeletedRow = cellGroup.appendCell(new ConfigCellTextCheck(NaConfig.INSTANCE.getChatMenuItemViewDeleted(), null, LocaleController.getString(R.string.ViewDeleted)));
+    private final AbstractConfigCell chatMenuItemClearDeletedRow = cellGroup.appendCell(new ConfigCellTextCheck(NaConfig.INSTANCE.getChatMenuItemClearDeleted(), null, LocaleController.getString(R.string.ClearDeleted)));
+    private final AbstractConfigCell clearMessageDatabaseRow = cellGroup.appendCell(new ConfigCellText("ClearMessageDatabase", AyuData.totalSize > 0 ? AndroidUtilities.formatFileSize(AyuData.totalSize) : "...", this::showClearMessageDatabaseAlert));
+    private final AbstractConfigCell exportAyuDBRow = cellGroup.appendCell(new ConfigCellText("ExportAyuDB", this::exportAyuDB));
+    private final AbstractConfigCell dividerAyuMoments = cellGroup.appendCell(new ConfigCellDivider());
     
     private final AbstractConfigCell header2 = cellGroup.appendCell(new ConfigCellHeader(LocaleController.getString("N_Config")));
     private final AbstractConfigCell disableSecondAddressRow = cellGroup.appendCell(new ConfigCellTextCheck(NaConfig.INSTANCE.getDisableSecondAddress()));
@@ -224,6 +262,10 @@ public class NekoExperimentalSettingsActivity extends BaseNekoXSettingsActivity 
                     presentFragment(new RegexFiltersSettingActivity());
                     return;
                 }
+                if (position == cellGroup.rows.indexOf(messageSavingSaveMediaRow) && ((ConfigCellTextCheck) a).isEnabled() && (LocaleController.isRTL && x > AndroidUtilities.dp(76) || !LocaleController.isRTL && x < (view.getMeasuredWidth() - AndroidUtilities.dp(76)))) {
+                    showSaveMediaBottomSheet();
+                    return;
+                }
                 ((ConfigCellTextCheck) a).onClick((TextCheckCell) view);
             } else if (a instanceof ConfigCellSelectBox) {
                 ((ConfigCellSelectBox) a).onClick(view);
@@ -306,6 +348,10 @@ public class NekoExperimentalSettingsActivity extends BaseNekoXSettingsActivity 
                 listAdapter.notifyItemChanged(cellGroup.rows.indexOf(ignoreBlockedRepliesRow));
             } else if (key.equals(NaConfig.INSTANCE.getShowChannelIcon().getKey())) {
                 updateRows();
+            } else if (key.equals(NaConfig.INSTANCE.getEnableSaveDeletedMessages().getKey())
+                    || key.equals(NaConfig.INSTANCE.getUseDeletedIcon().getKey())
+                    || key.equals(NaConfig.INSTANCE.getSaveDeletedMessageForBotUser().getKey())) {
+                updateAyuRows(true);
             } else if (key.equals(NaConfig.INSTANCE.getUseSystemNotificationColor().getKey())) {
                 tooltip.showWithAction(0, UndoView.ACTION_NEED_RESATRT, null, null);
             }
@@ -313,6 +359,8 @@ public class NekoExperimentalSettingsActivity extends BaseNekoXSettingsActivity 
 
         //Cells: Set ListAdapter
         cellGroup.setListAdapter(listView, listAdapter);
+        updateAyuRows(false);
+        AyuData.loadSizes(this);
 
         return superView;
     }
@@ -419,6 +467,165 @@ public class NekoExperimentalSettingsActivity extends BaseNekoXSettingsActivity 
         themeDescriptions.add(new ThemeDescription(listView, 0, new Class[]{TextDetailSettingsCell.class}, new String[]{"valueTextView"}, null, null, null, Theme.key_windowBackgroundWhiteGrayText2));
 
         return themeDescriptions;
+    }
+
+    // --- Save deleted messages / edits history settings (NagramX port) ---
+    private void updateAyuRows(boolean notify) {
+        boolean saveDeleted = NaConfig.INSTANCE.getEnableSaveDeletedMessages().Bool();
+        ((ConfigCellTextCheck) messageSavingSaveMediaRow).setEnabled(saveDeleted);
+        ((ConfigCellTextCheck) saveDeletedMessageForBotsUserRow).setEnabled(saveDeleted);
+        ((ConfigCellTextCheck) saveDeletedMessageInBotChatRow).setEnabled(saveDeleted && NaConfig.INSTANCE.getSaveDeletedMessageForBotUser().Bool());
+        ((ConfigCellTextCheck) translucentDeletedMessagesRow).setEnabled(saveDeleted);
+        ((ConfigCellTextCheck) useDeletedIconRow).setEnabled(saveDeleted);
+        ((ConfigCellTextInput) customDeletedMarkRow).setEnabled(saveDeleted && !NaConfig.INSTANCE.getUseDeletedIcon().Bool());
+        ((ConfigCellTextCheck) chatMenuItemViewDeletedRow).setEnabled(saveDeleted);
+        ((ConfigCellTextCheck) chatMenuItemClearDeletedRow).setEnabled(saveDeleted);
+        if (notify && listAdapter != null) {
+            int from = cellGroup.rows.indexOf(messageSavingSaveMediaRow);
+            int to = cellGroup.rows.indexOf(chatMenuItemClearDeletedRow);
+            if (from >= 0 && to >= from) {
+                listAdapter.notifyItemRangeChanged(from, to - from + 1);
+            }
+        }
+    }
+
+    public void refreshAyuDataSize() {
+        ((ConfigCellText) clearMessageDatabaseRow).setValue(AyuData.totalSize > 0 ? AndroidUtilities.formatFileSize(AyuData.totalSize) : "...");
+        if (listAdapter != null) {
+            listAdapter.notifyItemChanged(cellGroup.rows.indexOf(clearMessageDatabaseRow));
+        }
+    }
+
+    private void showClearMessageDatabaseAlert() {
+        if (getParentActivity() == null) return;
+        AlertDialog dialog = new AlertDialog.Builder(getParentActivity())
+                .setTitle(LocaleController.getString(R.string.ClearMessageDatabase))
+                .setMessage(LocaleController.getString(R.string.AreYouSure))
+                .setPositiveButton(LocaleController.getString(R.string.Clear), (d, which) -> {
+                    AlertDialog progressDialog = new AlertDialog(getParentActivity(), AlertDialog.ALERT_TYPE_SPINNER);
+                    progressDialog.setCanCancel(false);
+                    progressDialog.show();
+                    Utilities.globalQueue.postRunnable(() -> {
+                        AyuMessagesController.getInstance().clean();
+                        AndroidUtilities.runOnUIThread(() -> {
+                            progressDialog.dismiss();
+                            BulletinFactory.of(this).createSimpleBulletin(R.raw.done, LocaleController.getString(R.string.ClearMessageDatabaseNotification)).show();
+                        });
+                        AyuData.loadSizes(this);
+                    });
+                })
+                .setNegativeButton(LocaleController.getString(R.string.Cancel), null)
+                .create();
+        showDialog(dialog);
+        TextView button = (TextView) dialog.getButton(AlertDialog.BUTTON_POSITIVE);
+        if (button != null) {
+            button.setTextColor(Theme.getColor(Theme.key_text_RedRegular));
+        }
+    }
+
+    private void exportAyuDB() {
+        if (getParentActivity() == null) return;
+        AlertDialog progressDialog = new AlertDialog(getParentActivity(), AlertDialog.ALERT_TYPE_SPINNER);
+        progressDialog.setCanCancel(false);
+        progressDialog.show();
+        Utilities.globalQueue.postRunnable(() -> {
+            try {
+                File dbFile = ApplicationLoader.applicationContext.getDatabasePath(AyuConstants.AYU_DATABASE);
+                File exportFile = new File(AndroidUtilities.getCacheDir(), AyuConstants.AYU_DATABASE_EXPORT);
+                AyuData.checkpointDatabase();
+                if (!AndroidUtilities.copyFile(dbFile, exportFile)) {
+                    if (!exportFile.delete()) exportFile.deleteOnExit();
+                    throw new IOException("Failed to copy Ayu database");
+                }
+                AndroidUtilities.runOnUIThread(() -> {
+                    Context parentActivity = getParentActivity();
+                    progressDialog.dismiss();
+                    if (parentActivity != null) {
+                        ShareUtil.shareFile(parentActivity, exportFile);
+                    }
+                });
+            } catch (Exception e) {
+                FileLog.e(e);
+                AndroidUtilities.runOnUIThread(() -> {
+                    progressDialog.dismiss();
+                    if (getParentActivity() != null) {
+                        BulletinFactory.of(this).createSimpleBulletin(R.raw.error, LocaleController.getString(R.string.ErrorOccurred)).show();
+                    }
+                });
+            }
+        });
+    }
+
+    private void showSaveMediaBottomSheet() {
+        if (getParentActivity() == null) {
+            return;
+        }
+        BottomSheet.Builder builder = new BottomSheet.Builder(getParentActivity());
+        builder.setApplyTopPadding(false);
+        builder.setApplyBottomPadding(false);
+        LinearLayout linearLayout = new LinearLayout(getParentActivity());
+        linearLayout.setOrientation(LinearLayout.VERTICAL);
+        builder.setCustomView(linearLayout);
+
+        HeaderCell headerCell = new HeaderCell(getParentActivity(), Theme.key_dialogTextBlue2, 21, 15, false);
+        headerCell.setText(LocaleController.getString(R.string.MessageSavingSaveMedia).toUpperCase());
+        linearLayout.addView(headerCell, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT));
+
+        TextCheckBoxCell[] cells = new TextCheckBoxCell[5];
+        for (int a = 0; a < cells.length; a++) {
+            TextCheckBoxCell checkBoxCell = cells[a] = new TextCheckBoxCell(getParentActivity(), true, false);
+            if (a == 0) {
+                cells[a].setTextAndCheck(LocaleController.getString(R.string.MessageSavingSaveMediaInPrivateChats), NaConfig.INSTANCE.getSaveMediaInPrivateChats().Bool(), true);
+            } else if (a == 1) {
+                cells[a].setTextAndCheck(LocaleController.getString(R.string.MessageSavingSaveMediaInPublicChannels), NaConfig.INSTANCE.getSaveMediaInPublicChannels().Bool(), true);
+            } else if (a == 2) {
+                cells[a].setTextAndCheck(LocaleController.getString(R.string.MessageSavingSaveMediaInPrivateChannels), NaConfig.INSTANCE.getSaveMediaInPrivateChannels().Bool(), true);
+            } else if (a == 3) {
+                cells[a].setTextAndCheck(LocaleController.getString(R.string.MessageSavingSaveMediaInPublicGroups), NaConfig.INSTANCE.getSaveMediaInPublicGroups().Bool(), true);
+            } else {
+                cells[a].setTextAndCheck(LocaleController.getString(R.string.MessageSavingSaveMediaInPrivateGroups), NaConfig.INSTANCE.getSaveMediaInPrivateGroups().Bool(), true);
+            }
+            cells[a].setBackground(Theme.getSelectorDrawable(false));
+            cells[a].setOnClickListener(v -> {
+                if (!v.isEnabled()) {
+                    return;
+                }
+                checkBoxCell.setChecked(!checkBoxCell.isChecked());
+            });
+            linearLayout.addView(cells[a], LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, 50));
+        }
+
+        FrameLayout buttonsLayout = new FrameLayout(getParentActivity());
+        buttonsLayout.setPadding(AndroidUtilities.dp(8), AndroidUtilities.dp(8), AndroidUtilities.dp(8), AndroidUtilities.dp(8));
+        linearLayout.addView(buttonsLayout, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, 52));
+
+        TextView textView = new TextView(getParentActivity());
+        textView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 14);
+        textView.setTextColor(Theme.getColor(Theme.key_dialogTextBlue2));
+        textView.setGravity(Gravity.CENTER);
+        textView.setTypeface(AndroidUtilities.bold());
+        textView.setText(LocaleController.getString(R.string.Cancel).toUpperCase());
+        textView.setPadding(AndroidUtilities.dp(10), 0, AndroidUtilities.dp(10), 0);
+        buttonsLayout.addView(textView, LayoutHelper.createFrame(LayoutHelper.WRAP_CONTENT, 36, Gravity.TOP | Gravity.LEFT));
+        textView.setOnClickListener(v14 -> builder.getDismissRunnable().run());
+
+        textView = new TextView(getParentActivity());
+        textView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 14);
+        textView.setTextColor(Theme.getColor(Theme.key_dialogTextBlue2));
+        textView.setGravity(Gravity.CENTER);
+        textView.setTypeface(AndroidUtilities.bold());
+        textView.setText(LocaleController.getString(R.string.Save).toUpperCase());
+        textView.setPadding(AndroidUtilities.dp(10), 0, AndroidUtilities.dp(10), 0);
+        buttonsLayout.addView(textView, LayoutHelper.createFrame(LayoutHelper.WRAP_CONTENT, 36, Gravity.TOP | Gravity.RIGHT));
+        textView.setOnClickListener(v1 -> {
+            NaConfig.INSTANCE.getSaveMediaInPrivateChats().setConfigBool(cells[0].isChecked());
+            NaConfig.INSTANCE.getSaveMediaInPublicChannels().setConfigBool(cells[1].isChecked());
+            NaConfig.INSTANCE.getSaveMediaInPrivateChannels().setConfigBool(cells[2].isChecked());
+            NaConfig.INSTANCE.getSaveMediaInPublicGroups().setConfigBool(cells[3].isChecked());
+            NaConfig.INSTANCE.getSaveMediaInPrivateGroups().setConfigBool(cells[4].isChecked());
+            builder.getDismissRunnable().run();
+        });
+        showDialog(builder.create());
     }
 
     private void checkSensitive() {

@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="BurnTtlMessage">Burn</string>
+    <string name="ClearDeleted">Clear Deleted</string>
+    <string name="ClearDeletedAlertMessage">Are you sure you want to clear all deleted messages in this chat?</string>
+    <string name="ClearMessageDatabase">Clear Message Database</string>
+    <string name="ClearMessageDatabaseNotification">Message database cleared.</string>
+    <string name="CopySticker">Copy Sticker</string>
+    <string name="CustomDeletedMark">Custom Deleted Mark</string>
+    <string name="DeleteKeepLocally">Keep locally</string>
+    <string name="DeletedMessage">deleted</string>
+    <string name="EditsHistoryMenuText">Edits History</string>
+    <string name="EnableSaveDeletedMessages">Save Deleted Messages</string>
+    <string name="EnableSaveEditsHistory">Save Edits History</string>
+    <string name="ExportAyuDB">Export Database</string>
+    <string name="ForwardsRestrictedInfoAyuDeleted">Forwarding is not allowed.</string>
+    <string name="ImportAyuDB">Import Database</string>
+    <string name="ImportAyuDBAlert">The current message database will be replaced. The app will restart after the import.</string>
+    <string name="MessageSavingSaveMedia">Save Media</string>
+    <string name="MessageSavingSaveMediaHint">Click for More.</string>
+    <string name="MessageSavingSaveMediaInPrivateChannels">… in Private Channels</string>
+    <string name="MessageSavingSaveMediaInPrivateChats">… in Private Chats</string>
+    <string name="MessageSavingSaveMediaInPrivateGroups">… in Private Groups</string>
+    <string name="MessageSavingSaveMediaInPublicChannels">… in Public Channels</string>
+    <string name="MessageSavingSaveMediaInPublicGroups">… in Public Groups</string>
+    <string name="SaveDeletedExcluded">Exclude</string>
+    <string name="SaveDeletedExclusionMenu">Save Deleted</string>
+    <string name="SaveDeletedMessageForBot">Save in Bot Chats</string>
+    <string name="SaveDeletedMessageForBotUser">Save Bot Messages</string>
+    <string name="TranslucentDeletedMessages">Translucent Deleted Messages</string>
+    <string name="UseDeletedIcon">Show Icon Instead of \"deleted\"</string>
+    <string name="ViewDeleted">View Deleted</string>
+</resources>

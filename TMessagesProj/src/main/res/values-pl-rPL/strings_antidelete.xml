@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="BurnTtlMessage">Oparzenie</string>
+    <string name="ClearDeleted">Wyczyść usunięte</string>
+    <string name="ClearDeletedAlertMessage">Czy na pewno chcesz wyczyścić wszystkie usunięte wiadomości w tym czacie?</string>
+    <string name="ClearMessageDatabase">Wyczyść bazę danych wiadomości</string>
+    <string name="ClearMessageDatabaseNotification">Baza wiadomości została wyczyszczona.</string>
+    <string name="CopySticker">Kopiuj naklejkę</string>
+    <string name="CustomDeletedMark">Niestandardowy usunięty znak</string>
+    <string name="DeleteKeepLocally">Zachowaj lokalnie</string>
+    <string name="DeletedMessage">usunięto</string>
+    <string name="EditsHistoryMenuText">Historia edycji</string>
+    <string name="EnableSaveDeletedMessages">Zapisz usunięte wiadomości</string>
+    <string name="EnableSaveEditsHistory">Zapisz historię edycji</string>
+    <string name="ExportAyuDB">Eksportuj bazę danych</string>
+    <string name="ForwardsRestrictedInfoAyuDeleted">Przekierowywanie nie jest dozwolone.</string>
+    <string name="ImportAyuDB">Importuj bazę danych</string>
+    <string name="ImportAyuDBAlert">Obecna baza danych wiadomości zostanie zastąpiona. Po zaimportowaniu aplikacja uruchomi się ponownie.</string>
+    <string name="MessageSavingSaveMedia">Zapisz multimedia</string>
+    <string name="MessageSavingSaveMediaHint">Kliknij, aby uzyskać więcej.</string>
+    <string name="MessageSavingSaveMediaInPrivateChannels">… w kanałach prywatnych</string>
+    <string name="MessageSavingSaveMediaInPrivateChats">… w prywatnych czatach</string>
+    <string name="MessageSavingSaveMediaInPrivateGroups">… w grupach prywatnych</string>
+    <string name="MessageSavingSaveMediaInPublicChannels">… w kanałach publicznych</string>
+    <string name="MessageSavingSaveMediaInPublicGroups">… w grupach publicznych</string>
+    <string name="SaveDeletedExcluded">Wyklucz</string>
+    <string name="SaveDeletedExclusionMenu">Zapisz usunięte</string>
+    <string name="SaveDeletedMessageForBot">Zapisz w czatach botów</string>
+    <string name="SaveDeletedMessageForBotUser">Zapisz wiadomości bota</string>
+    <string name="TranslucentDeletedMessages">Przezroczyste usunięte wiadomości</string>
+    <string name="UseDeletedIcon">Pokaż ikonę zamiast „usunięto”</string>
+    <string name="ViewDeleted">Wyświetl usunięte</string>
+</resources>

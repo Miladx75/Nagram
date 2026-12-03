@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="BurnTtlMessage">Сжечь</string>
+    <string name="ClearDeleted">Очистить удалённые</string>
+    <string name="ClearDeletedAlertMessage">Вы уверены, что хотите очистить все удалённые сообщения в этом чате?</string>
+    <string name="ClearMessageDatabase">Очистить базу данных сообщений</string>
+    <string name="ClearMessageDatabaseNotification">База данных сообщений очищена.</string>
+    <string name="CopySticker">Копировать стикер</string>
+    <string name="CustomDeletedMark">Подпись для удалённых сообщений</string>
+    <string name="DeleteKeepLocally">Хранить локально</string>
+    <string name="DeletedMessage">удалено</string>
+    <string name="EditsHistoryMenuText">История изменений</string>
+    <string name="EnableSaveDeletedMessages">Сохранять удалённые сообщения</string>
+    <string name="EnableSaveEditsHistory">Сохранять историю изменений</string>
+    <string name="ExportAyuDB">Экспорт базы данных</string>
+    <string name="ForwardsRestrictedInfoAyuDeleted">Пересылка запрещена.</string>
+    <string name="ImportAyuDB">Импорт базы данных</string>
+    <string name="ImportAyuDBAlert">Текущая база данных сообщений будет заменена. После импорта приложение перезапустится.</string>
+    <string name="MessageSavingSaveMedia">Сохранять медиа</string>
+    <string name="MessageSavingSaveMediaHint">Нажмите, чтобы узнать больше.</string>
+    <string name="MessageSavingSaveMediaInPrivateChannels">… в частных каналах</string>
+    <string name="MessageSavingSaveMediaInPrivateChats">… в личных чатах</string>
+    <string name="MessageSavingSaveMediaInPrivateGroups">… в частных группах</string>
+    <string name="MessageSavingSaveMediaInPublicChannels">… в публичных каналах</string>
+    <string name="MessageSavingSaveMediaInPublicGroups">… в публичных группах</string>
+    <string name="SaveDeletedExcluded">Исключить</string>
+    <string name="SaveDeletedExclusionMenu">Сохранять удалённые</string>
+    <string name="SaveDeletedMessageForBot">Сохранять в чатах с ботами</string>
+    <string name="SaveDeletedMessageForBotUser">Сохранять сообщения ботов</string>
+    <string name="TranslucentDeletedMessages">Полупрозрачные удалённые сообщения</string>
+    <string name="UseDeletedIcon">Показывать значок вместо «удалено»</string>
+    <string name="ViewDeleted">Просмотреть удалённые</string>
+</resources>

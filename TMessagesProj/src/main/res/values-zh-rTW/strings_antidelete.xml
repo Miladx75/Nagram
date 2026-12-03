@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="BurnTtlMessage">銷燬</string>
+    <string name="ClearDeleted">清除已刪除訊息</string>
+    <string name="ClearDeletedAlertMessage">您確定要清除此聊天中的所有已刪除訊息嗎？</string>
+    <string name="ClearMessageDatabase">清除訊息資料庫</string>
+    <string name="ClearMessageDatabaseNotification">訊息資料庫已清除</string>
+    <string name="CopySticker">複製貼圖</string>
+    <string name="CustomDeletedMark">自訂已刪除訊息標記</string>
+    <string name="DeleteKeepLocally">保留在本機</string>
+    <string name="DeletedMessage">已刪除</string>
+    <string name="EditsHistoryMenuText">編輯歷史</string>
+    <string name="EnableSaveDeletedMessages">儲存已刪除訊息</string>
+    <string name="EnableSaveEditsHistory">儲存編輯歷史</string>
+    <string name="ExportAyuDB">匯出資料庫</string>
+    <string name="ForwardsRestrictedInfoAyuDeleted">不允許轉發。</string>
+    <string name="ImportAyuDB">匯入資料庫</string>
+    <string name="ImportAyuDBAlert">目前的訊息資料庫將被取代。匯入後應用程式將重新啟動。</string>
+    <string name="MessageSavingSaveMedia">儲存媒體</string>
+    <string name="MessageSavingSaveMediaHint">點擊以查看更多選項。</string>
+    <string name="MessageSavingSaveMediaInPrivateChannels">私有頻道</string>
+    <string name="MessageSavingSaveMediaInPrivateChats">私聊</string>
+    <string name="MessageSavingSaveMediaInPrivateGroups">私有群組</string>
+    <string name="MessageSavingSaveMediaInPublicChannels">公開頻道</string>
+    <string name="MessageSavingSaveMediaInPublicGroups">公開群組</string>
+    <string name="SaveDeletedExcluded">排除</string>
+    <string name="SaveDeletedExclusionMenu">儲存已刪除</string>
+    <string name="SaveDeletedMessageForBot">在機器人聊天中儲存</string>
+    <string name="SaveDeletedMessageForBotUser">儲存機器人訊息</string>
+    <string name="TranslucentDeletedMessages">使已刪除的訊息半透明</string>
+    <string name="UseDeletedIcon">使用圖示代替“已刪除”標記</string>
+    <string name="ViewDeleted">檢視已刪除訊息</string>
+</resources>

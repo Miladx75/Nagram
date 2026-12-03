@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="BurnTtlMessage">Yak</string>
+    <string name="ClearDeleted">Silinenleri Temizle</string>
+    <string name="ClearDeletedAlertMessage">Bu sohbetteki silinmiş tüm mesajları temizlemek istediğinizden emin misiniz?</string>
+    <string name="ClearMessageDatabase">Mesaj Veritabanını Temizle</string>
+    <string name="ClearMessageDatabaseNotification">Mesaj veritabanı temizlendi.</string>
+    <string name="CopySticker">Çıkartmayı Kopyala</string>
+    <string name="CustomDeletedMark">Özel Silindi İşareti</string>
+    <string name="DeleteKeepLocally">Yerelde tut</string>
+    <string name="DeletedMessage">silindi</string>
+    <string name="EditsHistoryMenuText">Düzenleme Geçmişi</string>
+    <string name="EnableSaveDeletedMessages">Silinen Mesajları Kaydet</string>
+    <string name="EnableSaveEditsHistory">Düzenleme Geçmişini Kaydet</string>
+    <string name="ForwardsRestrictedInfoAyuDeleted">İletmeye izin verilmiyor.</string>
+    <string name="MessageSavingSaveMedia">Medyayı Kaydet</string>
+    <string name="MessageSavingSaveMediaHint">Daha fazlası için tıklayın.</string>
+    <string name="MessageSavingSaveMediaInPrivateChannels">… Gizli Kanallarda</string>
+    <string name="MessageSavingSaveMediaInPrivateChats">… Özel Sohbetlerde</string>
+    <string name="MessageSavingSaveMediaInPrivateGroups">… Gizli Gruplarda</string>
+    <string name="MessageSavingSaveMediaInPublicChannels">… Herkese Açık Kanallarda</string>
+    <string name="MessageSavingSaveMediaInPublicGroups">… Herkese Açık Gruplarda</string>
+    <string name="SaveDeletedExcluded">Hariç Tut</string>
+    <string name="SaveDeletedExclusionMenu">Silinenleri Kaydet</string>
+    <string name="SaveDeletedMessageForBot">Bot Sohbetlerinde Kaydet</string>
+    <string name="SaveDeletedMessageForBotUser">Bot Mesajlarını Kaydet</string>
+    <string name="TranslucentDeletedMessages">Yarı Saydam Silinmiş Mesajlar</string>
+    <string name="UseDeletedIcon">\"silindi\" Yerine Simge Göster</string>
+    <string name="ViewDeleted">Silinenleri Görüntüle</string>
+</resources>
