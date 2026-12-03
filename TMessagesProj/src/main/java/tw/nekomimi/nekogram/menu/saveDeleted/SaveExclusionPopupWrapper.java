@@ -28,7 +28,7 @@ public class SaveExclusionPopupWrapper {
         if (swipeBackLayout != null) {
             var backItem = ActionBarMenuItem.addItem(windowLayout, R.drawable.msg_arrow_back, getString(R.string.Back), false, resourcesProvider);
             backItem.setOnClickListener(view -> swipeBackLayout.closeForeground());
-            ActionBarMenuItem.addColoredGap(windowLayout, resourcesProvider);
+            windowLayout.addView(new ActionBarPopupWindow.GapView(windowLayout.getContext(), resourcesProvider), org.telegram.ui.Components.LayoutHelper.createLinear(org.telegram.ui.Components.LayoutHelper.MATCH_PARENT, 8));
         }
 
         defaultItem = ActionBarMenuItem.addItem(windowLayout, 0, getString(R.string.Default), true, resourcesProvider);

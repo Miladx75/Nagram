@@ -76,7 +76,7 @@ import java.util.Collections;
 import java.util.List;
 
 import kotlin.Unit;
-import tw.nekomimi.nekogram.helpers.MessageHelper;
+import xyz.nextalone.nagram.helper.MessageHelper;
 import tw.nekomimi.nekogram.transtale.Translator;
 import tw.nekomimi.nekogram.ui.MessageDetailsActivity;
 import tw.nekomimi.nekogram.ui.NekoDelegateFragment;
@@ -751,7 +751,7 @@ public class AyuViewDeleted extends NekoDelegateFragment {
 
         String textToTranslate = msg.messageOwner != null ? msg.messageOwner.message : null;
         if (!TextUtils.isEmpty(textToTranslate) || msg.isPoll()) {
-            boolean translated = msg.messageOwner != null && (msg.messageOwner.translated || msg.messageOwner.translatedPoll != null);
+            boolean translated = msg.translated;
             items.add(getString(translated ? R.string.HideTranslation : R.string.Translate));
             icons.add(R.drawable.ic_translate);
             options.add(OPTION_TRANSLATE);
@@ -840,9 +840,9 @@ public class AyuViewDeleted extends NekoDelegateFragment {
                         BulletinFactory.of(this).createCopyBulletin(getString(R.string.MessageCopied)).show();
                     }
                 } else if (option == OPTION_COPY_PHOTO) {
-                    MessageHelper.addMessageToClipboard(msg, () -> BulletinFactory.of(this).createCopyBulletin(getString(R.string.PhotoCopied)).show());
+                    MessageHelper.INSTANCE.addMessageToClipboard(msg, () -> BulletinFactory.of(this).createCopyBulletin(getString(R.string.PhotoCopied)).show());
                 } else if (option == OPTION_COPY_PHOTO_AS_STICKER) {
-                    MessageHelper.addMessageToClipboardAsSticker(msg, () -> BulletinFactory.of(this).createCopyBulletin(getString(R.string.PhotoCopied)).show());
+                    MessageHelper.INSTANCE.addMessageToClipboardAsSticker(msg, () -> BulletinFactory.of(this).createCopyBulletin(getString(R.string.PhotoCopied)).show());
                 } else if (option == OPTION_SAVE_TO_GALLERY) {
                     String path = null;
                     if (!TextUtils.isEmpty(msg.messageOwner.attachPath)) {
@@ -858,7 +858,7 @@ public class AyuViewDeleted extends NekoDelegateFragment {
                         }
                     }
                     if (!TextUtils.isEmpty(path)) {
-                        MediaController.saveFile(msg, path, getParentActivity(), msg.isVideo() ? 1 : 0, null, null, uri -> {
+                        MediaController.saveFile(path, getParentActivity(), msg.isVideo() ? 1 : 0, null, null, uri -> {
                             if (getParentActivity() != null) {
                                 BulletinFactory.of(this).createDownloadBulletin(
                                         msg.isVideo() ? BulletinFactory.FileType.VIDEO : BulletinFactory.FileType.PHOTO,
@@ -880,7 +880,7 @@ public class AyuViewDeleted extends NekoDelegateFragment {
                         }
                     });
                 } else if (option == OPTION_DETAILS) {
-                    presentFragment(new MessageDetailsActivity(msg, null));
+                    presentFragment(new MessageDetailsActivity(msg));
                 } else if (option == OPTION_TRANSLATE) {
                     toggleOrTranslate((ChatMessageCell) v, msg, null);
                 }
@@ -890,7 +890,7 @@ public class AyuViewDeleted extends NekoDelegateFragment {
             });
             if (option == OPTION_TRANSLATE) {
                 cell.setOnLongClickListener(v1 -> {
-                    if (msg.messageOwner != null && (msg.messageOwner.translated || msg.messageOwner.translatedPoll != null)) {
+                    if (msg.translated) {
                         return true;
                     }
                     Translator.showTargetLangSelect(cell, false, false, (locale) -> {
