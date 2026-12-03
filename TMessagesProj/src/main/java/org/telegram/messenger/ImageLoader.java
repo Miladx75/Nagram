@@ -8,6 +8,8 @@
 
 package org.telegram.messenger;
 
+import xyz.nextalone.nagram.NaConfig;
+import com.radolyn.ayugram.AyuConstants;
 import android.annotation.TargetApi;
 import android.app.ActivityManager;
 import android.content.BroadcastReceiver;
@@ -1736,6 +1738,16 @@ public class ImageLoader {
 
         private void onPostExecute(final Drawable drawable) {
             AndroidUtilities.runOnUIThread(() -> {
+                // save deleted media from cache
+                if (NaConfig.INSTANCE.getEnableSaveDeletedMessages().Bool() && cacheImage.finalFilePath != null && cacheImage.parentObject instanceof MessageObject ayuMessageObject) {
+                    if (ayuMessageObject.isAyuDeleted()) {
+                        String fileName = cacheImage.finalFilePath.getName();
+                        if (fileName.endsWith(".jpg") || fileName.endsWith(".mp4")) {
+                            NotificationCenter.getInstance(cacheImage.currentAccount).postNotificationName(AyuConstants.DELETED_MEDIA_LOADED_NOTIFICATION, fileName, cacheImage.finalFilePath);
+                        }
+                    }
+                }
+
                 Drawable toSet = null;
                 String decrementKey = null;
                 if (drawable instanceof RLottieDrawable) {
@@ -2263,6 +2275,7 @@ public class ImageLoader {
                 public void fileDidLoaded(final String location, final File finalFile, Object parentObject, final int type) {
                     fileProgresses.remove(location);
                     AndroidUtilities.runOnUIThread(() -> {
+                        boolean ayuDeleted = parentObject instanceof MessageObject && ((MessageObject) parentObject).isAyuDeleted();
                         if (finalFile != null && (location.endsWith(".mp4") || location.endsWith(".jpg"))) {
                             FilePathDatabase.FileMeta meta = FileLoader.getFileMetadataFromParent(currentAccount, parentObject);
                             if (meta != null) {
@@ -2287,6 +2300,9 @@ public class ImageLoader {
                             }
                         }
                         NotificationCenter.getInstance(currentAccount).postNotificationName(NotificationCenter.fileLoaded, location, finalFile);
+                        if (NaConfig.INSTANCE.getEnableSaveDeletedMessages().Bool() && ayuDeleted) {
+                            NotificationCenter.getInstance(currentAccount).postNotificationName(AyuConstants.DELETED_MEDIA_LOADED_NOTIFICATION, location, finalFile);
+                        }
                         ImageLoader.this.fileDidLoaded(location, finalFile, type);
                     });
                 }

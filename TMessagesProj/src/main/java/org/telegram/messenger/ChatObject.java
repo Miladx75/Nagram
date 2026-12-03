@@ -1966,7 +1966,11 @@ public class ChatObject {
     }
 
     public static boolean isNotInChat(TLRPC.Chat chat) {
-        return chat == null || chat instanceof TLRPC.TL_chatEmpty || isForbidden(chat) || chat.left || chat.kicked || chat.deactivated;
+        if (!NaConfig.INSTANCE.getEnableSaveDeletedMessages().Bool()) {
+            return chat == null || chat instanceof TLRPC.TL_chatEmpty || isForbidden(chat) || chat.left || chat.kicked || chat.deactivated;
+        }
+
+        return chat == null || chat.left;
     }
 
     public static boolean isInChat(TLRPC.Chat chat) {

@@ -47,7 +47,7 @@ private fun translationContext(message: MessageObject, timeline: List<MessageObj
     return timeline.asSequence()
         .drop(index + 1)
         .filter {
-            it.messageOwner.id != 0 && !it.isDateObject && !it.isSponsored &&
+            it.messageOwner.id != 0 && !it.isDateObject && !it.isSponsored && !it.isAyuDeleted &&
                 MessageHelper.isMessageObjectAutoTranslatable(it)
         }
         .take(MAX_CONTEXT_MESSAGES)

@@ -8,6 +8,7 @@
 
 package org.telegram.ui;
 
+import tw.nekomimi.nekogram.menu.saveDeleted.SaveExclusionPopupWrapper;
 import static org.telegram.messenger.AndroidUtilities.dp;
 import static org.telegram.messenger.AndroidUtilities.dpf2;
 import static org.telegram.messenger.AndroidUtilities.ilerp;
@@ -12981,6 +12982,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                 if (isBot || getContactsController().contactsDict.get(userId) == null) {
                     if (MessagesController.isSupportUser(user)) {
                         createAutoTranslateItem(userId);
+                        createSaveExclusionItem(userId);
                         createMessageFilterItem();
                         if (userBlocked) {
                             otherItem.addSubItem(block_contact, R.drawable.msg_block, LocaleController.getString(R.string.Unblock));
@@ -12992,6 +12994,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                         }
                         createAutoTranslateItem(userId);
                         createShareTargetItem(userId);
+                        createSaveExclusionItem(userId);
                         createMessageFilterItem();
                         otherItem.addSubItem(add_shortcut, R.drawable.msg_home, LocaleController.getString(R.string.AddShortcut));
                         if (isBot) {
@@ -13026,6 +13029,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                     }
                     createAutoTranslateItem(userId);
                     createShareTargetItem(userId);
+                    createSaveExclusionItem(userId);
                     createMessageFilterItem();
                     if (!TextUtils.isEmpty(user.phone)) {
                         otherItem.addSubItem(share_contact, R.drawable.msg_share, LocaleController.getString(R.string.ShareContact));
@@ -13070,6 +13074,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
             if (chat.forum) {
                 createCustomForumTabsItem(-chatId, !isTopic || chatInfo == null || !chatInfo.participants_hidden || ChatObject.hasAdminRights(chat));
             }
+            createSaveExclusionItem(chatId);
             createMessageFilterItem();
             if (chat != null && (chat.has_link || (chatInfo != null && chatInfo.linked_chat_id != 0))) {
                 String text;
@@ -13343,6 +13348,12 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
         var shareTargetPopupWrapper = new ShareTargetPopupWrapper(ProfileActivity.this, otherItem.getPopupLayout().getSwipeBack(), dialogId, getResourceProvider());
         otherItem.addSwipeBackItem(R.drawable.msg_share, null, LocaleController.getString(R.string.DirectShare), shareTargetPopupWrapper.windowLayout);
         otherItem.addColoredGap();
+    }
+
+    private void createSaveExclusionItem(long chatId) {
+        if (!NaConfig.INSTANCE.getEnableSaveDeletedMessages().Bool()) return;
+        var saveExclusionPopupWrapper = new SaveExclusionPopupWrapper(ProfileActivity.this, otherItem.getPopupLayout().getSwipeBack(), chatId, getResourceProvider());
+        otherItem.addSwipeBackItem(R.drawable.msg_delete, null, getString(R.string.SaveDeletedExclusionMenu), saveExclusionPopupWrapper.windowLayout);
     }
 
     private void createMessageFilterItem() {

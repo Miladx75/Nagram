@@ -60008,6 +60008,8 @@ public class TLRPC {
 
         // NekoX Customs
         public boolean hide; // custom
+        // ayuGram
+        public boolean ayuDeleted; // custom
 
         private static Message fromConstructor(int constructor) {
             switch (constructor) {

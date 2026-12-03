@@ -213,6 +213,10 @@ dependencies {
     implementation "io.ktor:ktor-client-logging:3.3.0"
 
     implementation "cn.hutool:hutool-core:5.8.42"
+
+    // add for save deleted messages (NagramX / AyuGram port)
+    implementation 'androidx.room:room-runtime:2.8.4'
+    annotationProcessor 'androidx.room:room-compiler:2.8.4'
     implementation "cn.hutool:hutool-crypto:5.8.42"
     implementation 'cn.hutool:hutool-http:5.8.42'
     // openpgp
@@ -329,6 +333,12 @@ android {
         buildConfigField "int", "OFFICIAL_VERSION_CODE", officialCode + ""
         buildConfigField "int", "APP_ID", appId
         buildConfigField "String", "APP_HASH", "\"" + appHash + "\""
+
+        javaCompileOptions {
+            annotationProcessorOptions {
+                arguments += ['room.schemaLocation': "$projectDir/schemas".toString()]
+            }
+        }
 
         externalNativeBuild {
             cmake {

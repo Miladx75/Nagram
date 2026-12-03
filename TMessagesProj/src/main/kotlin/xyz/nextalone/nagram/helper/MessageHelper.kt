@@ -83,6 +83,20 @@ object MessageHelper {
             } else {
                 path = null
             }
+            // --- AyuGram: look up media of saved deleted / edited messages in the attachments folder
+            if (file != null && (NaConfig.enableSaveDeletedMessages.Bool() || NaConfig.enableSaveEditsHistory.Bool())) {
+                var fileName = file.name
+                if (!TextUtils.isEmpty(fileName)) {
+                    var found = com.radolyn.ayugram.proprietary.AyuMessageUtils.findExistingFileByBaseNameFast(fileName)
+                    if (found == null || !found.exists()) {
+                        fileName = "ttl_" + messageObject.dialogId + "_" + messageObject.id + "_" + fileName
+                        found = com.radolyn.ayugram.proprietary.AyuMessageUtils.findExistingFileByBaseNameFast(fileName)
+                    }
+                    if (found != null && found.exists()) {
+                        return found
+                    }
+                }
+            }
         }
         if (TextUtils.isEmpty(path)) {
             val file = FileLoader.getInstance(messageObject.currentAccount)

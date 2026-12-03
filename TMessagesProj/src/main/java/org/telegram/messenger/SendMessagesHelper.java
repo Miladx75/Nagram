@@ -8,6 +8,7 @@
 
 package org.telegram.messenger;
 
+import com.radolyn.ayugram.utils.AyuState;
 import android.annotation.SuppressLint;
 import android.content.ClipDescription;
 import android.content.Context;
@@ -1710,6 +1711,9 @@ public class SendMessagesHelper extends BaseController implements NotificationCe
                 mode = ChatActivity.MODE_QUICK_REPLIES;
             } else if (scheduled) {
                 mode = ChatActivity.MODE_SCHEDULED;
+            }
+            for (int i = 0; i < messageIds.size(); i++) {
+                AyuState.permitDeleteMessage(dialogId, messageIds.get(i));
             }
             getMessagesController().deleteMessages(messageIds, null, null, dialogId, topicId, false, mode);
         }

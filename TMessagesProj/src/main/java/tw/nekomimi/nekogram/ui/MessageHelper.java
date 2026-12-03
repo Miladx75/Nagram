@@ -1,5 +1,7 @@
 package tw.nekomimi.nekogram.ui;
 
+import org.telegram.messenger.UserConfig;
+import com.radolyn.ayugram.utils.AyuState;
 import static tw.nekomimi.nekogram.utils.LangsKt.uDismiss;
 import static tw.nekomimi.nekogram.utils.LangsKt.uUpdate;
 
@@ -100,6 +102,66 @@ public class MessageHelper extends BaseController {
             arrayList.add(obj);
         }
         getNotificationCenter().postNotificationName(NotificationCenter.replaceMessagesObjects, dialog_id, arrayList, false);
+    }
+
+    // --- AyuGram: helpers used by deleted-message saving
+    public TLRPC.Message getMessage(long dialogId, long msgId) {
+        TLRPC.Message message = null;
+        SQLiteCursor cursor = null;
+        try {
+            cursor = getMessagesStorage().getDatabase().queryFinalized("SELECT data FROM messages_v2 WHERE uid = " + dialogId + " AND mid = " + msgId + " LIMIT 1");
+            while (cursor.next()) {
+                NativeByteBuffer data = cursor.byteBufferValue(0);
+                if (data != null) {
+                    message = TLRPC.Message.TLdeserialize(data, data.readInt32(false), false);
+                    if (message != null) {
+                        message.readAttachPath(data, UserConfig.getInstance(currentAccount).clientUserId);
+                    }
+                    data.reuse();
+                }
+            }
+            cursor.dispose();
+            cursor = null;
+        } catch (Exception e) {
+            FileLog.e(e);
+        } finally {
+            if (cursor != null) {
+                cursor.dispose();
+            }
+        }
+        return message;
+    }
+
+    public ArrayList<TLRPC.Message> getMessagesStorageMessages(long dialogId, ArrayList<Integer> messageIds) {
+        ArrayList<TLRPC.Message> messages = null;
+        SQLiteCursor cursor = null;
+        try {
+            String ids = TextUtils.join(",", messageIds);
+            cursor = getMessagesStorage().getDatabase().queryFinalized(String.format(Locale.US,"SELECT data FROM messages_v2 WHERE uid = %d AND mid IN (%s)", dialogId, ids));
+            while (cursor.next()) {
+                NativeByteBuffer data = cursor.byteBufferValue(0);
+                if (data != null) {
+                    TLRPC.Message message = TLRPC.Message.TLdeserialize(data, data.readInt32(false), false);
+                    if (message != null) {
+                        message.readAttachPath(data, UserConfig.getInstance(currentAccount).clientUserId);
+                        if (messages == null) {
+                            messages = new ArrayList<>();
+                        }
+                        messages.add(message);
+                    }
+                    data.reuse();
+                }
+            }
+            cursor.dispose();
+            cursor = null;
+        } catch (SQLiteException e) {
+            FileLog.e(e);
+        } finally {
+            if (cursor != null) {
+                cursor.dispose();
+            }
+        }
+        return messages;
     }
 
     public static MessageHelper getInstance(int num) {
@@ -258,6 +320,9 @@ public class MessageHelper extends BaseController {
                     if (progress != null) uDismiss(progress);
                     return;
                 }
+                for (int msgId : ids) {
+                    AyuState.permitDeleteMessage(dialog_id, msgId);
+                }
                 AndroidUtilities.runOnUIThread(() -> getMessagesController().deleteMessages(ids, random_ids, null, dialog_id, 0, true, 0));
                 if (progress != null) uUpdate(progress, ">> " + indey);
                 deleteUserChannelHistoryWithSearch(progress, dialog_id, user, lastMessageId, indey);
@@ -330,6 +395,9 @@ public class MessageHelper extends BaseController {
                             deleteUserChannelHistory(chat, userId, 0);
                         }
                         if (!msgIds.isEmpty()) {
+                            for (int msgId : msgIds) {
+                                AyuState.permitDeleteMessage(dialog_id, msgId);
+                            }
                             getMessagesController().deleteMessages(msgIds, random_ids, null, dialog_id, 0, true, 0);
                         }
                         deleteChannelHistory(dialog_id, chat, lastMessageId);
@@ -686,6 +754,9 @@ public class MessageHelper extends BaseController {
                 }
                 Runnable deleteAction = () -> {
                     for (ArrayList<Integer> list : lists) {
+                        for (int msgId : list) {
+                            AyuState.permitDeleteMessage(dialogId, msgId);
+                        }
                         getMessagesController().deleteMessages(list, null, null, dialogId, 0, true, 0);
                     }
                 };
