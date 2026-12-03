@@ -134,12 +134,14 @@ public class AyuMessageHistory extends NekoDelegateFragment {
         var peer = getMessagesController().getUserOrChat(dialogId);
         int currentAccount = UserConfig.selectedAccount;
 
-        String name = switch (peer) {
-            case null -> getString(R.string.EditsHistoryMenuText);
-            case TLRPC.User user -> user.first_name;
-            case TLRPC.Chat chat -> chat.title;
-            default -> getString(R.string.EditsHistoryMenuText);
-        };
+        String name;
+        if (peer instanceof TLRPC.User) {
+            name = ((TLRPC.User) peer).first_name;
+        } else if (peer instanceof TLRPC.Chat) {
+            name = ((TLRPC.Chat) peer).title;
+        } else {
+            name = getString(R.string.EditsHistoryMenuText);
+        }
 
         actionBar.setBackButtonImage(R.drawable.ic_ab_back);
         actionBar.setAllowOverlayTitle(true);
