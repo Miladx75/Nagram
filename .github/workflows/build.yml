@@ -6,7 +6,11 @@ on:
       - dev
     paths-ignore:
       - '**.md'
+      - '.github/**'
   workflow_dispatch:
+
+permissions:
+  contents: write
 
 jobs:
   build:
@@ -90,3 +94,12 @@ jobs:
           name: Nagram-armeabi-v7a
           path: TMessagesProj/build/outputs/apk/**/*armeabi-v7a*.apk
           if-no-files-found: ignore
+      - name: Publish release
+        run: |
+          mkdir -p out
+          find TMessagesProj/build/outputs/apk \( -name '*arm64-v8a*.apk' -o -name '*armeabi-v7a*.apk' \) -exec cp {} out/ \;
+          ls -l out
+          TAG="build-${{ github.run_number }}"
+          gh release create "$TAG" out/*.apk --target "${{ github.sha }}" --title "Nagram personal build ${{ github.run_number }}" --notes "Built from ${{ github.sha }}. arm64-v8a = most phones, armeabi-v7a = old phones."
+        env:
+          GH_TOKEN: ${{ github.token }}
