@@ -4911,6 +4911,8 @@ public class LocaleController {
 
     /* */
 
+    private static final int LOCALIZATION_DEFAULT_MIN_SIZE = 1000;
+    private int localizationInternalDefaultRetries;
     private Localization localizationInternalDefault;
     private volatile Locale localizationInternalLastLocale;
     private volatile Localization localizationInternal = Localization.EMPTY;
@@ -4942,28 +4944,46 @@ public class LocaleController {
                 currentLocale = this.currentLocale;
                 localeChanged = !Objects.equals(localizationInternalLastLocale, currentLocale);
                 if (localeChanged || localizationInternal == null) {
-                    if (localizationInternalDefault == null) {
+                    if (ApplicationLoader.applicationContext == null) {
+                        // Too early in the process start (before Application.onCreate): the assets
+                        // can't be read yet. Don't build/cache anything, try again on the next call.
+                        // Caching an empty default here made every core Telegram string show as
+                        // LOC_ERR:null until the app data was cleared.
+                        localizationInternalPending = false;
+                        return;
+                    }
+                    if (localizationInternalDefault == null || (localizationInternalDefault.size() < LOCALIZATION_DEFAULT_MIN_SIZE && localizationInternalDefaultRetries++ < 5)) {
                         var localizationInternalDefaultBuilder = new Localization.Builder()
                             .addResLocalization(ApplicationLoader.applicationContext, LocalizationUtils.DEFAULT_LOCALIZATION);
                         checkNagramLocalizationInternal(localizationInternalDefaultBuilder, Locale.ENGLISH);
-                        localizationInternalDefault = localizationInternalDefaultBuilder.build();
+                        Localization builtDefault = localizationInternalDefaultBuilder.build();
+                        if (builtDefault.size() < LOCALIZATION_DEFAULT_MIN_SIZE) {
+                            FileLog.e("checkLocalizationInternal: default localization looks incomplete (" + builtDefault.size() + " strings), will retry");
+                        }
+                        localizationInternalDefault = builtDefault;
                     }
 
+                    // build into a local first, so other threads never see a half-built table
+                    Localization base;
                     final String assetPath = LocalizationUtils.getLocalizationAsset(currentLocale);
                     if (assetPath == null || TextUtils.equals(assetPath, LocalizationUtils.DEFAULT_LOCALIZATION)) {
-                        localizationInternal = localizationInternalDefault;
+                        base = localizationInternalDefault;
                     } else {
-                        localizationInternal = new Localization.Builder()
+                        base = new Localization.Builder()
                             .addLocalization(localizationInternalDefault)
                             .addResLocalization(ApplicationLoader.applicationContext, assetPath)
                             .build();
                     }
 
-                    Localization.Builder builder = new Localization.Builder().addLocalization(localizationInternal);
+                    Localization.Builder builder = new Localization.Builder().addLocalization(base);
                     checkNagramLocalizationInternal(builder, currentLocale);
                     localizationInternal = builder.build();
 
-                    localizationInternalLastLocale = currentLocale;
+                    // only remember the locale when the base table really loaded, so a failed
+                    // load is retried instead of sticking for the whole process lifetime
+                    if (localizationInternalDefault.size() >= LOCALIZATION_DEFAULT_MIN_SIZE || localizationInternalDefaultRetries >= 5) {
+                        localizationInternalLastLocale = currentLocale;
+                    }
                 }
             }
             localizationInternalPending = false;

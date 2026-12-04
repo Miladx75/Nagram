@@ -104,6 +104,11 @@ public class ApplicationLoader extends Application {
             applicationContext = getApplicationContext();
         } catch (Throwable ignore) {
         }
+        if (applicationContext == null) {
+            // getApplicationContext() can still be null here; the Application itself is a valid
+            // context once attachBaseContext() ran, so strings/assets don't load with a null context.
+            applicationContext = this;
+        }
         Thread.currentThread().setUncaughtExceptionHandler((thread, error) -> {
             Log.e("nagram", "from " + thread.toString(), error);
             AnalyticsHelper.captureException(error);

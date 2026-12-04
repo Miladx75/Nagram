@@ -39,10 +39,14 @@ public class Localization {
             return null;
         }
 
-        if (rawResBindings == null) {
-            rawResBindings = loadStringResBindings(context);
+        SparseIntArray bindings = rawResBindings;
+        if (bindings == null || bindings.size() == 0) {
+            bindings = loadStringResBindings(context);
+            if (bindings.size() > 0) {
+                rawResBindings = bindings;
+            }
         }
-        final int hash = rawResBindings.get(resId);
+        final int hash = bindings.get(resId);
         if (hash == 0) {
             return null;
         }
@@ -69,6 +73,10 @@ public class Localization {
 
     public String get(int resNameHash) {
         return localizations.get(resNameHash);
+    }
+
+    public int size() {
+        return localizations.size();
     }
 
 
@@ -157,8 +165,9 @@ public class Localization {
                 result.append(resId, resHash);
             }
             return result;
-        } catch (IOException e) {
-            throw new RuntimeException(e);
+        } catch (Exception e) {
+            android.util.Log.e("nagram", "failed to load string_resource_ids.bin", e);
+            return new SparseIntArray();
         }
     }
 }

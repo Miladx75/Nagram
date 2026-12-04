@@ -734,6 +734,7 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
     private final static int add_to_folder = 109;
     private final static int remove_from_folder = 110;
     private final static int community_ungroup = 111;
+    private final static int select_all_chats = 112;
 
     private final static int ARCHIVE_ITEM_STATE_PINNED = 0;
     private final static int ARCHIVE_ITEM_STATE_SHOWED = 1;
@@ -4014,6 +4015,8 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
                     showArchiveHelp();
                 } else if (id == 11) {
                     openAccountSelector(switchItem);
+                } else if (id == select_all_chats) {
+                    selectAllDialogs();
                 } else if (id == add_to_folder) {
                     FiltersListBottomSheet sheet = new FiltersListBottomSheet(DialogsActivity.this, selectedDialogs);
                     sheet.setDelegate((filter, checked) -> {
@@ -6874,6 +6877,7 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
         readItem = otherItem.addSubItem(read, R.drawable.msg_markread, LocaleController.getString(R.string.MarkAsRead));
         clearItem = otherItem.addSubItem(clear, R.drawable.msg_clear, LocaleController.getString(R.string.ClearHistory));
         blockItem = otherItem.addSubItem(block, R.drawable.msg_block, LocaleController.getString(R.string.BlockUser));
+        otherItem.addSubItem(select_all_chats, R.drawable.msg_select, LocaleController.getString(R.string.SelectAllChats));
 
         muteItem.setOnLongClickListener(e -> {
             performSelectedDialogsAction(selectedDialogs, mute, true, true);
@@ -7651,6 +7655,46 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
 
         updateFloatingButtonVisibility(true);
         updateDialogsHint();
+    }
+
+    // Select every chat of the current list/tab (like "Select all chats" in other clients)
+    private void selectAllDialogs() {
+        if (viewPages == null || viewPages[0] == null || selectedDialogs == null) {
+            return;
+        }
+        ArrayList<TLRPC.Dialog> dialogs = getDialogsArray(currentAccount, viewPages[0].dialogsType, folderId, dialogsListFrozen);
+        if (dialogs == null || dialogs.isEmpty()) {
+            return;
+        }
+        for (int i = 0; i < dialogs.size(); i++) {
+            TLRPC.Dialog dialog = dialogs.get(i);
+            if (dialog == null || dialog instanceof TLRPC.TL_dialogFolder || DialogObject.isFolderDialogId(dialog.id)) {
+                continue;
+            }
+            if (onlySelect && getMessagesController().isForum(dialog.id)) {
+                continue;
+            }
+            if (!selectedDialogs.contains(dialog.id)) {
+                selectedDialogs.add(dialog.id);
+            }
+        }
+        for (int p = 0; p < viewPages.length; p++) {
+            if (viewPages[p] == null || viewPages[p].listView == null) {
+                continue;
+            }
+            RecyclerListView list = viewPages[p].listView;
+            for (int a = 0, N = list.getChildCount(); a < N; a++) {
+                View child = list.getChildAt(a);
+                if (child instanceof DialogCell) {
+                    DialogCell cell = (DialogCell) child;
+                    cell.setChecked(selectedDialogs.contains(cell.getDialogId()), true);
+                }
+            }
+        }
+        updateCounters(false);
+        if (selectedDialogsCountTextView != null) {
+            selectedDialogsCountTextView.setNumber(selectedDialogs.size(), true);
+        }
     }
 
     public boolean addOrRemoveSelectedDialog(long did, View cell) {

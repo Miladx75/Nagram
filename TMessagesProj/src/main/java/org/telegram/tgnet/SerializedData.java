@@ -91,8 +91,16 @@ public class SerializedData extends AbstractSerializedData {
     }
 
     public SerializedData(InputStream is) throws IOException {
-        byte[] data = new byte[(int) is.available()];
-        new DataInputStream(is).readFully(data);
+        // Don't trust InputStream.available(): for (compressed) assets it may report
+        // less than the real size, which truncated the localization tables and caused
+        // LOC_ERR strings. Read the whole stream instead.
+        java.io.ByteArrayOutputStream bos = new java.io.ByteArrayOutputStream(Math.max(is.available(), 8192));
+        byte[] buffer = new byte[16384];
+        int read;
+        while ((read = is.read(buffer)) != -1) {
+            bos.write(buffer, 0, read);
+        }
+        byte[] data = bos.toByteArray();
 
         isOut = false;
         inbuf = new ByteArrayInputStream(data);
