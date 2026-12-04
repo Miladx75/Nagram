@@ -14345,8 +14345,13 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
     private void setItemVisible(View itemView, boolean visible, boolean animate, float maxAlpha) {
         if (visible && itemView instanceof ActionBarMenuSubItem && itemView.getTag() instanceof Integer
                 && menuItem != null && menuItem.nkIsForceHidden((Integer) itemView.getTag())) {
-            visible = false;
+            setItemVisibleImpl(itemView, false, animate, maxAlpha);
+            return;
         }
+        setItemVisibleImpl(itemView, visible, animate, maxAlpha);
+    }
+
+    private void setItemVisibleImpl(View itemView, boolean visible, boolean animate, float maxAlpha) {
         Boolean visibleNow = actionBarItemsVisibility.get(itemView);
         if (visibleNow == null || visibleNow != visible) {
             actionBarItemsVisibility.put(itemView, visible);
