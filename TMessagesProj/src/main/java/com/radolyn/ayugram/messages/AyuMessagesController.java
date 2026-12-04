@@ -38,7 +38,38 @@ import tw.nekomimi.nekogram.utils.FileUtil;
 
 public class AyuMessagesController {
     public static final String attachmentsSubfolder = "Saved Attachments";
-    public static final File attachmentsPath = new File(new File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS), AyuConstants.APP_NAME), attachmentsSubfolder);
+    public static volatile File attachmentsPath = resolveConfiguredAttachmentsPath();
+
+    public static File getDefaultAttachmentsPath() {
+        return new File(new File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS), AyuConstants.APP_NAME), attachmentsSubfolder);
+    }
+
+    private static File resolveConfiguredAttachmentsPath() {
+        String configuredPath = "";
+        try {
+            configuredPath = xyz.nextalone.nagram.NaConfig.INSTANCE.getAttachmentFolderPath().String();
+        } catch (Exception ignored) {
+        }
+        if (TextUtils.isEmpty(configuredPath)) {
+            return getDefaultAttachmentsPath();
+        }
+        return new File(configuredPath);
+    }
+
+    /** Folder picker (ported from Nagram XF): {@code path == null} goes back to Download/<app>/Saved Attachments. Existing files are not moved. */
+    public static synchronized boolean setAttachmentFolderPath(File path) {
+        File target = path == null ? getDefaultAttachmentsPath() : path;
+        if (!target.exists() && !target.mkdirs()) {
+            return false;
+        }
+        if (!target.isDirectory() || !target.canWrite()) {
+            return false;
+        }
+        xyz.nextalone.nagram.NaConfig.INSTANCE.getAttachmentFolderPath().setConfigString(path == null ? "" : path.getAbsolutePath());
+        attachmentsPath = resolveConfiguredAttachmentsPath();
+        initializeAttachmentsFolder();
+        return true;
+    }
     private static AyuMessagesController instance;
     private EditedMessageDao editedMessageDao;
     private DeletedMessageDao deletedMessageDao;
@@ -126,6 +157,10 @@ public class AyuMessagesController {
 
     private void onMessageEditedInner(AyuSavePreferences prefs, TLRPC.Message newMessage, boolean force) {
         var oldMessage = prefs.getMessage();
+        // the saving rules cover edit history too (as in Nagram XF)
+        if (!force && !com.radolyn.ayugram.AyuSaveExclusions.isSavingAllowedFor(prefs.getAccountId(), prefs.getDialogId(), prefs.getFromUserId())) {
+            return;
+        }
 
         boolean sameMedia = isSameMedia(newMessage, force, oldMessage);
 
@@ -143,7 +178,7 @@ public class AyuMessagesController {
                     () -> editedMessageDao.getLastRevision(prefs.getUserId(), prefs.getDialogId(), prefs.getMessageId())
             );
 
-            if (lastRevision != null && !TextUtils.equals(revision.mediaPath, lastRevision.mediaPath) && lastRevision.mediaPath != null && !lastRevision.mediaPath.contains(attachmentsSubfolder)) {
+            if (lastRevision != null && !TextUtils.equals(revision.mediaPath, lastRevision.mediaPath) && lastRevision.mediaPath != null && !lastRevision.mediaPath.contains(attachmentsSubfolder) && !lastRevision.mediaPath.startsWith(attachmentsPath.getAbsolutePath())) {
                 // update previous revisions to reflect media change
                 // like, there's no previous file, so replace it with one we copied before...
                 withDaoRetry(

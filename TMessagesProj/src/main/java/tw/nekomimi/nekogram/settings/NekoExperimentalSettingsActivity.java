@@ -129,6 +129,7 @@ public class NekoExperimentalSettingsActivity extends BaseNekoXSettingsActivity 
     private final AbstractConfigCell messageSavingSaveMediaRow = cellGroup.appendCell(new ConfigCellTextCheck(NaConfig.INSTANCE.getMessageSavingSaveMedia(), LocaleController.getString(R.string.MessageSavingSaveMediaHint)));
     private final AbstractConfigCell saveMediaWiFiLimitRow = cellGroup.appendCell(new ConfigCellSelectBox(null, NaConfig.INSTANCE.getSaveMediaOnWiFiLimit(), sizeLabels(AyuMessagesController.MEDIA_SIZE_LIMITS), null));
     private final AbstractConfigCell saveMediaCellularLimitRow = cellGroup.appendCell(new ConfigCellSelectBox(null, NaConfig.INSTANCE.getSaveMediaOnCellularDataLimit(), sizeLabels(AyuMessagesController.MEDIA_SIZE_LIMITS), null));
+    private final AbstractConfigCell attachmentFolderRow = cellGroup.appendCell(new ConfigCellText("AttachmentFolder", getAttachmentFolderValue(), this::showAttachmentFolderDialog));
     private final AbstractConfigCell attachmentFolderLimitRow = cellGroup.appendCell(new ConfigCellSelectBox(null, NaConfig.INSTANCE.getAttachmentFolderSizeLimit(), sizeLabels(AyuMessagesController.ATTACHMENT_FOLDER_LIMITS), null));
     private final AbstractConfigCell saveDeletedMessageForBotsUserRow = cellGroup.appendCell(new ConfigCellTextCheck(NaConfig.INSTANCE.getSaveDeletedMessageForBotUser()));
     private final AbstractConfigCell saveDeletedMessageInBotChatRow = cellGroup.appendCell(new ConfigCellTextCheck(NaConfig.INSTANCE.getSaveDeletedMessageForBot()));
@@ -155,7 +156,7 @@ public class NekoExperimentalSettingsActivity extends BaseNekoXSettingsActivity 
     private final AbstractConfigCell chatMenuItemViewDeletedRow = cellGroup.appendCell(new ConfigCellTextCheck(NaConfig.INSTANCE.getChatMenuItemViewDeleted(), null, LocaleController.getString(R.string.ViewDeleted)));
     private final AbstractConfigCell chatMenuItemClearDeletedRow = cellGroup.appendCell(new ConfigCellTextCheck(NaConfig.INSTANCE.getChatMenuItemClearDeleted(), null, LocaleController.getString(R.string.ClearDeleted)));
     private final AbstractConfigCell clearMessageDatabaseRow = cellGroup.appendCell(new ConfigCellText("ClearMessageDatabase", AyuData.totalSize > 0 ? AndroidUtilities.formatFileSize(AyuData.totalSize) : "...", this::showClearSavedDataDialog));
-    private final AbstractConfigCell exportAyuDBRow = cellGroup.appendCell(new ConfigCellText("ExportAyuDB", this::exportAyuDB));
+    private final AbstractConfigCell exportAyuDBRow = cellGroup.appendCell(new ConfigCellText("ExportAyuDB", this::showExportAyuDBDialog));
     private final AbstractConfigCell importAyuDBRow = cellGroup.appendCell(new ConfigCellText("ImportAyuDBFromFile", this::openImportAyuDBPicker));
     private final AbstractConfigCell dividerAyuStats = cellGroup.appendCell(new ConfigCellDivider());
     private final AbstractConfigCell headerAyuStats = cellGroup.appendCell(new ConfigCellHeader(LocaleController.getString(R.string.AyuStatsHeader)));
@@ -240,6 +241,8 @@ public class NekoExperimentalSettingsActivity extends BaseNekoXSettingsActivity 
     private static final int INTENT_PICK_CUSTOM_EMOJI_PACK = 114;
     private static final int INTENT_PICK_EXTERNAL_STICKER_DIRECTORY = 514;
     private static final int INTENT_PICK_AYU_DATABASE = 6970;
+    private static final int INTENT_EXPORT_AYU_DATABASE = 6971;
+    private static final int INTENT_PICK_ATTACHMENT_FOLDER = 6972;
 
     public NekoExperimentalSettingsActivity() {
         updateRows();
@@ -415,6 +418,23 @@ public class NekoExperimentalSettingsActivity extends BaseNekoXSettingsActivity 
 
     @Override
     public void onActivityResultFragment(int requestCode, int resultCode, Intent data) {
+        if (requestCode == INTENT_EXPORT_AYU_DATABASE) {
+            if (resultCode == Activity.RESULT_OK && data != null && data.getData() != null) {
+                exportAyuDBToUri(data.getData());
+            }
+            return;
+        }
+        if (requestCode == INTENT_PICK_ATTACHMENT_FOLDER) {
+            if (resultCode == Activity.RESULT_OK && data != null && data.getData() != null) {
+                File folder = resolveTreeUriToFile(data.getData());
+                if (folder == null) {
+                    BulletinFactory.of(this).createErrorBulletin(LocaleController.getString(R.string.AttachmentFolderFailed)).show();
+                } else {
+                    applyAttachmentFolder(folder);
+                }
+            }
+            return;
+        }
         if (requestCode == INTENT_PICK_AYU_DATABASE) {
             if (resultCode == Activity.RESULT_OK && data != null && data.getData() != null) {
                 confirmImportAyuDB(data.getData());
@@ -650,6 +670,131 @@ public class NekoExperimentalSettingsActivity extends BaseNekoXSettingsActivity 
                 if (listAdapter != null) {
                     int from = cellGroup.rows.indexOf(statsDeletedMessagesRow);
                     if (from >= 0) listAdapter.notifyItemRangeChanged(from, 4);
+                }
+            });
+        });
+    }
+
+    private static String getAttachmentFolderValue() {
+        try {
+            if (android.text.TextUtils.isEmpty(NaConfig.INSTANCE.getAttachmentFolderPath().String())) {
+                return LocaleController.getString(R.string.AttachmentFolderDefault);
+            }
+            File path = AyuMessagesController.attachmentsPath;
+            return path.getName().isEmpty() ? path.getAbsolutePath() : path.getName();
+        } catch (Exception e) {
+            return "";
+        }
+    }
+
+    private void showAttachmentFolderDialog() {
+        if (getParentActivity() == null) return;
+        AlertDialog.Builder builder = new AlertDialog.Builder(getParentActivity());
+        builder.setTitle(LocaleController.getString(R.string.AttachmentFolder));
+        builder.setMessage(AyuMessagesController.attachmentsPath.getAbsolutePath());
+        builder.setPositiveButton(LocaleController.getString(R.string.AttachmentFolderPick), (d, w) -> {
+            try {
+                Intent intent = new Intent(Intent.ACTION_OPEN_DOCUMENT_TREE);
+                intent.addCategory(Intent.CATEGORY_DEFAULT);
+                startActivityForResult(intent, INTENT_PICK_ATTACHMENT_FOLDER);
+            } catch (Exception e) {
+                FileLog.e(e);
+                BulletinFactory.of(this).createErrorBulletin(LocaleController.getString(R.string.AttachmentFolderFailed)).show();
+            }
+        });
+        if (!android.text.TextUtils.isEmpty(NaConfig.INSTANCE.getAttachmentFolderPath().String())) {
+            builder.setNeutralButton(LocaleController.getString(R.string.AttachmentFolderReset), (d, w) -> applyAttachmentFolder(null));
+        }
+        builder.setNegativeButton(LocaleController.getString(R.string.Cancel), null);
+        showDialog(builder.create());
+    }
+
+    private void applyAttachmentFolder(File folder) {
+        Utilities.globalQueue.postRunnable(() -> {
+            boolean ok = AyuMessagesController.setAttachmentFolderPath(folder);
+            AndroidUtilities.runOnUIThread(() -> {
+                if (ok) {
+                    ((ConfigCellText) attachmentFolderRow).setValue(getAttachmentFolderValue());
+                    if (listAdapter != null) listAdapter.notifyItemChanged(cellGroup.rows.indexOf(attachmentFolderRow));
+                    BulletinFactory.of(this).createSimpleBulletin(R.raw.done, LocaleController.getString(R.string.AttachmentFolderUpdated)).show();
+                    AyuData.loadSizes(this);
+                } else {
+                    BulletinFactory.of(this).createErrorBulletin(LocaleController.getString(R.string.AttachmentFolderFailed)).show();
+                }
+            });
+        });
+    }
+
+    private File resolveTreeUriToFile(Uri treeUri) {
+        try {
+            String docId = android.provider.DocumentsContract.getTreeDocumentId(treeUri);
+            if (android.text.TextUtils.isEmpty(docId)) return null;
+            String[] split = docId.split(":", 2);
+            String volume = split[0];
+            String relative = split.length > 1 ? split[1] : "";
+            File base;
+            if ("primary".equalsIgnoreCase(volume)) {
+                base = android.os.Environment.getExternalStorageDirectory();
+            } else if ("home".equalsIgnoreCase(volume)) {
+                base = new File(android.os.Environment.getExternalStorageDirectory(), "Documents");
+            } else {
+                base = new File("/storage/" + volume);
+            }
+            return android.text.TextUtils.isEmpty(relative) ? base : new File(base, relative);
+        } catch (Exception e) {
+            FileLog.e(e);
+            return null;
+        }
+    }
+
+    private void showExportAyuDBDialog() {
+        if (getParentActivity() == null) return;
+        AlertDialog.Builder builder = new AlertDialog.Builder(getParentActivity());
+        builder.setTitle(LocaleController.getString(R.string.ExportAyuDB));
+        builder.setItems(new CharSequence[]{
+                LocaleController.getString(R.string.ExportAyuDBShare),
+                LocaleController.getString(R.string.ExportAyuDBToFile)
+        }, (d, which) -> {
+            if (which == 0) {
+                exportAyuDB();
+            } else {
+                try {
+                    Intent intent = new Intent(Intent.ACTION_CREATE_DOCUMENT);
+                    intent.addCategory(Intent.CATEGORY_OPENABLE);
+                    intent.setType("application/octet-stream");
+                    intent.putExtra(Intent.EXTRA_TITLE, AyuConstants.AYU_DATABASE_EXPORT);
+                    startActivityForResult(intent, INTENT_EXPORT_AYU_DATABASE);
+                } catch (Exception e) {
+                    FileLog.e(e);
+                    BulletinFactory.of(this).createErrorBulletin(LocaleController.getString(R.string.ExportAyuDBFailed)).show();
+                }
+            }
+        });
+        showDialog(builder.create());
+    }
+
+    private void exportAyuDBToUri(Uri uri) {
+        if (getParentActivity() == null) return;
+        AlertDialog progressDialog = new AlertDialog(getParentActivity(), AlertDialog.ALERT_TYPE_SPINNER);
+        progressDialog.setCanCancel(false);
+        progressDialog.show();
+        Utilities.globalQueue.postRunnable(() -> {
+            boolean ok = false;
+            try (java.io.OutputStream out = ApplicationLoader.applicationContext.getContentResolver().openOutputStream(uri)) {
+                if (out != null) {
+                    AyuData.exportDatabase(out);
+                    ok = true;
+                }
+            } catch (Exception e) {
+                FileLog.e(e);
+            }
+            final boolean success = ok;
+            AndroidUtilities.runOnUIThread(() -> {
+                progressDialog.dismiss();
+                if (success) {
+                    BulletinFactory.of(this).createSimpleBulletin(R.raw.done, LocaleController.getString(R.string.ExportAyuDBDone)).show();
+                } else {
+                    BulletinFactory.of(this).createErrorBulletin(LocaleController.getString(R.string.ExportAyuDBFailed)).show();
                 }
             });
         });

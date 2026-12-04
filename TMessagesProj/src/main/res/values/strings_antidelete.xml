@@ -115,4 +115,20 @@
     <string name="AyuStatsEditedMessages">Edit history entries</string>
     <string name="AyuStatsDeletedDialogs">Deleted chats kept</string>
     <string name="AyuStatsLastSeen">Last seen records</string>
+    <string name="AyuSaveExclusionsPrivateGroups">Private groups</string>
+    <string name="AyuSaveExclusionsPublicGroups">Public groups</string>
+    <string name="AyuSaveExclusionsPrivateChannels">Private channels</string>
+    <string name="AyuSaveExclusionsPublicChannels">Public channels</string>
+    <string name="AyuSaveExclusionsBotsInGroups">Bot messages in groups</string>
+    <string name="AttachmentFolder">Saved Attachments Folder</string>
+    <string name="AttachmentFolderDefault">Default</string>
+    <string name="AttachmentFolderPick">Choose folder</string>
+    <string name="AttachmentFolderReset">Use default folder</string>
+    <string name="AttachmentFolderUpdated">Saved Attachments folder changed</string>
+    <string name="AttachmentFolderFailed">This folder can\'t be used</string>
+    <string name="ExportAyuDBShare">Share</string>
+    <string name="ExportAyuDBToFile">Save to file</string>
+    <string name="ExportAyuDBDone">Database exported</string>
+    <string name="ExportAyuDBFailed">Couldn\'t export the database</string>
+    <string name="AyuSaveExclusionsEditsNote">These rules apply to deleted messages and to edit history.</string>
 </resources>

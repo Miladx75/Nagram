@@ -115,4 +115,20 @@
     <string name="AyuStatsEditedMessages">موارد تاریخچه ویرایش</string>
     <string name="AyuStatsDeletedDialogs">گفتگوهای حذف‌شده نگه‌داشته‌شده</string>
     <string name="AyuStatsLastSeen">سوابق آخرین بازدید</string>
+    <string name="AyuSaveExclusionsPrivateGroups">گروه‌های خصوصی</string>
+    <string name="AyuSaveExclusionsPublicGroups">گروه‌های عمومی</string>
+    <string name="AyuSaveExclusionsPrivateChannels">کانال‌های خصوصی</string>
+    <string name="AyuSaveExclusionsPublicChannels">کانال‌های عمومی</string>
+    <string name="AyuSaveExclusionsBotsInGroups">پیام‌های ربات‌ها در گروه‌ها</string>
+    <string name="AttachmentFolder">پوشه پیوست‌های ذخیره‌شده</string>
+    <string name="AttachmentFolderDefault">پیش‌فرض</string>
+    <string name="AttachmentFolderPick">انتخاب پوشه</string>
+    <string name="AttachmentFolderReset">استفاده از پوشه پیش‌فرض</string>
+    <string name="AttachmentFolderUpdated">پوشه پیوست‌های ذخیره‌شده تغییر کرد</string>
+    <string name="AttachmentFolderFailed">از این پوشه نمی‌توان استفاده کرد</string>
+    <string name="ExportAyuDBShare">اشتراک‌گذاری</string>
+    <string name="ExportAyuDBToFile">ذخیره در فایل</string>
+    <string name="ExportAyuDBDone">پایگاه داده خروجی گرفته شد</string>
+    <string name="ExportAyuDBFailed">خروجی گرفتن از پایگاه داده ممکن نشد</string>
+    <string name="AyuSaveExclusionsEditsNote">این قوانین برای پیام‌های حذف‌شده و تاریخچه ویرایش اعمال می‌شوند.</string>
 </resources>

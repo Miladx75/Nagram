@@ -32,6 +32,8 @@ public final class AyuSaveExclusions {
     public static final int TYPE_ALWAYS = 2;
 
     public static final int FLAG_BOT_USER = 1;
+    /** Messages sent by bots inside groups (matched on the sender). */
+    public static final int FLAG_BOT_CHAT = 1 << 1;
     public static final int FLAG_USER = 1 << 2;
     public static final int FLAG_PUBLIC_CHANNEL = 1 << 3;
     public static final int FLAG_PRIVATE_CHANNEL = 1 << 4;
@@ -130,7 +132,17 @@ public final class AyuSaveExclusions {
         }
         int alwaysFlags = getFlags(true);
         int neverFlags = getFlags(false);
-        if ((alwaysFlags | neverFlags) != 0) {
+        int union = alwaysFlags | neverFlags;
+        if ((union & FLAG_BOT_CHAT) != 0 && DialogObject.isChatDialog(dialogId) && senderId > 0) {
+            TLRPC.User sender = getUser(accountId, senderId);
+            if (sender != null && sender.bot) {
+                if ((neverFlags & FLAG_BOT_CHAT) != 0) {
+                    return false;
+                }
+                return true;
+            }
+        }
+        if ((union & ~FLAG_BOT_CHAT) != 0) {
             int flag = getDialogFlag(accountId, dialogId);
             if ((neverFlags & flag) != 0) {
                 return false;

@@ -1698,6 +1698,12 @@ object NaConfig {
             ConfigItem.configTypeInt,
             0
         )
+    val attachmentFolderPath =
+        addConfig(
+            "AttachmentFolderPath",
+            ConfigItem.configTypeString,
+            ""
+        )
     val keepDeletedDialogs =
         addConfig(
             "KeepDeletedDialogs",

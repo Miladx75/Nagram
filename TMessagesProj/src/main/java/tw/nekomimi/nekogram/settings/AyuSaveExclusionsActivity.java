@@ -47,17 +47,23 @@ public class AyuSaveExclusionsActivity extends BaseNekoSettingsActivity {
 
     private static final int[] CATEGORY_FLAGS = {
             AyuSaveExclusions.FLAG_USER,
+            AyuSaveExclusions.FLAG_SECRET,
             AyuSaveExclusions.FLAG_BOT_USER,
-            AyuSaveExclusions.FLAG_GROUPS,
-            AyuSaveExclusions.FLAG_CHANNELS,
-            AyuSaveExclusions.FLAG_SECRET
+            AyuSaveExclusions.FLAG_PRIVATE_GROUP,
+            AyuSaveExclusions.FLAG_PUBLIC_GROUP,
+            AyuSaveExclusions.FLAG_PRIVATE_CHANNEL,
+            AyuSaveExclusions.FLAG_PUBLIC_CHANNEL,
+            AyuSaveExclusions.FLAG_BOT_CHAT
     };
     private static final int[] CATEGORY_TITLES = {
             R.string.AyuSaveExclusionsPrivate,
+            R.string.AyuSaveExclusionsSecret,
             R.string.AyuSaveExclusionsBots,
-            R.string.AyuSaveExclusionsGroups,
-            R.string.AyuSaveExclusionsChannels,
-            R.string.AyuSaveExclusionsSecret
+            R.string.AyuSaveExclusionsPrivateGroups,
+            R.string.AyuSaveExclusionsPublicGroups,
+            R.string.AyuSaveExclusionsPrivateChannels,
+            R.string.AyuSaveExclusionsPublicChannels,
+            R.string.AyuSaveExclusionsBotsInGroups
     };
 
     private int modeHeaderRow;
@@ -345,6 +351,7 @@ public class AyuSaveExclusionsActivity extends BaseNekoSettingsActivity {
                         if (whitelist && primaryIds.isEmpty() && AyuSaveExclusions.getFlags(true) == 0) {
                             text += "\n\n" + getString(R.string.AyuSaveExclusionsNothingSaved);
                         }
+                        text += "\n\n" + getString(R.string.AyuSaveExclusionsEditsNote);
                         cell.setText(text);
                     } else if (position == chatsInfoRow) {
                         cell.setText(getString(R.string.AyuSaveExclusionsChatsInfo));
