@@ -156,6 +156,11 @@ public class NekoChatSettingsActivity extends BaseNekoXSettingsActivity implemen
     private final AbstractConfigCell chatMenuRow = cellGroup.appendCell(new ConfigCellSelectBox("ChatMenu", null, null, () -> {
         if (getParentActivity() == null) return;
         showDialog(showConfigMenuAlert(getParentActivity(), "ChatMenu", new ArrayList<>() {{
+            add(new ConfigCellTextCheck(NaConfig.INSTANCE.getShortcutsAdministrators(), null, LocaleController.getString(R.string.ChannelAdministrators)));
+            add(new ConfigCellTextCheck(NaConfig.INSTANCE.getShortcutsRecentActions(), null, LocaleController.getString(R.string.EventLog)));
+            add(new ConfigCellTextCheck(NaConfig.INSTANCE.getShortcutsStatistics(), null, LocaleController.getString(R.string.Statistics)));
+            add(new ConfigCellTextCheck(NaConfig.INSTANCE.getShortcutsPermissions(), null, LocaleController.getString(R.string.ChannelPermissions)));
+            add(new ConfigCellTextCheck(NaConfig.INSTANCE.getShortcutsMembers(), null, LocaleController.getString(R.string.GroupMembers)));
             add(new ConfigCellTextCheck(NaConfig.INSTANCE.getChatMenuItemLinkedChat(), null, LocaleController.getString(R.string.LinkedGroupChat)));
             add(new ConfigCellTextCheck(NaConfig.INSTANCE.getChatMenuItemToBeginning(), null, LocaleController.getString(R.string.ToTheBeginning)));
             add(new ConfigCellTextCheck(NaConfig.INSTANCE.getChatMenuItemGoToMessage(), null, LocaleController.getString(R.string.ToTheMessage)));

@@ -178,7 +178,7 @@ object NaConfig {
             LocaleController.getString(
                 R.string.NekoX
             )
-        )
+        ).setDefaultRes(R.string.NekoX)
     val useSystemUnlock =
         addConfig(
             "UseSystemUnlock",
@@ -276,7 +276,7 @@ object NaConfig {
             LocaleController.getString(
                 R.string.channelLabel
             )
-        )
+        ).setDefaultRes(R.string.channelLabel)
     val alwaysShowDownloadIcon =
         addConfig(
             "AlwaysShowDownloadIcon",
@@ -314,7 +314,7 @@ object NaConfig {
             LocaleController.getString(
                 R.string.Great
             )
-        )
+        ).setDefaultRes(R.string.Great)
     val CustomPoor =
         addConfig(
             "CustomPoor",
@@ -323,7 +323,7 @@ object NaConfig {
                 R.string.Poor
             )
 
-        )
+        ).setDefaultRes(R.string.Poor)
     val customEditedMessage =
         addConfig(
             "CustomEditedMessage",
@@ -1609,6 +1609,36 @@ object NaConfig {
             true
         )
     // "Menu and Buttons" (ported from NagramX): show/hide items of the chat and media viewer menus
+    val shortcutsAdministrators =
+        addConfig(
+            "ShortcutsAdministrators",
+            ConfigItem.configTypeBool,
+            true
+        )
+    val shortcutsRecentActions =
+        addConfig(
+            "ShortcutsRecentActions",
+            ConfigItem.configTypeBool,
+            true
+        )
+    val shortcutsStatistics =
+        addConfig(
+            "ShortcutsStatistics",
+            ConfigItem.configTypeBool,
+            true
+        )
+    val shortcutsPermissions =
+        addConfig(
+            "ShortcutsPermissions",
+            ConfigItem.configTypeBool,
+            true
+        )
+    val shortcutsMembers =
+        addConfig(
+            "ShortcutsMembers",
+            ConfigItem.configTypeBool,
+            true
+        )
     val chatMenuItemLinkedChat =
         addConfig(
             "ChatMenuItemLinkedChat",

@@ -4911,7 +4911,8 @@ public class LocaleController {
 
     /* */
 
-    private static final int LOCALIZATION_DEFAULT_MIN_SIZE = 1000;
+    private static final int LOCALIZATION_DEFAULT_MIN_SIZE = 5000;
+    private volatile int localizationInternalCoreSize;
     private int localizationInternalDefaultRetries;
     private Localization localizationInternalDefault;
     private volatile Locale localizationInternalLastLocale;
@@ -4952,15 +4953,20 @@ public class LocaleController {
                         localizationInternalPending = false;
                         return;
                     }
-                    if (localizationInternalDefault == null || (localizationInternalDefault.size() < LOCALIZATION_DEFAULT_MIN_SIZE && localizationInternalDefaultRetries++ < 5)) {
-                        var localizationInternalDefaultBuilder = new Localization.Builder()
-                            .addResLocalization(ApplicationLoader.applicationContext, LocalizationUtils.DEFAULT_LOCALIZATION);
-                        checkNagramLocalizationInternal(localizationInternalDefaultBuilder, Locale.ENGLISH);
-                        Localization builtDefault = localizationInternalDefaultBuilder.build();
-                        if (builtDefault.size() < LOCALIZATION_DEFAULT_MIN_SIZE) {
-                            FileLog.e("checkLocalizationInternal: default localization looks incomplete (" + builtDefault.size() + " strings), will retry");
+                    if (localizationInternalDefault == null || (localizationInternalCoreSize < LOCALIZATION_DEFAULT_MIN_SIZE && localizationInternalDefaultRetries++ < 20)) {
+                        // Load the core Telegram table on its own first and check its size: the
+                        // Nagram namespace tables alone are ~1000 strings, so checking the merged
+                        // size could not tell that the core table (~12000 strings) was missing.
+                        Localization core = new Localization.Builder()
+                            .addResLocalization(ApplicationLoader.applicationContext, LocalizationUtils.DEFAULT_LOCALIZATION)
+                            .build();
+                        localizationInternalCoreSize = core.size();
+                        if (localizationInternalCoreSize < LOCALIZATION_DEFAULT_MIN_SIZE) {
+                            FileLog.e("checkLocalizationInternal: core localization not loaded (" + localizationInternalCoreSize + " strings), will retry");
                         }
-                        localizationInternalDefault = builtDefault;
+                        var localizationInternalDefaultBuilder = new Localization.Builder().addLocalization(core);
+                        checkNagramLocalizationInternal(localizationInternalDefaultBuilder, Locale.ENGLISH);
+                        localizationInternalDefault = localizationInternalDefaultBuilder.build();
                     }
 
                     // build into a local first, so other threads never see a half-built table
@@ -4981,7 +4987,7 @@ public class LocaleController {
 
                     // only remember the locale when the base table really loaded, so a failed
                     // load is retried instead of sticking for the whole process lifetime
-                    if (localizationInternalDefault.size() >= LOCALIZATION_DEFAULT_MIN_SIZE || localizationInternalDefaultRetries >= 5) {
+                    if (localizationInternalCoreSize >= LOCALIZATION_DEFAULT_MIN_SIZE || localizationInternalDefaultRetries >= 20) {
                         localizationInternalLastLocale = currentLocale;
                     }
                 }

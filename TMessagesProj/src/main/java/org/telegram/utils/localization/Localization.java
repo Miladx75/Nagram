@@ -86,9 +86,18 @@ public class Localization {
         private SparseArray<String> localizations;
 
         public Builder addResLocalization(Context context, String localizationAssetPath) {
-            try {
-                localizations = load(context, localizationAssetPath, localizations);
-            } catch (Exception ignored) {}
+            if (context == null || localizationAssetPath == null) {
+                return this;
+            }
+            // retry once: a read can fail transiently right after the process (re)starts
+            for (int attempt = 0; attempt < 2; attempt++) {
+                try {
+                    localizations = load(context, localizationAssetPath, localizations);
+                    break;
+                } catch (Throwable e) {
+                    android.util.Log.e("nagram", "failed to load " + localizationAssetPath + " (attempt " + (attempt + 1) + ")", e);
+                }
+            }
             return this;
         }
 

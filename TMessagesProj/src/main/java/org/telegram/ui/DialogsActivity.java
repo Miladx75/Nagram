@@ -7658,7 +7658,64 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
     }
 
     // Select every chat of the current list/tab (like "Select all chats" in other clients)
+    private boolean selectAllLoading;
+    private AlertDialog selectAllProgressDialog;
+
+    // "Select all chats": selects every chat of the list, also the ones that were not loaded yet
+    // (like Plus Messenger). Missing pages are loaded first (cache, then server).
     private void selectAllDialogs() {
+        selectLoadedDialogs();
+        final MessagesController mc = getMessagesController();
+        if (mc.isDialogsEndReached(folderId) && mc.isServerDialogsEndReached(folderId)) {
+            return;
+        }
+        if (selectAllLoading || getParentActivity() == null) {
+            return;
+        }
+        selectAllLoading = true;
+        try {
+            selectAllProgressDialog = new AlertDialog(getParentActivity(), AlertDialog.ALERT_TYPE_SPINNER);
+            selectAllProgressDialog.setCanCancel(true);
+            selectAllProgressDialog.setOnCancelListener(d -> selectAllLoading = false);
+            selectAllProgressDialog.show();
+        } catch (Exception e) {
+            FileLog.e(e);
+        }
+        loadMoreForSelectAll(0);
+    }
+
+    private void finishSelectAllLoading() {
+        selectAllLoading = false;
+        if (selectAllProgressDialog != null) {
+            try {
+                selectAllProgressDialog.dismiss();
+            } catch (Exception ignore) {
+            }
+            selectAllProgressDialog = null;
+        }
+    }
+
+    private void loadMoreForSelectAll(int iteration) {
+        if (!selectAllLoading || getParentActivity() == null || actionBar == null || !actionBar.isActionModeShowed()) {
+            finishSelectAllLoading();
+            return;
+        }
+        final MessagesController mc = getMessagesController();
+        final boolean cacheEnd = mc.isDialogsEndReached(folderId);
+        final boolean serverEnd = mc.isServerDialogsEndReached(folderId);
+        if ((cacheEnd && serverEnd) || iteration > 400) {
+            selectLoadedDialogs();
+            finishSelectAllLoading();
+            return;
+        }
+        if (!mc.isLoadingDialogs(folderId)) {
+            mc.loadDialogs(folderId, -1, 100, !cacheEnd);
+        }
+        selectLoadedDialogs();
+        AndroidUtilities.runOnUIThread(() -> loadMoreForSelectAll(iteration + 1), 250);
+    }
+
+    private void selectLoadedDialogs() {
         if (viewPages == null || viewPages[0] == null || selectedDialogs == null) {
             return;
         }

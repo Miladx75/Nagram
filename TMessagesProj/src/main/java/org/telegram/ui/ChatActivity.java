@@ -478,6 +478,12 @@ public class ChatActivity extends BaseFragment implements
     private final static int nkheaderbtn_to_the_message = 2034;
     private final static int nkheaderbtn_hide_title = 2029;
     private final static int nkheaderbtn_reload_messages = 2035;
+    // admin shortcuts (ported from NagramX)
+    private final static int nkheaderbtn_shortcut_admins = 2110;
+    private final static int nkheaderbtn_shortcut_recent_actions = 2111;
+    private final static int nkheaderbtn_shortcut_statistics = 2112;
+    private final static int nkheaderbtn_shortcut_permissions = 2113;
+    private final static int nkheaderbtn_shortcut_members = 2114;
 
     // shared with actionbar
     public final static int nkbtn_translate = 2008;
@@ -4881,6 +4887,32 @@ public class ChatActivity extends BaseFragment implements
                     }
                 });
                 muteItemGap = headerItem.lazilyAddColoredGap();
+            }
+            if (currentChat != null && !isTopic && ChatObject.hasAdminRights(currentChat)) {
+                boolean nkHasShortcut = false;
+                if (NaConfig.INSTANCE.getShortcutsAdministrators().Bool()) {
+                    nkHasShortcut = true;
+                    headerItem.lazilyAddSubItem(nkheaderbtn_shortcut_admins, R.drawable.msg_admins, LocaleController.getString(R.string.ChannelAdministrators));
+                }
+                if (NaConfig.INSTANCE.getShortcutsRecentActions().Bool() && ChatObject.isChannel(currentChat)) {
+                    nkHasShortcut = true;
+                    headerItem.lazilyAddSubItem(nkheaderbtn_shortcut_recent_actions, R.drawable.msg_log, LocaleController.getString(R.string.EventLog));
+                }
+                if (NaConfig.INSTANCE.getShortcutsStatistics().Bool() && ChatObject.isChannel(currentChat)) {
+                    nkHasShortcut = true;
+                    headerItem.lazilyAddSubItem(nkheaderbtn_shortcut_statistics, R.drawable.msg_stats, LocaleController.getString(R.string.Statistics));
+                }
+                if (NaConfig.INSTANCE.getShortcutsPermissions().Bool() && (currentChat.megagroup || !ChatObject.isChannel(currentChat))) {
+                    nkHasShortcut = true;
+                    headerItem.lazilyAddSubItem(nkheaderbtn_shortcut_permissions, R.drawable.msg_permissions, LocaleController.getString(R.string.ChannelPermissions));
+                }
+                if (NaConfig.INSTANCE.getShortcutsMembers().Bool()) {
+                    nkHasShortcut = true;
+                    headerItem.lazilyAddSubItem(nkheaderbtn_shortcut_members, R.drawable.msg_groups, LocaleController.getString(ChatObject.isChannelAndNotMegaGroup(currentChat) ? R.string.ChannelSubscribers : R.string.GroupMembers));
+                }
+                if (nkHasShortcut) {
+                    headerItem.lazilyAddColoredGap();
+                }
             }
             if (currentChat != null) {
                 headerItem.lazilyAddSubItem(open_direct, R.drawable.msg_markunread, getString(R.string.ChannelOpenDirect));
@@ -48059,6 +48091,20 @@ public class ChatActivity extends BaseFragment implements
             SharedPreferences preferences = MessagesController.getNotificationsSettings(currentAccount);
             preferences.edit().remove("pin_" + dialog_id).apply();
             updatePinnedMessageView(true);
+        } else if (id == nkheaderbtn_shortcut_admins || id == nkheaderbtn_shortcut_permissions || id == nkheaderbtn_shortcut_members) {
+            if (currentChat == null) return;
+            Bundle args = new Bundle();
+            args.putLong("chat_id", currentChat.id);
+            args.putInt("type", id == nkheaderbtn_shortcut_permissions ? ChatUsersActivity.TYPE_KICKED : id == nkheaderbtn_shortcut_members ? ChatUsersActivity.TYPE_USERS : ChatUsersActivity.TYPE_ADMIN);
+            ChatUsersActivity fragment = new ChatUsersActivity(args);
+            fragment.setInfo(chatInfo);
+            presentFragment(fragment);
+        } else if (id == nkheaderbtn_shortcut_recent_actions) {
+            if (currentChat == null) return;
+            presentFragment(new ChannelAdminLogActivity(currentChat));
+        } else if (id == nkheaderbtn_shortcut_statistics) {
+            if (currentChat == null) return;
+            presentFragment(StatisticActivity.create(currentChat, false));
         } else if (id == nkheaderbtn_linked_chat) {
             if (chatInfo == null) {
                 return;

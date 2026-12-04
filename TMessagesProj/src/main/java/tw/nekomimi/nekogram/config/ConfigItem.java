@@ -57,8 +57,25 @@ public class ConfigItem {
         return (Float) value;
     }
 
+    // String resource the default value came from. Defaults are resolved while the config
+    // class initializes, which can be before the localization tables are ready (cold start /
+    // in-app restart); in that case the default (or a saved copy of it) is "LOC_ERR:...".
+    public int defaultRes;
+
+    public ConfigItem setDefaultRes(int res) {
+        this.defaultRes = res;
+        return this;
+    }
+
     public String String() {
-        return value.toString();
+        String s = value.toString();
+        if (defaultRes != 0 && s.startsWith("LOC_ERR")) {
+            String localized = org.telegram.messenger.LocaleController.getString(defaultRes);
+            if (localized != null && !localized.startsWith("LOC_ERR")) {
+                return localized;
+            }
+        }
+        return s;
     }
 
     public HashSet<Integer> SetInt() {
