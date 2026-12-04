@@ -167,23 +167,11 @@ public class NekoChatSettingsActivity extends BaseNekoXSettingsActivity implemen
     }));
     private final AbstractConfigCell disableActionBarButtonRow = cellGroup.appendCell(new ConfigCellSelectBox(NaConfig.INSTANCE.getDisableActionBarButton().getKey(), null, null, () -> {
         if (getParentActivity() == null) return;
-        showDialog(showConfigMenuAlert(getParentActivity(), NaConfig.INSTANCE.getDisableActionBarButton().getKey(), new ArrayList<>() {{
-            add(new ConfigCellTextCheck(NaConfig.INSTANCE.getDisableActionBarButtonReply()));
-            add(new ConfigCellTextCheck(NaConfig.INSTANCE.getDisableActionBarButtonEdit()));
-            add(new ConfigCellTextCheck(NaConfig.INSTANCE.getDisableActionBarButtonSelectBetween()));
-            add(new ConfigCellTextCheck(NaConfig.INSTANCE.getDisableActionBarButtonCopy()));
-            add(new ConfigCellTextCheck(NaConfig.INSTANCE.getDisableActionBarButtonForward()));
-        }}));
+        presentFragment(new ReorderMenuActivity(tw.nekomimi.nekogram.helpers.MenuOrderLayouts.disableActionBarButtonSpec()));
     }));
     private final AbstractConfigCell defaultDeleteMenuRow = cellGroup.appendCell(new ConfigCellSelectBox("DefaultDeleteMenu", null, null, () -> {
         if (getParentActivity() == null) return;
-        showDialog(showConfigMenuAlert(getParentActivity(), NaConfig.INSTANCE.getDefaultDeleteMenu().getKey(), new ArrayList<>() {{
-            add(new ConfigCellTextCheck(NaConfig.INSTANCE.getDefaultDeleteMenuBanUsers()));
-            add(new ConfigCellTextCheck(NaConfig.INSTANCE.getDefaultDeleteMenReportSpam()));
-            add(new ConfigCellTextCheck(NaConfig.INSTANCE.getDefaultDeleteMenuDeleteAll()));
-            add(new ConfigCellTextCheck(NaConfig.INSTANCE.getDefaultDeleteMenuDeleteAllReactions()));
-            add(new ConfigCellTextCheck(NaConfig.INSTANCE.getDefaultDeleteMenuDoActionsInCommonGroups()));
-        }}));
+        presentFragment(new ReorderMenuActivity(tw.nekomimi.nekogram.helpers.MenuOrderLayouts.defaultDeleteMenuSpec()));
     }));
     private final AbstractConfigCell textStyleRow = cellGroup.appendCell(new ConfigCellSelectBox("TextStyle", null, null, () -> {
         if (getParentActivity() == null) return;

@@ -65,6 +65,8 @@ public class ReorderMenuActivity extends BaseFragment {
         default boolean canCompact(String key) { return false; }
         default boolean isCompact(String key) { return false; }
         default void setCompact(String key, boolean compact) {}
+        /** false = a plain switch page with the same cards (no drag, no preview, no dividers). */
+        default boolean reorderable() { return true; }
     }
 
     private final Spec spec;
@@ -100,7 +102,7 @@ public class ReorderMenuActivity extends BaseFragment {
     private void updateRows() {
         int r = 0;
         rInfo = spec.description() != null ? r++ : -1;
-        rPreview = r++;
+        rPreview = spec.reorderable() ? r++ : -1;
         r++; // space
         rHeader = r++;
         rFirstEntry = r;
@@ -108,7 +110,7 @@ public class ReorderMenuActivity extends BaseFragment {
         rAddGap = spec.supportsDividers() ? r++ : -1;
         r++; // space
         rActionsHeader = r++;
-        rShowAll = r++;
+        rShowAll = spec.reorderable() ? r++ : -1;
         rReset = r++;
         r++; // bottom space
         rCount = r;
@@ -192,7 +194,7 @@ public class ReorderMenuActivity extends BaseFragment {
 
     private void refreshPreviewAndHeader() {
         if (adapter == null) return;
-        adapter.notifyItemChanged(rPreview);
+        if (rPreview >= 0) adapter.notifyItemChanged(rPreview);
         adapter.notifyItemChanged(rHeader);
     }
 
@@ -466,6 +468,7 @@ public class ReorderMenuActivity extends BaseFragment {
 
     private class ItemCell extends FrameLayout {
         final ImageView dragView;
+        int textStartDp = 98;
         final FrameLayout iconTile;
         final ImageView iconView;
         final TextView textView;
@@ -504,7 +507,10 @@ public class ReorderMenuActivity extends BaseFragment {
             addView(dragView, LayoutHelper.createFrame(44, 60, side | Gravity.CENTER_VERTICAL, 4, 0, 4, 0));
 
             iconTile = new FrameLayout(context);
-            addView(iconTile, LayoutHelper.createFrame(36, 36, side | Gravity.CENTER_VERTICAL, rtl ? 0 : 48, 0, rtl ? 48 : 0, 0));
+            int lead = spec.reorderable() ? 48 : 16;
+            textStartDp = lead + 50;
+            if (!spec.reorderable()) dragView.setVisibility(GONE);
+            addView(iconTile, LayoutHelper.createFrame(36, 36, side | Gravity.CENTER_VERTICAL, rtl ? 0 : lead, 0, rtl ? lead : 0, 0));
             iconView = new ImageView(context);
             iconView.setScaleType(ImageView.ScaleType.CENTER_INSIDE);
             iconTile.addView(iconView, LayoutHelper.createFrame(22, 22, Gravity.CENTER));
@@ -512,7 +518,7 @@ public class ReorderMenuActivity extends BaseFragment {
             LinearLayout texts = new LinearLayout(context);
             texts.setOrientation(LinearLayout.VERTICAL);
             texts.setGravity((rtl ? Gravity.RIGHT : Gravity.LEFT) | Gravity.CENTER_VERTICAL);
-            addView(texts, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.MATCH_PARENT, side | Gravity.CENTER_VERTICAL, rtl ? 72 : 98, 0, rtl ? 98 : 72, 0));
+            addView(texts, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.MATCH_PARENT, side | Gravity.CENTER_VERTICAL, rtl ? 72 : textStartDp, 0, rtl ? textStartDp : 72, 0));
 
             textView = new TextView(context);
             textView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 16);
@@ -585,6 +591,13 @@ public class ReorderMenuActivity extends BaseFragment {
         /** Dims a hidden item and shows the "Hidden" hint under its name. */
         void updateState(boolean animated) {
             if (gap) return;
+            if (!spec.reorderable()) {
+                iconTile.setAlpha(1f);
+                textView.setAlpha(1f);
+                subView.setVisibility(GONE);
+                updateChip();
+                return;
+            }
             boolean shown = spec.isShown(entry);
             float alpha = shown ? 1f : 0.45f;
             if (animated) {
@@ -644,7 +657,7 @@ public class ReorderMenuActivity extends BaseFragment {
             if (drawDivider) {
                 Paint p = Theme.dividerPaint;
                 if (p != null) {
-                    canvas.drawLine(rtl ? 0 : dp(98), getMeasuredHeight() - 1, getMeasuredWidth() - (rtl ? dp(98) : 0), getMeasuredHeight() - 1, p);
+                    canvas.drawLine(rtl ? 0 : dp(textStartDp), getMeasuredHeight() - 1, getMeasuredWidth() - (rtl ? dp(textStartDp) : 0), getMeasuredHeight() - 1, p);
                 }
             }
         }
@@ -784,7 +797,11 @@ public class ReorderMenuActivity extends BaseFragment {
             } else if (type == TYPE_HEADER) {
                 HeaderCell cell = (HeaderCell) holder.itemView;
                 if (position == rHeader) {
-                    cell.setTitle(LocaleController.getString(R.string.ReorderItems), true);
+                    if (spec.reorderable()) {
+                        cell.setTitle(LocaleController.getString(R.string.ReorderItems), true);
+                    } else {
+                        cell.setTitle(spec.title(), false);
+                    }
                 } else {
                     cell.setTitle(LocaleController.getString(R.string.ReorderActions), false);
                 }
@@ -809,7 +826,7 @@ public class ReorderMenuActivity extends BaseFragment {
     private class TouchHelperCallback extends ItemTouchHelper.Callback {
         @Override
         public boolean isLongPressDragEnabled() {
-            return true;
+            return spec.reorderable();
         }
 
         @Override
@@ -819,7 +836,7 @@ public class ReorderMenuActivity extends BaseFragment {
 
         @Override
         public int getMovementFlags(@NonNull RecyclerView recyclerView, @NonNull RecyclerView.ViewHolder viewHolder) {
-            if (viewHolder.getItemViewType() != TYPE_ITEM) {
+            if (viewHolder.getItemViewType() != TYPE_ITEM || !spec.reorderable()) {
                 return makeMovementFlags(0, 0);
             }
             return makeMovementFlags(ItemTouchHelper.UP | ItemTouchHelper.DOWN, 0);

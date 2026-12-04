@@ -472,6 +472,61 @@ public final class MenuOrderLayouts {
         };
     }
 
+    /** A plain switch page in the same card style (no reorder). Each row is a boolean ConfigItem whose key is its label. */
+    private static ReorderMenuActivity.Spec toggleSpec(int titleRes, Object[][] rows) {
+        return new ReorderMenuActivity.Spec() {
+            ConfigItem item(String key) {
+                for (Object[] r : rows) if (((ConfigItem) r[0]).getKey().equals(key)) return (ConfigItem) r[0];
+                return null;
+            }
+            @Override public CharSequence title() { return LocaleController.getString(titleRes); }
+            @Override public CharSequence description() { return null; }
+            @Override public ArrayList<String> load() {
+                ArrayList<String> out = new ArrayList<>();
+                for (Object[] r : rows) out.add(((ConfigItem) r[0]).getKey());
+                return out;
+            }
+            @Override public void save(List<String> order) {}
+            @Override public void reset() {
+                for (Object[] r : rows) {
+                    ConfigItem c = (ConfigItem) r[0];
+                    if (c.defaultValue instanceof Boolean) c.setConfigBool((Boolean) c.defaultValue);
+                }
+            }
+            @Override public boolean supportsDividers() { return false; }
+            @Override public boolean reorderable() { return false; }
+            @Override public int icon(String key) {
+                for (Object[] r : rows) if (((ConfigItem) r[0]).getKey().equals(key)) return (Integer) r[1];
+                return 0;
+            }
+            @Override public CharSequence label(String key) { return LocaleController.getString(key); }
+            @Override public boolean isShown(String key) { ConfigItem c = item(key); return c != null && c.Bool(); }
+            @Override public void setShown(String key, boolean shown) { ConfigItem c = item(key); if (c != null) c.setConfigBool(shown); }
+        };
+    }
+
+    public static ReorderMenuActivity.Spec disableActionBarButtonSpec() {
+        NaConfig n = NaConfig.INSTANCE;
+        return toggleSpec(R.string.DisableActionBarButton, new Object[][]{
+                {n.getDisableActionBarButtonReply(), R.drawable.ic_ab_reply},
+                {n.getDisableActionBarButtonEdit(), R.drawable.msg_edit},
+                {n.getDisableActionBarButtonSelectBetween(), R.drawable.msg_select},
+                {n.getDisableActionBarButtonCopy(), R.drawable.msg_copy},
+                {n.getDisableActionBarButtonForward(), R.drawable.msg_forward},
+        });
+    }
+
+    public static ReorderMenuActivity.Spec defaultDeleteMenuSpec() {
+        NaConfig n = NaConfig.INSTANCE;
+        return toggleSpec(R.string.DefaultDeleteMenu, new Object[][]{
+                {n.getDefaultDeleteMenuBanUsers(), R.drawable.msg_block2},
+                {n.getDefaultDeleteMenReportSpam(), R.drawable.msg_report},
+                {n.getDefaultDeleteMenuDeleteAll(), R.drawable.msg_delete},
+                {n.getDefaultDeleteMenuDeleteAllReactions(), R.drawable.msg_reactions2},
+                {n.getDefaultDeleteMenuDoActionsInCommonGroups(), R.drawable.msg_groups},
+        });
+    }
+
     public static ReorderMenuActivity.Spec chatMenuSpec() {
         return simpleSpec(R.string.ChatMenu, NaConfig.INSTANCE.getChatMenuLayout(), MenuOrderLayouts::chatEntries, false);
     }
