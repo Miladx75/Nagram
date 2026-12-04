@@ -4922,7 +4922,9 @@ public class LocaleController {
         for (String asset : new String[] {
                 NamespaceLocalizationUtils.getLocalizationAssetNa(currentLocale),
                 NamespaceLocalizationUtils.getLocalizationAssetNeko(currentLocale),
-                NamespaceLocalizationUtils.getLocalizationAssetNekox(currentLocale)
+                NamespaceLocalizationUtils.getLocalizationAssetNekox(currentLocale),
+                // strings_antidelete.xml (save deleted messages / edits history, ported from NagramX)
+                NamespaceLocalizationUtils.getLocalizationAssetAntidelete(currentLocale)
         }) {
             if (asset != null) {
                 builder.addResLocalization(ApplicationLoader.applicationContext, asset);
