@@ -1524,6 +1524,12 @@ object NaConfig {
             ConfigItem.configTypeBool,
             false
         )
+    val silentMessageByDefault =
+        addConfig(
+            "SilentMessageByDefault",
+            ConfigItem.configTypeBool,
+            false
+        )
     val messageSavingSaveMedia =
         addConfig(
             "MessageSavingSaveMedia",

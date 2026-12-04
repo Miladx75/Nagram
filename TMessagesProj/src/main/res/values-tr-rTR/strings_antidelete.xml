@@ -42,4 +42,6 @@
     <string name="GhostModeExcludeRead">Okundu Bilgisini Hariç Tut</string>
     <string name="GhostModeExcludeTyping">Yazıyor Bilgisini Hariç Tut</string>
     <string name="SaveLocalLastSeen">Son Görülme Tarihini Kaydet</string>
+    <string name="SilentMessageByDefault">Sessiz Gönder</string>
+    <string name="SendWithoutSoundRowNotice">Giden mesajları otomatik olarak sessiz gönderir.</string>
 </resources>

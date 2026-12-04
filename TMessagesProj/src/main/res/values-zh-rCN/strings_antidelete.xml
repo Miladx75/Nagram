@@ -45,4 +45,6 @@
     <string name="GhostModeExcludeRead">排除已读</string>
     <string name="GhostModeExcludeTyping">排除输入</string>
     <string name="SaveLocalLastSeen">保存最后上线时间</string>
+    <string name="SilentMessageByDefault">默认发送无声消息</string>
+    <string name="SendWithoutSoundRowNotice">对方将不会收到声音提醒。</string>
 </resources>

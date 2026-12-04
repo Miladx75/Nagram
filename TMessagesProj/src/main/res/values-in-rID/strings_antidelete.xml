@@ -45,4 +45,6 @@
     <string name="GhostModeExcludeRead">Kecualikan Pembacaan</string>
     <string name="GhostModeExcludeTyping">Kecualikan Mengetik</string>
     <string name="SaveLocalLastSeen">Simpan Tanggal Terakhir Terlihat</string>
+    <string name="SilentMessageByDefault">Kirim tanpa Suara</string>
+    <string name="SendWithoutSoundRowNotice">Secara otomatis mengirim pesan keluar tanpa suara.</string>
 </resources>

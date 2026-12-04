@@ -45,4 +45,6 @@
     <string name="GhostModeExcludeRead">Исключить прочтение</string>
     <string name="GhostModeExcludeTyping">Исключить ввод текста</string>
     <string name="SaveLocalLastSeen">Сохранять дату последнего посещения</string>
+    <string name="SilentMessageByDefault">Отправлять без звука</string>
+    <string name="SendWithoutSoundRowNotice">Автоматически отправлять исходящие сообщения без звука.</string>
 </resources>

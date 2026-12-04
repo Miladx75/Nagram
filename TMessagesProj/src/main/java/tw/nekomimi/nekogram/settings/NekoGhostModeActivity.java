@@ -55,6 +55,9 @@ public class NekoGhostModeActivity extends BaseNekoSettingsActivity {
     private int markReadAfterSendRow;
     private int markReadAfterSendNoticeRow;
 
+    private int sendWithoutSoundRow;
+    private int sendWithoutSoundNoticeRow;
+
     private int saveLocalLastSeenRow;
     private int saveLocalLastSeenNoticeRow;
 
@@ -87,6 +90,8 @@ public class NekoGhostModeActivity extends BaseNekoSettingsActivity {
         }
         markReadAfterSendRow = addRow();
         markReadAfterSendNoticeRow = addRow();
+        sendWithoutSoundRow = addRow();
+        sendWithoutSoundNoticeRow = addRow();
         saveLocalLastSeenRow = addRow();
         saveLocalLastSeenNoticeRow = addRow();
         showGhostToggleInDrawerRow = addRow();
@@ -150,6 +155,9 @@ public class NekoGhostModeActivity extends BaseNekoSettingsActivity {
             NekoConfig.putBoolean("markReadAfterSend", NekoConfig.markReadAfterSend ^= true);
             ((TextCheckCell) view).setChecked(NekoConfig.markReadAfterSend);
             AyuState.setAllowReadPacket(false, -1);
+        } else if (position == sendWithoutSoundRow) {
+            NaConfig.INSTANCE.getSilentMessageByDefault().toggleConfigBool();
+            ((TextCheckCell) view).setChecked(NaConfig.INSTANCE.getSilentMessageByDefault().Bool());
         } else if (position == saveLocalLastSeenRow) {
             NaConfig.INSTANCE.getSaveLocalLastSeen().toggleConfigBool();
             boolean enabled = NaConfig.INSTANCE.getSaveLocalLastSeen().Bool();
@@ -283,6 +291,8 @@ public class NekoGhostModeActivity extends BaseNekoSettingsActivity {
                     textCheckCell.setEnabled(true, null);
                     if (position == markReadAfterSendRow) {
                         textCheckCell.setTextAndCheck(getString(R.string.MarkReadAfterSend), NekoConfig.markReadAfterSend, false);
+                    } else if (position == sendWithoutSoundRow) {
+                        textCheckCell.setTextAndCheck(getString(R.string.SilentMessageByDefault), NaConfig.INSTANCE.getSilentMessageByDefault().Bool(), false);
                     } else if (position == saveLocalLastSeenRow) {
                         textCheckCell.setTextAndCheck(getString(R.string.SaveLocalLastSeen), NaConfig.INSTANCE.getSaveLocalLastSeen().Bool(), false);
                     } else if (position == showGhostToggleInDrawerRow) {
@@ -298,6 +308,8 @@ public class NekoGhostModeActivity extends BaseNekoSettingsActivity {
                         cell.setText(getString(R.string.GhostModeNotice));
                     } else if (position == markReadAfterSendNoticeRow) {
                         cell.setText(getString(R.string.MarkReadAfterSendNotice));
+                    } else if (position == sendWithoutSoundNoticeRow) {
+                        cell.setText(getString(R.string.SendWithoutSoundRowNotice));
                     } else if (position == saveLocalLastSeenNoticeRow) {
                         cell.setText(getString(R.string.SaveLocalLastSeenNotice));
                     } else if (position == ghostOtherNoticeRow) {
@@ -360,7 +372,7 @@ public class NekoGhostModeActivity extends BaseNekoSettingsActivity {
             if (position == ghostEssentialsHeaderRow) {
                 return TYPE_HEADER;
             } else if (position == ghostModeNoticeRow || position == markReadAfterSendNoticeRow
-                    || position == saveLocalLastSeenNoticeRow || position == ghostOtherNoticeRow) {
+                    || position == saveLocalLastSeenNoticeRow || position == sendWithoutSoundNoticeRow || position == ghostOtherNoticeRow) {
                 return TYPE_INFO_PRIVACY;
             } else if (position == ghostModeToggleRow) {
                 return TYPE_CHECK2;

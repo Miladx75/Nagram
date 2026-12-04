@@ -42,4 +42,6 @@
     <string name="GhostModeExcludeRead">읽음 제외</string>
     <string name="GhostModeExcludeTyping">입력 중 제외</string>
     <string name="SaveLocalLastSeen">마지막 접속 날짜 저장</string>
+    <string name="SilentMessageByDefault">소리 없이 보내기</string>
+    <string name="SendWithoutSoundRowNotice">발신 메시지를 자동으로 소리 없이 보냅니다.</string>
 </resources>

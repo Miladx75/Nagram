@@ -41,4 +41,6 @@
     <string name="GhostModeExcludeRead">Không hiện đã đọc</string>
     <string name="GhostModeExcludeTyping">Không hiện đang nhập</string>
     <string name="SaveLocalLastSeen">Lưu thời gian Online lần cuối</string>
+    <string name="SilentMessageByDefault">Gửi không cần âm thanh</string>
+    <string name="SendWithoutSoundRowNotice">Tự động gửi tin nhắn đi mà không có âm thanh.</string>
 </resources>

@@ -49,4 +49,6 @@
     <string name="SaveLocalLastSeen">Save Last Seen Date</string>
     <string name="SaveLocalLastSeenNotice">Remembers on this device when people were last active (their messages, reactions, typing and status updates) and shows that time instead of \"last seen recently / within a week / within a month\". Kept for 7 days.</string>
     <string name="GhostModeInDrawerNotice">Adds a Ghost Mode item to the main ⋮ menu: tap it to turn ghost mode on/off, long-press to open these settings. It also adds a per-chat \"Ghost Mode\" menu in profiles to exclude a chat from read or typing hiding.</string>
+    <string name="SilentMessageByDefault">Send without Sound</string>
+    <string name="SendWithoutSoundRowNotice">Automatically sends outgoing messages without sound.</string>
 </resources>

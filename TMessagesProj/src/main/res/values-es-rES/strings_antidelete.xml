@@ -42,4 +42,6 @@
     <string name="GhostModeExcludeRead">Excluir leídos</string>
     <string name="GhostModeExcludeTyping">Excluir escritura</string>
     <string name="SaveLocalLastSeen">Guardar última fecha de conexión</string>
+    <string name="SilentMessageByDefault">Enviar sin sonido</string>
+    <string name="SendWithoutSoundRowNotice">Envía automáticamente mensajes salientes sin sonido.</string>
 </resources>

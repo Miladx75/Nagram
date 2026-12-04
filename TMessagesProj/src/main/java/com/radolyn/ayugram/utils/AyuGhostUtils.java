@@ -145,6 +145,10 @@ public class AyuGhostUtils {
     }
 
     public static InterceptResult interceptRequest(TLObject object, RequestDelegate onCompleteOrig) {
+        // Send without sound (NagramX ghost screen option): mark every outgoing message silent
+        if (xyz.nextalone.nagram.NaConfig.INSTANCE.getSilentMessageByDefault().Bool()) {
+            applySilent(object);
+        }
         Long dialogId = extractDialogId(object);
         boolean readExcluded = dialogId != null && AyuGhostPreferences.getGhostModeReadExclusion(dialogId);
         boolean typingExcluded = dialogId != null && AyuGhostPreferences.getGhostModeTypingExclusion(dialogId);
@@ -295,6 +299,20 @@ public class AyuGhostUtils {
     private static boolean isReadStoriesRequest(TLObject object) {
         return object instanceof TL_stories.TL_stories_readStories ||
                 object instanceof TL_stories.TL_stories_incrementStoryViews;
+    }
+
+    private static void applySilent(TLObject object) {
+        if (object instanceof TLRPC.TL_messages_sendMessage obj) {
+            obj.silent = true;
+        } else if (object instanceof TLRPC.TL_messages_sendMedia obj) {
+            obj.silent = true;
+        } else if (object instanceof TLRPC.TL_messages_sendMultiMedia obj) {
+            obj.silent = true;
+        } else if (object instanceof TLRPC.TL_messages_forwardMessages obj) {
+            obj.silent = true;
+        } else if (object instanceof TLRPC.TL_messages_sendInlineBotResult obj) {
+            obj.silent = true;
+        }
     }
 
     private static boolean isMessageSendRequest(TLObject object) {

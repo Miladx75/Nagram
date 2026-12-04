@@ -45,4 +45,6 @@
     <string name="GhostModeExcludeRead">Виключити читання</string>
     <string name="GhostModeExcludeTyping">Виключити введення тексту</string>
     <string name="SaveLocalLastSeen">Зберегти дату останнього перегляду</string>
+    <string name="SilentMessageByDefault">Надіслати повідомлення без звуку за замовчуванням</string>
+    <string name="SendWithoutSoundRowNotice">Автоматично надсилати вихідні повідомлення без звуку.</string>
 </resources>

@@ -45,4 +45,6 @@
     <string name="GhostModeExcludeRead">既読を除外</string>
     <string name="GhostModeExcludeTyping">入力を除外</string>
     <string name="SaveLocalLastSeen">最終接続時間を保存</string>
+    <string name="SilentMessageByDefault">デフォルトでミュートメッセージを送信</string>
+    <string name="SendWithoutSoundRowNotice">メッセージは相手に通知音なしで送信されます。</string>
 </resources>
