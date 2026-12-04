@@ -14317,6 +14317,23 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
         return false;
     }
 
+    // Media viewer menu items that can be hidden from Nagram settings ("Menu and Buttons" > "Media Viewer Menu")
+    private void nkShowSubItem(int id) {
+        boolean enabled = true;
+        if (id == gallery_menu_copy) {
+            enabled = NaConfig.INSTANCE.getMediaViewerMenuItemCopyPhoto().Bool();
+        } else if (id == gallery_menu_set_photo) {
+            enabled = NaConfig.INSTANCE.getMediaViewerMenuItemSetProfilePhoto().Bool();
+        } else if (id == gallery_menu_scan) {
+            enabled = NaConfig.INSTANCE.getMediaViewerMenuItemScanQRCode().Bool();
+        }
+        if (enabled) {
+            menuItem.showSubItem(id);
+        } else {
+            menuItem.hideSubItem(id);
+        }
+    }
+
     private void setItemVisible(View itemView, boolean visible, boolean animate) {
         setItemVisible(itemView, visible, animate, 1.0f);
     }
@@ -14614,7 +14631,7 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
                 } else if (currentAnimation != null) {
                     needSearchImageInArr = false;
                     if (messageObject.canForwardMessage() && !noforwards) {
-                        setItemVisible(sendNoQuoteItem, true, false);
+                        setItemVisible(sendNoQuoteItem, NaConfig.INSTANCE.getMediaViewerMenuItemNoQuoteForward().Bool(), false);
                         setItemVisible(sendItem, true, false);
                     }
                 } else if (!messageObject.scheduled && !messageObject.isQuickReply() && !messageObject.isSponsored() && !(MessageObject.getMedia(messageObject.messageOwner) instanceof TLRPC.TL_messageMediaInvoice) && !(MessageObject.getMedia(messageObject.messageOwner) instanceof TLRPC.TL_messageMediaWebPage) && (messageObject.messageOwner.action == null || messageObject.messageOwner.action instanceof TLRPC.TL_messageActionEmpty)) {
@@ -14636,9 +14653,9 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
                         menuItem.showSubItem(gallery_menu_showall);
                     }
                     setItemVisible(sendItem, !noforwards, false);
-                    setItemVisible(sendNoQuoteItem, true, false);
+                    setItemVisible(sendNoQuoteItem, NaConfig.INSTANCE.getMediaViewerMenuItemNoQuoteForward().Bool(), false);
                 } else if (isEmbedVideo && messageObject.eventId == 0) {
-                    setItemVisible(sendNoQuoteItem, true, false);
+                    setItemVisible(sendNoQuoteItem, NaConfig.INSTANCE.getMediaViewerMenuItemNoQuoteForward().Bool(), false);
                     setItemVisible(sendItem, true, false);
                 }
                 setImageIndex(0);
@@ -14726,7 +14743,7 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
                     menuItem.hideSubItem(gallery_menu_reply);
                 }
                 if (openingObject.canForwardMessage() && !noforwards) {
-                    setItemVisible(sendNoQuoteItem, true, false);
+                    setItemVisible(sendNoQuoteItem, NaConfig.INSTANCE.getMediaViewerMenuItemNoQuoteForward().Bool(), false);
                     setItemVisible(sendItem, true, false);
                 }
                 if (openingObject.canPreviewDocument()) {
@@ -15223,11 +15240,11 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
                         countView.set((totalImagesCount + totalImagesCountMerge - imagesArr.size()) + switchingToIndex + 1, totalImagesCount + totalImagesCountMerge);
                     }
                     if (newMessageObject.isPhoto()) {
-                        menuItem.showSubItem(gallery_menu_copy);
-                        menuItem.showSubItem(gallery_menu_set_photo);
+                        nkShowSubItem(gallery_menu_copy);
+                        nkShowSubItem(gallery_menu_set_photo);
                     } else {
                         menuItem.hideSubItem(gallery_menu_copy);
-                        menuItem.showSubItem(gallery_menu_set_photo);
+                        nkShowSubItem(gallery_menu_set_photo);
                     }
                 }
             } else if (slideshowMessageId == 0 && MessageObject.getMedia(newMessageObject.messageOwner) instanceof TLRPC.TL_messageMediaWebPage) {
@@ -15285,7 +15302,7 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
                 galleryButton.setVisibility(View.VISIBLE);
                 galleryGap.setVisibility(View.VISIBLE);
                 menuItem.showSubItem(gallery_menu_share);
-                menuItem.showSubItem(gallery_menu_scan);
+                nkShowSubItem(gallery_menu_scan);
             }
             groupedPhotosListView.fillList();
         } else if (!secureDocuments.isEmpty()) {
@@ -15385,13 +15402,13 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
                 galleryGap.setVisibility(View.VISIBLE);
             }
             if (!noforwardsOverrided && avatar != null && avatar.video_sizes.isEmpty()) {
-                menuItem.showSubItem(gallery_menu_copy);
-                menuItem.showSubItem(gallery_menu_set_photo);
+                nkShowSubItem(gallery_menu_copy);
+                nkShowSubItem(gallery_menu_set_photo);
             } else {
                 menuItem.hideSubItem(gallery_menu_copy);
                 menuItem.hideSubItem(gallery_menu_set_photo);
             }
-            menuItem.showSubItem(gallery_menu_scan);
+            nkShowSubItem(gallery_menu_scan);
             allowShare = !noforwardsOverrided;
             menuItem.showSubItem(gallery_menu_share);
             menuItem.checkHideMenuItem();
@@ -16225,7 +16242,7 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
             }
             if (sharedMediaType == MediaDataController.MEDIA_FILE) {
                 if (canZoom = newMessageObject.canPreviewDocument()) {
-                    menuItem.showSubItem(gallery_menu_scan);
+                    nkShowSubItem(gallery_menu_scan);
                     // TODO: NekoX Fix allowShare
                     if (allowShare) {
                         galleryButton.setVisibility(View.VISIBLE);
@@ -16242,8 +16259,8 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
                     setDoubleTapEnabled(false);
                 }
                 if (canZoom && allowShare) {
-                    menuItem.showSubItem(gallery_menu_copy);
-                    menuItem.showSubItem(gallery_menu_set_photo);
+                    nkShowSubItem(gallery_menu_copy);
+                    nkShowSubItem(gallery_menu_set_photo);
                 }
             }
             if (isVideo && !isLivePhoto || isEmbedVideo) {

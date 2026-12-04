@@ -426,4 +426,9 @@
     <string name="RemoveMessageTail">Remove message tail</string>
     <string name="BackupThemeData">Backup theme data</string>
     <string name="SelectAllChats">انتخاب همه گفتگوها</string>
+    <string name="MenuAndButtons">منو و دکمه‌ها</string>
+    <string name="ChatMenu">منوی گفتگو</string>
+    <string name="MediaViewerMenu">منوی نمایشگر رسانه</string>
+    <string name="ActionBarButtons">دکمه‌های نوار بالا</string>
+    <string name="NkSettingsSearchHint">جستجو در تنظیمات</string>
 </resources>

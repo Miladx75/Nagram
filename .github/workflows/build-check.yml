@@ -63,7 +63,6 @@ jobs:
 
   apk:
     name: Build APK (artifact only)
-    needs: compile
     if: github.event_name == 'push' || github.event.inputs.apk == 'y'
     runs-on: ubuntu-latest
     env:

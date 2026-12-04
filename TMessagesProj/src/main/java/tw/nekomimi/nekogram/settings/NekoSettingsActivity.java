@@ -4,6 +4,29 @@ import static tw.nekomimi.nekogram.utils.UpdateUtil.channelUsername;
 import static tw.nekomimi.nekogram.utils.UpdateUtil.channelUsernameTips;
 
 import android.app.Activity;
+import android.annotation.SuppressLint;
+import android.graphics.PorterDuff;
+import android.graphics.PorterDuffColorFilter;
+import android.text.Editable;
+import android.text.InputType;
+import android.text.SpannableStringBuilder;
+import android.text.Spanned;
+import android.text.TextWatcher;
+import android.text.style.ForegroundColorSpan;
+import android.view.Gravity;
+import android.view.ViewGroup;
+import android.widget.FrameLayout;
+import android.widget.ImageView;
+import android.widget.LinearLayout;
+import androidx.recyclerview.widget.LinearLayoutManager;
+import org.telegram.messenger.AndroidUtilities;
+import org.telegram.ui.ActionBar.Theme;
+import org.telegram.ui.Cells.SettingsSearchCell;
+import org.telegram.ui.Components.EditTextBoldCursor;
+import org.telegram.ui.Components.LayoutHelper;
+import org.telegram.ui.Components.RecyclerListView;
+import tw.nekomimi.nekogram.helpers.SettingsHelper;
+import tw.nekomimi.nekogram.helpers.SettingsSearchResult;
 import android.content.Context;
 import android.content.SharedPreferences;
 import android.view.View;
@@ -58,6 +81,8 @@ import xyz.nextalone.nagram.network.NetworkLogActivity;
 
 public class NekoSettingsActivity extends BaseNekoSettingsActivity {
 
+    private static final int MENU_SEARCH = 1;
+
     private static final Set<String> EXCLUDED_NKMR_CONFIG_KEYS = new HashSet<>(Arrays.asList(
             "ExtendedFeatureUnlockedToken",
             "ShowHiddenFeature"
@@ -91,13 +116,19 @@ public class NekoSettingsActivity extends BaseNekoSettingsActivity {
     public View createView(Context context) {
         View fragmentView = super.createView(context);
 
-        var syncItem = simpleActionBar.createMenu().addItem(0, R.drawable.cloud_sync);
+        var menu = simpleActionBar.createMenu();
+        // settings search (ported from NagramX)
+        var searchItem = menu.addItem(MENU_SEARCH, R.drawable.outline_header_search);
+        searchItem.setContentDescription(LocaleController.getString(R.string.Search));
+        var syncItem = menu.addItem(0, R.drawable.cloud_sync);
         syncItem.setContentDescription(LocaleController.getString(R.string.CloudConfig));
         simpleActionBar.setActionBarMenuOnItemClick(new ActionBar.ActionBarMenuOnItemClick() {
             @Override
             public void onItemClick(int id) {
                 if (id == -1) {
                     finishFragment();
+                } else if (id == MENU_SEARCH) {
+                    showSettingsSearchDialog();
                 } else if (id == 0) {
                     CloudSettingsHelper.getInstance().showDialog(NekoSettingsActivity.this);
                 }
@@ -105,6 +136,193 @@ public class NekoSettingsActivity extends BaseNekoSettingsActivity {
         });
 
         return fragmentView;
+    }
+
+    private void showSettingsSearchDialog() {
+        try {
+            Activity parent = getParentActivity();
+            if (parent == null) return;
+
+            ArrayList<SettingsSearchResult> results = SettingsHelper.onCreateSearchArray(fragment -> AndroidUtilities.runOnUIThread(() -> {
+                try {
+                    presentFragment(fragment);
+                } catch (Exception ignore) {
+                }
+            }));
+
+            final ArrayList<SettingsSearchResult> filtered = new ArrayList<>(results);
+            final String[] currentQuery = new String[]{""};
+            final int searchHeight = AndroidUtilities.dp(36);
+            final int clearSize = AndroidUtilities.dp(36);
+            final int pad = AndroidUtilities.dp(12);
+
+            LinearLayout containerLayout = new LinearLayout(parent);
+            containerLayout.setOrientation(LinearLayout.VERTICAL);
+            containerLayout.setLayoutParams(new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.MATCH_PARENT));
+
+            FrameLayout searchFrame = new FrameLayout(parent);
+            LinearLayout.LayoutParams layoutParams = new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, searchHeight + AndroidUtilities.dp(12));
+            layoutParams.leftMargin = AndroidUtilities.dp(10);
+            layoutParams.rightMargin = AndroidUtilities.dp(10);
+            layoutParams.topMargin = AndroidUtilities.dp(6);
+            layoutParams.bottomMargin = AndroidUtilities.dp(2);
+            searchFrame.setLayoutParams(layoutParams);
+            searchFrame.setClipToPadding(true);
+            searchFrame.setClipChildren(true);
+
+            ImageView searchIcon = new ImageView(parent);
+            searchIcon.setScaleType(ImageView.ScaleType.CENTER);
+            searchIcon.setImageResource(R.drawable.msg_search);
+            searchIcon.setColorFilter(new PorterDuffColorFilter(getThemedColor(Theme.key_windowBackgroundWhiteGrayIcon), PorterDuff.Mode.MULTIPLY));
+            searchFrame.addView(searchIcon, LayoutHelper.createFrame(48, 48, Gravity.LEFT | Gravity.CENTER_VERTICAL));
+
+            EditTextBoldCursor searchField = new EditTextBoldCursor(parent);
+            searchField.setHint(LocaleController.getString(R.string.NkSettingsSearchHint));
+            searchField.setTextColor(getThemedColor(Theme.key_dialogTextBlack));
+            searchField.setHintTextColor(getThemedColor(Theme.key_windowBackgroundWhiteHintText));
+            searchField.setSingleLine(true);
+            searchField.setBackground(null);
+            searchField.setInputType(InputType.TYPE_CLASS_TEXT);
+            searchField.setLineColors(getThemedColor(Theme.key_windowBackgroundWhiteInputField), getThemedColor(Theme.key_windowBackgroundWhiteInputFieldActivated), getThemedColor(Theme.key_text_RedRegular));
+            searchField.setPadding(AndroidUtilities.dp(61), pad / 2, AndroidUtilities.dp(48), pad / 2);
+            searchField.setLayoutParams(new FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT, Gravity.CENTER_VERTICAL));
+            searchFrame.addView(searchField);
+
+            ImageView clearButton = new ImageView(parent);
+            clearButton.setScaleType(ImageView.ScaleType.CENTER);
+            clearButton.setImageResource(R.drawable.ic_close_white);
+            clearButton.setBackground(Theme.createSelectorDrawable(getThemedColor(Theme.key_listSelector), Theme.RIPPLE_MASK_CIRCLE_20DP));
+            clearButton.setColorFilter(new PorterDuffColorFilter(getThemedColor(Theme.key_windowBackgroundWhiteGrayIcon), PorterDuff.Mode.MULTIPLY));
+            clearButton.setLayoutParams(new FrameLayout.LayoutParams(clearSize, clearSize, Gravity.END | Gravity.CENTER_VERTICAL));
+            searchFrame.addView(clearButton);
+            containerLayout.addView(searchFrame);
+
+            AlertDialog.Builder builder = new AlertDialog.Builder(parent, getResourceProvider());
+            builder.setView(containerLayout);
+            builder.setNegativeButton(LocaleController.getString(R.string.Close), null);
+            final AlertDialog dialog = builder.create();
+            dialog.setOnShowListener(d -> {
+                try {
+                    searchField.requestFocus();
+                    AndroidUtilities.showKeyboard(searchField);
+                } catch (Exception ignore) {
+                }
+            });
+
+            RecyclerListView searchListView = new RecyclerListView(parent);
+            searchListView.setOverScrollMode(View.OVER_SCROLL_NEVER);
+            searchListView.setLayoutManager(new LinearLayoutManager(parent, LinearLayoutManager.VERTICAL, false));
+
+            var adapter = new RecyclerListView.SelectionAdapter() {
+                @Override
+                public boolean isEnabled(RecyclerView.ViewHolder holder) {
+                    return true;
+                }
+
+                @NonNull
+                @Override
+                public RecyclerListView.Holder onCreateViewHolder(@NonNull ViewGroup parent1, int viewType) {
+                    View view = new SettingsSearchCell(parent);
+                    view.setLayoutParams(new RecyclerView.LayoutParams(RecyclerView.LayoutParams.MATCH_PARENT, RecyclerView.LayoutParams.WRAP_CONTENT));
+                    return new RecyclerListView.Holder(view);
+                }
+
+                @Override
+                public void onBindViewHolder(@NonNull RecyclerView.ViewHolder holder, int position) {
+                    SettingsSearchCell cell = (SettingsSearchCell) holder.itemView;
+                    SettingsSearchResult r = filtered.get(position);
+                    String[] path = r.path2 != null ? new String[]{r.path1, r.path2} : new String[]{r.path1};
+                    CharSequence titleToSet = r.searchTitle == null ? "" : r.searchTitle;
+                    String q = currentQuery[0];
+                    if (q != null && !q.isEmpty() && titleToSet.length() > 0) {
+                        SpannableStringBuilder ss = new SpannableStringBuilder(titleToSet);
+                        String lower = titleToSet.toString().toLowerCase();
+                        String[] parts = q.split("\\s+");
+                        int highlightColor = getThemedColor(Theme.key_windowBackgroundWhiteBlueText4);
+                        for (String p : parts) {
+                            if (p.isEmpty()) continue;
+                            int idx = 0;
+                            while (true) {
+                                int found = lower.indexOf(p, idx);
+                                if (found == -1) break;
+                                try {
+                                    ss.setSpan(new ForegroundColorSpan(highlightColor), found, found + p.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+                                } catch (Exception ignore) {
+                                }
+                                idx = found + p.length();
+                            }
+                        }
+                        titleToSet = ss;
+                    }
+                    cell.setTextAndValueAndIcon(titleToSet, path, r.iconResId, position < filtered.size() - 1);
+                }
+
+                @Override
+                public int getItemCount() {
+                    return filtered.size();
+                }
+            };
+
+            searchListView.setAdapter(adapter);
+            searchListView.setOnItemClickListener((v, position) -> {
+                if (position < 0 || position >= filtered.size()) return;
+                SettingsSearchResult r = filtered.get(position);
+                try {
+                    if (r.openRunnable != null) r.openRunnable.run();
+                } catch (Exception ignore) {
+                }
+                dialog.dismiss();
+            });
+
+            containerLayout.addView(searchListView, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.MATCH_PARENT));
+
+            searchField.addTextChangedListener(new TextWatcher() {
+                @Override
+                public void beforeTextChanged(CharSequence s, int start, int count, int after) {
+                }
+
+                @Override
+                public void onTextChanged(CharSequence s, int start, int before, int count) {
+                }
+
+                @SuppressLint("NotifyDataSetChanged")
+                @Override
+                public void afterTextChanged(Editable s) {
+                    String q = s.toString().toLowerCase().trim();
+                    currentQuery[0] = q;
+                    filtered.clear();
+                    if (q.isEmpty()) {
+                        filtered.addAll(results);
+                    } else {
+                        String[] parts = q.split("\\s+");
+                        for (SettingsSearchResult item : results) {
+                            String title = item.searchTitle == null ? "" : item.searchTitle.toLowerCase();
+                            boolean ok = true;
+                            for (String p : parts) {
+                                if (!title.contains(p)) {
+                                    ok = false;
+                                    break;
+                                }
+                            }
+                            if (ok) filtered.add(item);
+                        }
+                    }
+                    adapter.notifyDataSetChanged();
+                    searchIcon.setVisibility(q.length() > 20 ? View.GONE : View.VISIBLE);
+                    clearButton.setVisibility(q.isEmpty() ? View.GONE : View.VISIBLE);
+                }
+            });
+
+            clearButton.setOnClickListener(v -> {
+                searchField.setText("");
+                searchField.requestFocus();
+                AndroidUtilities.showKeyboard(searchField);
+            });
+            clearButton.setVisibility(View.GONE);
+
+            showDialog(dialog);
+        } catch (Exception ignore) {
+        }
     }
 
     @Override

@@ -1608,6 +1608,67 @@ object NaConfig {
             ConfigItem.configTypeBool,
             true
         )
+    // "Menu and Buttons" (ported from NagramX): show/hide items of the chat and media viewer menus
+    val chatMenuItemLinkedChat =
+        addConfig(
+            "ChatMenuItemLinkedChat",
+            ConfigItem.configTypeBool,
+            true
+        )
+    val chatMenuItemToBeginning =
+        addConfig(
+            "ChatMenuItemToBeginning",
+            ConfigItem.configTypeBool,
+            true
+        )
+    val chatMenuItemGoToMessage =
+        addConfig(
+            "ChatMenuItemGoToMessage",
+            ConfigItem.configTypeBool,
+            true
+        )
+    val chatMenuItemHideTitle =
+        addConfig(
+            "ChatMenuItemHideTitle",
+            ConfigItem.configTypeBool,
+            true
+        )
+    val chatMenuItemClearCache =
+        addConfig(
+            "ChatMenuItemClearCache",
+            ConfigItem.configTypeBool,
+            true
+        )
+    val chatMenuItemDeleteOwnMessages =
+        addConfig(
+            "ChatMenuItemDeleteOwnMessages",
+            ConfigItem.configTypeBool,
+            true
+        )
+    val mediaViewerMenuItemNoQuoteForward =
+        addConfig(
+            "MediaViewerMenuItemNoQuoteForward",
+            ConfigItem.configTypeBool,
+            true
+        )
+    val mediaViewerMenuItemCopyPhoto =
+        addConfig(
+            "MediaViewerMenuItemCopyPhoto",
+            ConfigItem.configTypeBool,
+            true
+        )
+    val mediaViewerMenuItemSetProfilePhoto =
+        addConfig(
+            "MediaViewerMenuItemSetProfilePhoto",
+            ConfigItem.configTypeBool,
+            true
+        )
+    val mediaViewerMenuItemScanQRCode =
+        addConfig(
+            "MediaViewerMenuItemScanQRCode",
+            ConfigItem.configTypeBool,
+            true
+        )
 
     private fun addConfig(
         k: String,

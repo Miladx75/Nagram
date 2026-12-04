@@ -427,4 +427,9 @@
     <string name="RemoveMessageTail">Remove message tail</string>
     <string name="BackupThemeData">Backup theme data</string>
     <string name="SelectAllChats">Select all chats</string>
+    <string name="MenuAndButtons">Menu and Buttons</string>
+    <string name="ChatMenu">Chat Menu</string>
+    <string name="MediaViewerMenu">Media Viewer Menu</string>
+    <string name="ActionBarButtons">Action Bar Buttons</string>
+    <string name="NkSettingsSearchHint">Search settings</string>
 </resources>
