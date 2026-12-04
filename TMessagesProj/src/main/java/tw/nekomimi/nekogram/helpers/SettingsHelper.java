@@ -7,6 +7,7 @@ import android.net.Uri;
 import android.text.TextUtils;
 
 import org.telegram.messenger.AndroidUtilities;
+import org.telegram.messenger.FileLog;
 import org.telegram.messenger.LocaleController;
 import org.telegram.messenger.R;
 import org.telegram.ui.ActionBar.BaseFragment;
@@ -150,14 +151,31 @@ public class SettingsHelper {
                 if (title == null || title.isEmpty()) {
                     continue;
                 }
+                final Class<?> fragmentClass = fragment.getClass();
                 Runnable open = () -> {
                     try {
-                        BaseNekoXSettingsActivity f = translatorPage
-                                ? new NekoGeneralSettingsActivity(true)
-                                : fragment.getClass().getDeclaredConstructor().newInstance();
+                        // no reflection: create the page directly (reflection can fail silently in
+                        // release builds, which made a tap on a search result do nothing)
+                        BaseNekoXSettingsActivity f;
+                        if (translatorPage) {
+                            f = new NekoGeneralSettingsActivity(true);
+                        } else if (fragmentClass == NekoGeneralSettingsActivity.class) {
+                            f = new NekoGeneralSettingsActivity();
+                        } else if (fragmentClass == NekoChatSettingsActivity.class) {
+                            f = new NekoChatSettingsActivity();
+                        } else if (fragmentClass == NekoExperimentalSettingsActivity.class) {
+                            f = new NekoExperimentalSettingsActivity();
+                        } else if (fragmentClass == NekoDebugSettingsActivity.class) {
+                            f = new NekoDebugSettingsActivity();
+                        } else {
+                            f = (BaseNekoXSettingsActivity) fragmentClass.getDeclaredConstructor().newInstance();
+                        }
                         callback.presentFragment(f);
-                        AndroidUtilities.runOnUIThread(() -> f.scrollToRow(key, null));
-                    } catch (Exception ignored) {}
+                        // the page's list exists only after it is shown: scroll once it is laid out
+                        f.scrollToRowWhenReady(key);
+                    } catch (Throwable e) {
+                        FileLog.e(e);
+                    }
                 };
                 SettingsSearchResult result = new SettingsSearchResult(
                         guid, title, n_title, f_title, drawable, open

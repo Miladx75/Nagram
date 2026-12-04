@@ -7,9 +7,6 @@ import android.app.Activity;
 import android.content.Context;
 import android.content.Intent;
 import android.os.Bundle;
-import android.os.Handler;
-import android.os.Looper;
-import android.os.SystemClock;
 import android.os.Process;
 
 import org.telegram.messenger.ApplicationLoader;
@@ -36,45 +33,21 @@ public final class AppRestartHelper extends Activity {
         context.startActivity(intent);
     }
 
-    private static boolean isProcessAlive(int pid) {
-        try {
-            return new java.io.File("/proc/" + pid).exists();
-        } catch (Throwable e) {
-            return false;
-        }
-    }
-
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        // Same as NagramX: kill the old main process and start the app again right away from this
+        // tiny helper process, then exit it. (The earlier "wait until the old process is gone" loop
+        // made Restart slow; the LOC_ERR it tried to avoid is now fixed in LocaleController.)
         final int mainPid = getIntent().getIntExtra(KEY_MAIN_PROCESS_PID, -1);
         if (mainPid > 0 && mainPid != Process.myPid()) {
             Process.killProcess(mainPid);
         }
         final ArrayList<Intent> intents = getIntent().getParcelableArrayListExtra(KEY_RESTART_INTENTS);
-        if (intents == null) {
-            finish();
-            return;
+        if (intents != null) {
+            startActivities(intents.toArray(new Intent[0]));
         }
-        // killProcess() is asynchronous. Starting the app again right away could reach the old,
-        // still-dying main process (half torn down, e.g. without its string tables), which showed
-        // LOC_ERR:null everywhere after "Restart". Wait until it is really gone, like a force stop.
-        final Handler handler = new Handler(Looper.getMainLooper());
-        final long start = SystemClock.uptimeMillis();
-        handler.post(new Runnable() {
-            @Override
-            public void run() {
-                boolean alive = mainPid > 0 && isProcessAlive(mainPid);
-                if (alive && SystemClock.uptimeMillis() - start < 3000) {
-                    handler.postDelayed(this, 100);
-                    return;
-                }
-                handler.postDelayed(() -> {
-                    startActivities(intents.toArray(new Intent[0]));
-                    finish();
-                    Runtime.getRuntime().exit(0);
-                }, 300);
-            }
-        });
+        finish();
+        Runtime.getRuntime().exit(0);
     }
 }

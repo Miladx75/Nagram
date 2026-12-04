@@ -251,6 +251,20 @@ public class BaseNekoXSettingsActivity extends BaseFragment {
         }
     }
 
+    public void scrollToRowWhenReady(String key) {
+        scrollToRowWhenReady(key, 0);
+    }
+
+    private void scrollToRowWhenReady(String key, int attempt) {
+        AndroidUtilities.runOnUIThread(() -> {
+            if ((listView == null || layoutManager == null || !listView.isAttachedToWindow() || listView.getChildCount() == 0) && attempt < 30) {
+                scrollToRowWhenReady(key, attempt + 1);
+                return;
+            }
+            scrollToRow(key, null);
+        }, attempt == 0 ? 350 : 100);
+    }
+
     public void scrollToRow(String key, Runnable unknown) {
         int position = -1;
         try {

@@ -41,6 +41,7 @@ import com.google.gson.JsonPrimitive;
 import org.json.JSONException;
 import org.json.JSONObject;
 import org.telegram.messenger.ApplicationLoader;
+import org.telegram.messenger.FileLog;
 import org.telegram.messenger.LocaleController;
 import org.telegram.messenger.R;
 import org.telegram.messenger.SendMessagesHelper;
@@ -144,12 +145,15 @@ public class NekoSettingsActivity extends BaseNekoSettingsActivity {
             Activity parent = getParentActivity();
             if (parent == null) return;
 
-            ArrayList<SettingsSearchResult> results = SettingsHelper.onCreateSearchArray(fragment -> AndroidUtilities.runOnUIThread(() -> {
+            ArrayList<SettingsSearchResult> results = SettingsHelper.onCreateSearchArray(fragment -> {
                 try {
-                    presentFragment(fragment);
-                } catch (Exception ignore) {
+                    if (!presentFragment(fragment) && getParentLayout() != null) {
+                        getParentLayout().presentFragment(fragment);
+                    }
+                } catch (Exception e) {
+                    FileLog.e(e);
                 }
-            }));
+            });
 
             final ArrayList<SettingsSearchResult> filtered = new ArrayList<>(results);
             final String[] currentQuery = new String[]{""};
@@ -268,11 +272,17 @@ public class NekoSettingsActivity extends BaseNekoSettingsActivity {
             searchListView.setOnItemClickListener((v, position) -> {
                 if (position < 0 || position >= filtered.size()) return;
                 SettingsSearchResult r = filtered.get(position);
-                try {
-                    if (r.openRunnable != null) r.openRunnable.run();
-                } catch (Exception ignore) {
-                }
+                // close the dialog (and keyboard) first, then open the page: presenting a page while
+                // the dialog was still on top was ignored, so tapping a result did nothing
+                AndroidUtilities.hideKeyboard(searchField);
                 dialog.dismiss();
+                AndroidUtilities.runOnUIThread(() -> {
+                    try {
+                        if (r.openRunnable != null) r.openRunnable.run();
+                    } catch (Exception e) {
+                        FileLog.e(e);
+                    }
+                }, 150);
             });
 
             containerLayout.addView(searchListView, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.MATCH_PARENT));
