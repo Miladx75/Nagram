@@ -604,12 +604,13 @@ public class ReorderMenuActivity extends BaseFragment {
             gap = GAP.equals(entry);
             int a = accent();
             if (gap) {
-                iconTile.setBackground(null);
+                // entinyGram style: a divider is an ordinary row with a switch, nothing special drawn
+                iconTile.setBackground(Theme.createRoundRectDrawable(dp(11), ColorUtils.setAlphaComponent(a, 0x1f)));
                 iconView.setImageResource(R.drawable.msg_list);
-                iconView.setColorFilter(new PorterDuffColorFilter(Theme.getColor(Theme.key_windowBackgroundWhiteGrayIcon), PorterDuff.Mode.MULTIPLY));
+                iconView.setColorFilter(new PorterDuffColorFilter(a, PorterDuff.Mode.SRC_IN));
                 iconTile.setAlpha(1f);
                 textView.setText(LocaleController.getString(R.string.DialogsMenuGap));
-                textView.setTextColor(Theme.getColor(Theme.key_windowBackgroundWhiteGrayText));
+                textView.setTextColor(Theme.getColor(Theme.key_windowBackgroundWhiteBlackText));
                 textView.setAlpha(1f);
                 subView.setVisibility(GONE);
                 switchView.setVisibility(VISIBLE);
@@ -640,16 +641,7 @@ public class ReorderMenuActivity extends BaseFragment {
         protected void onDraw(Canvas canvas) {
             super.onDraw(canvas);
             boolean rtl = LocaleController.isRTL;
-            if (gap) {
-                float y = getMeasuredHeight() / 2f;
-                float textEnd = rtl ? 0 : dp(98) + textView.getPaint().measureText(String.valueOf(textView.getText())) + dp(12);
-                float textStart = rtl ? getMeasuredWidth() - dp(98) - textView.getPaint().measureText(String.valueOf(textView.getText())) - dp(12) : 0;
-                if (rtl) {
-                    canvas.drawLine(dp(64), y, textStart, y, dashPaint);
-                } else {
-                    canvas.drawLine(textEnd, y, getMeasuredWidth() - dp(64), y, dashPaint);
-                }
-            } else if (drawDivider) {
+            if (drawDivider) {
                 Paint p = Theme.dividerPaint;
                 if (p != null) {
                     canvas.drawLine(rtl ? 0 : dp(98), getMeasuredHeight() - 1, getMeasuredWidth() - (rtl ? dp(98) : 0), getMeasuredHeight() - 1, p);
@@ -783,8 +775,7 @@ public class ReorderMenuActivity extends BaseFragment {
                 cell.holder = holder;
                 int idx = entryIndex(position);
                 boolean last = idx == entries.size() - 1;
-                boolean nextGap = !last && GAP.equals(entries.get(idx + 1));
-                cell.bind(entries.get(idx), !(last && rAddGap < 0) && !nextGap);
+                cell.bind(entries.get(idx), !(last && rAddGap < 0));
                 applyCard(cell, position);
             } else if (type == TYPE_INFO) {
                 ((TextView) holder.itemView).setText(spec.description());

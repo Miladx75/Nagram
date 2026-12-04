@@ -1091,7 +1091,7 @@ public class ShareAlert extends BottomSheet implements NotificationCenter.Notifi
         frameLayout.addView(searchView, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, 40, Gravity.BOTTOM | Gravity.LEFT, 11, 7, 11, 11 + nkTabsHeight));
         if (nkTabsHeight > 0) {
             nkFolderTabs = nkCreateFolderTabs(context);
-            frameLayout.addView(nkFolderTabs, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, nkTabsHeight, Gravity.BOTTOM | Gravity.LEFT, 0, 0, 0, 4));
+            frameLayout.addView(nkFolderTabs, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, 44, Gravity.BOTTOM | Gravity.LEFT, 11, 0, 11, 8));
         }
         topicsBackActionBar = new ActionBar(context);
         topicsBackActionBar.setOccupyStatusBar(false);
@@ -2925,7 +2925,6 @@ public class ShareAlert extends BottomSheet implements NotificationCenter.Notifi
     private View nkFolderTabs;
     private MessagesController.DialogFilter nkSelectedFilter;
     private final ArrayList<MessagesController.DialogFilter> nkFilters = new ArrayList<>();
-    private final ArrayList<TextView> nkTabViews = new ArrayList<>();
 
     private void nkSetupFolderTabsState() {
         nkFilters.clear();
@@ -2941,7 +2940,7 @@ public class ShareAlert extends BottomSheet implements NotificationCenter.Notifi
             FileLog.e(e);
         }
         if (!nkFilters.isEmpty()) {
-            nkTabsHeight = 44;
+            nkTabsHeight = 52;
         }
     }
 
@@ -2957,71 +2956,79 @@ public class ShareAlert extends BottomSheet implements NotificationCenter.Notifi
     }
 
     private View nkCreateFolderTabs(Context context) {
-        android.widget.HorizontalScrollView scroll = new android.widget.HorizontalScrollView(context);
-        scroll.setHorizontalScrollBarEnabled(false);
-        scroll.setOverScrollMode(View.OVER_SCROLL_NEVER);
-        scroll.setClipToPadding(false);
-        scroll.setPadding(dp(11), 0, dp(11), 0);
-        LinearLayout row = new LinearLayout(context);
-        row.setOrientation(LinearLayout.HORIZONTAL);
-        row.setGravity(Gravity.CENTER_VERTICAL);
-        scroll.addView(row, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.MATCH_PARENT));
-        nkTabViews.clear();
-        nkAddTab(context, row, null, LocaleController.getString(R.string.FilterAllChats));
-        for (MessagesController.DialogFilter f : nkFilters) {
-            nkAddTab(context, row, f, nkFilterTitle(f));
+        // Same tab strip as the folders on the main screen (FilterTabsView), so it looks and moves the same way
+        FilterTabsView tabs = new FilterTabsView(context, resourcesProvider) {
+            @Override
+            public boolean onInterceptTouchEvent(MotionEvent ev) {
+                if (getParent() != null) getParent().requestDisallowInterceptTouchEvent(true);
+                return super.onInterceptTouchEvent(ev);
+            }
+        };
+        android.graphics.drawable.GradientDrawable bg = new android.graphics.drawable.GradientDrawable();
+        bg.setCornerRadius(dp(18));
+        bg.setColor(getThemedColor(Theme.key_dialogSearchBackground));
+        tabs.setBackground(bg);
+        tabs.setPadding(0, dp(4), 0, dp(4));
+        tabs.setColors(Theme.key_actionBarTabLine, Theme.key_actionBarTabActiveText, Theme.key_actionBarTabUnactiveText, Theme.key_actionBarTabSelector, Theme.key_dialogBackground);
+        tabs.addTab(0, 0, LocaleController.getString(R.string.FilterAllChats), "\uD83D\uDCAC", null, false, true, false);
+        for (int a = 0; a < nkFilters.size(); a++) {
+            MessagesController.DialogFilter f = nkFilters.get(a);
+            tabs.addTab(a + 1, f.localId, f.name, f.emoticon == null ? "\uD83D\uDCC1" : f.emoticon, f.entities, f.title_noanimate, false, false);
         }
-        nkUpdateTabs(false);
-        if (LocaleController.isRTL) {
-            scroll.post(() -> scroll.fullScroll(View.FOCUS_RIGHT));
-        }
-        return scroll;
-    }
+        tabs.setDelegate(new FilterTabsView.FilterTabsViewDelegate() {
+            @Override
+            public void onPageSelected(FilterTabsView.Tab tab, boolean forward) {
+                MessagesController.DialogFilter filter = tab.id <= 0 || tab.id > nkFilters.size() ? null : nkFilters.get(tab.id - 1);
+                if (nkSelectedFilter == filter) return;
+                nkSelectedFilter = filter;
+                if (listAdapter != null) {
+                    listAdapter.fetchDialogs();
+                }
+                if (gridView != null) {
+                    gridView.scrollToPosition(0);
+                }
+            }
 
-    private void nkAddTab(Context context, LinearLayout row, MessagesController.DialogFilter filter, CharSequence title) {
-        TextView tab = new TextView(context);
-        tab.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 14);
-        tab.setTypeface(AndroidUtilities.bold());
-        tab.setGravity(Gravity.CENTER);
-        tab.setSingleLine(true);
-        tab.setPadding(dp(14), 0, dp(14), 0);
-        tab.setText(title);
-        tab.setTag(filter);
-        tab.setOnClickListener(v -> {
-            if (nkSelectedFilter == filter) return;
-            nkSelectedFilter = filter;
-            nkUpdateTabs(true);
-            if (listAdapter != null) {
-                listAdapter.fetchDialogs();
+            @Override
+            public void onPageScrolled(float progress) {
             }
-            try {
-                v.performHapticFeedback(android.view.HapticFeedbackConstants.KEYBOARD_TAP);
-            } catch (Exception ignore) {
+
+            @Override
+            public void onSamePageSelected() {
+                if (gridView != null) gridView.smoothScrollToPosition(0);
             }
-            if (gridView != null) {
-                gridView.scrollToPosition(0);
+
+            @Override
+            public int getTabCounter(int tabId) {
+                return 0;
+            }
+
+            @Override
+            public boolean didSelectTab(FilterTabsView.TabView tabView, boolean selected) {
+                return false;
+            }
+
+            @Override
+            public boolean isTabMenuVisible() {
+                return false;
+            }
+
+            @Override
+            public void onDeletePressed(int id) {
+            }
+
+            @Override
+            public void onPageReorder(int fromId, int toId) {
+            }
+
+            @Override
+            public boolean canPerformActions() {
+                return true;
             }
         });
-        int i = nkTabViews.size();
-        LinearLayout.LayoutParams lp = LayoutHelper.createLinear(LayoutHelper.WRAP_CONTENT, 34, Gravity.CENTER_VERTICAL, i == 0 ? 0 : 6, 0, 0, 0);
-        row.addView(tab, lp);
-        nkTabViews.add(tab);
-    }
-
-    private void nkUpdateTabs(boolean animated) {
-        int accent = getThemedColor(Theme.key_featuredStickers_addButton);
-        int idle = getThemedColor(Theme.key_dialogTextGray2);
-        int idleBg = getThemedColor(Theme.key_dialogSearchBackground);
-        for (TextView tab : nkTabViews) {
-            boolean selected = tab.getTag() == nkSelectedFilter;
-            tab.setTextColor(selected ? accent : idle);
-            tab.setBackground(Theme.createRoundRectDrawable(dp(17), selected ? androidx.core.graphics.ColorUtils.setAlphaComponent(accent, 0x2a) : idleBg));
-            if (animated && selected) {
-                tab.setScaleX(0.92f);
-                tab.setScaleY(0.92f);
-                tab.animate().scaleX(1f).scaleY(1f).setDuration(220).setInterpolator(CubicBezierInterpolator.EASE_OUT_BACK).start();
-            }
-        }
+        tabs.finishAddingTabs(false);
+        tabs.selectTabWithId(0, 1f);
+        return tabs;
     }
 
     private class ShareDialogsAdapter extends RecyclerListView.SelectionAdapter {
