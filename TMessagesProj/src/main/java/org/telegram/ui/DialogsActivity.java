@@ -8,6 +8,8 @@
 
 package org.telegram.ui;
 
+import tw.nekomimi.nekogram.helpers.DialogsMenuLayout;
+
 import static org.telegram.messenger.AndroidUtilities.dp;
 import static org.telegram.messenger.AndroidUtilities.dpf2;
 import static org.telegram.messenger.AndroidUtilities.lerp;
@@ -277,6 +279,7 @@ import java.io.File;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.concurrent.ConcurrentHashMap;
@@ -13956,7 +13959,48 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
         } else {
             isCurrentThemeDark = Theme.isCurrentThemeDark();
         }
-        io.addIf(NaConfig.INSTANCE.getCustomDialogsMenuTheme().Bool(), isCurrentThemeDark ? R.drawable.menu_day_mode_24 : R.drawable.menu_night_mode_24,
+
+        // === Main ⋮ menu: order, visibility and gaps come from DialogsMenuLayout (Nagram) ===
+        boolean proxyVisibleNk = false;
+        if (proxyMenuSubItem != null) {
+            ThemeBind.textColor(proxyMenuSubItem.subtextView, Theme.key_groupcreate_sectionText, getResourceProvider());
+            proxyMenuSubItem.setOnClickListener(v -> {
+                io.dismiss();
+                presentFragment(new ProxyListActivity());
+            });
+
+            final SharedPreferences preferences = ApplicationLoader.applicationContext
+                    .getSharedPreferences("mainconfig", Activity.MODE_PRIVATE);
+
+            final String proxyAddress = preferences.getString("proxy_ip", "");
+            final boolean proxyEnabled = preferences.getBoolean("proxy_enabled", false);
+            final boolean proxyVisible = proxyEnabled && !TextUtils.isEmpty(proxyAddress)
+                    || getMessagesController().blockedCountry && !SharedConfig.proxyList.isEmpty();
+
+            proxyVisibleNk = proxyVisible;
+        }
+        final boolean proxyShown = proxyVisibleNk && proxyMenuSubItem != null;
+        boolean botsVisibleNk = getMessagesController().config.walletAvailable.get();
+        if (!botsVisibleNk) {
+            TLRPC.TL_attachMenuBots menuBotsNk = MediaDataController.getInstance(UserConfig.selectedAccount).getAttachMenuBots();
+            if (launchActivity != null && menuBotsNk != null && menuBotsNk.bots != null) {
+                for (TLRPC.TL_attachMenuBot b : menuBotsNk.bots) {
+                    if (b.show_in_side_menu) {
+                        botsVisibleNk = true;
+                        break;
+                    }
+                }
+            }
+        }
+        final boolean botsShown = botsVisibleNk;
+        final boolean noMainTabs = (NaConfig.INSTANCE.getMainTabsStyle().Int() == MainTabsStyle.DISABLE.getValue() || getMessagesController().callsTabShown()) && !NaConfig.INSTANCE.getSidebarSettingsActivity().Bool();
+
+        final HashMap<String, Runnable> nkMenuAdders = new HashMap<>();
+        final HashMap<String, Boolean> nkMenuVisible = new HashMap<>();
+
+        nkMenuVisible.put(DialogsMenuLayout.THEME, DialogsMenuLayout.isEnabled(DialogsMenuLayout.THEME));
+        nkMenuAdders.put(DialogsMenuLayout.THEME, () -> {
+        io.add(isCurrentThemeDark ? R.drawable.menu_day_mode_24 : R.drawable.menu_night_mode_24,
                 getString(isCurrentThemeDark ? R.string.SwitchThemeToDay : R.string.SwitchThemeToNight), () -> {
             if (switchingTheme) {
                 return;
@@ -13991,29 +14035,35 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
                 presentFragment(new ThemeActivity(ThemeActivity.THEME_TYPE_NIGHT));
             });
         });
-        if (NaConfig.INSTANCE.getCustomDialogsMenuTheme().Bool())
-        io.addGap();
-        io.add(R.drawable.msg_contacts, getString(R.string.Contacts), () -> {
+        });
+
+        nkMenuVisible.put(DialogsMenuLayout.CONTACTS, DialogsMenuLayout.isEnabled(DialogsMenuLayout.CONTACTS));
+        nkMenuAdders.put(DialogsMenuLayout.CONTACTS, () -> io.add(R.drawable.msg_contacts, getString(R.string.Contacts), () -> {
             presentFragment(new ContactsActivity(null));
-        });
-        io.add(R.drawable.msg_calls, getString(R.string.Calls), () -> {
+        }));
+        nkMenuVisible.put(DialogsMenuLayout.CALLS, DialogsMenuLayout.isEnabled(DialogsMenuLayout.CALLS));
+        nkMenuAdders.put(DialogsMenuLayout.CALLS, () -> io.add(R.drawable.msg_calls, getString(R.string.Calls), () -> {
             presentFragment(new CallLogActivity());
-        });
-        io.addGap();
-        io.addIf(NaConfig.INSTANCE.getShowRecentChatsInSidebar().Bool(), R.drawable.msg2_autodelete, LocaleController.getString(R.string.RecentChats), () -> {
+        }));
+        nkMenuVisible.put(DialogsMenuLayout.RECENT, DialogsMenuLayout.isEnabled(DialogsMenuLayout.RECENT));
+        nkMenuAdders.put(DialogsMenuLayout.RECENT, () -> io.add(R.drawable.msg2_autodelete, LocaleController.getString(R.string.RecentChats), () -> {
             presentFragment(new tw.nekomimi.nekogram.ChatHistoryActivity());
-        });
-        io.addIf(NaConfig.INSTANCE.getCustomDialogsMenuNewGroup().Bool(), R.drawable.outline_groups_24, getString(R.string.NewGroup), () -> {
+        }));
+        nkMenuVisible.put(DialogsMenuLayout.NEW_GROUP, DialogsMenuLayout.isEnabled(DialogsMenuLayout.NEW_GROUP));
+        nkMenuAdders.put(DialogsMenuLayout.NEW_GROUP, () -> io.add(R.drawable.outline_groups_24, getString(R.string.NewGroup), () -> {
             Bundle args = new Bundle();
             presentFragment(new GroupCreateActivity(args));
-        });
-        io.addIf(NaConfig.INSTANCE.getCustomDialogsMenuNewMessage().Bool(), R.drawable.outline_groups_24, getString(R.string.NewMessageTitle), this::openWriteContacts);
-        io.addIf(NaConfig.INSTANCE.getCustomDialogsMenuSavedMessages().Bool(), R.drawable.outline_saved_24, getString(R.string.SavedMessages), () -> {
+        }));
+        nkMenuVisible.put(DialogsMenuLayout.NEW_MESSAGE, DialogsMenuLayout.isEnabled(DialogsMenuLayout.NEW_MESSAGE));
+        nkMenuAdders.put(DialogsMenuLayout.NEW_MESSAGE, () -> io.add(R.drawable.outline_groups_24, getString(R.string.NewMessageTitle), this::openWriteContacts));
+        nkMenuVisible.put(DialogsMenuLayout.SAVED, DialogsMenuLayout.isEnabled(DialogsMenuLayout.SAVED));
+        nkMenuAdders.put(DialogsMenuLayout.SAVED, () -> io.add(R.drawable.outline_saved_24, getString(R.string.SavedMessages), () -> {
             Bundle args = new Bundle();
             args.putLong("user_id", UserConfig.getInstance(currentAccount).getClientUserId());
             presentFragment(new ChatActivity(args));
-        });
-        if (NekoConfig.showGhostToggleInDrawer) {
+        }));
+        nkMenuVisible.put(DialogsMenuLayout.GHOST, DialogsMenuLayout.isEnabled(DialogsMenuLayout.GHOST));
+        nkMenuAdders.put(DialogsMenuLayout.GHOST, () -> {
             // Ghost mode quick toggle (NagramX): tap = enable/disable, long-press = Ghost Mode settings
             final String ghostModeText = NekoConfig.isGhostModeActive()
                     ? getString(R.string.DisableGhostMode)
@@ -14034,7 +14084,9 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
                     return true;
                 });
             }
-        }
+        });
+        nkMenuVisible.put(DialogsMenuLayout.BOTS, botsShown && DialogsMenuLayout.isEnabled(DialogsMenuLayout.BOTS));
+        nkMenuAdders.put(DialogsMenuLayout.BOTS, () -> {
         if (ApplicationLoader.applicationLoaderInstance != null) {
             ApplicationLoader.applicationLoaderInstance.addItemOptions(io);
         }
@@ -14068,48 +14120,52 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
                 }
             }
         }
-        io.addIf(NaConfig.INSTANCE.getCustomDialogsMenuMyProfile().Bool(), R.drawable.msg_openprofile, getString(R.string.MyProfile), () -> {
+        });
+        nkMenuVisible.put(DialogsMenuLayout.PROFILE, DialogsMenuLayout.isEnabled(DialogsMenuLayout.PROFILE));
+        nkMenuAdders.put(DialogsMenuLayout.PROFILE, () -> io.add(R.drawable.msg_openprofile, getString(R.string.MyProfile), () -> {
             Bundle args = new Bundle();
             args.putLong("user_id", getUserConfig().getClientUserId());
             presentFragment(new ProfileActivity(args));
-        });
-        boolean noMainTabs = (NaConfig.INSTANCE.getMainTabsStyle().Int() == MainTabsStyle.DISABLE.getValue() || getMessagesController().callsTabShown()) && !NaConfig.INSTANCE.getSidebarSettingsActivity().Bool();
-        if (NaConfig.INSTANCE.getCustomDialogsMenuSettings().Bool() || noMainTabs) {
-            io.add(R.drawable.msg_settings_old, getString(R.string.Settings), () -> {
-                presentFragment(new SettingsActivity());
-            });
-        }
-        io.add(R.drawable.msg_retry, getString(R.string.MenuRestartApp), () -> {
+        }));
+        nkMenuVisible.put(DialogsMenuLayout.SETTINGS, DialogsMenuLayout.isEnabled(DialogsMenuLayout.SETTINGS) || noMainTabs);
+        nkMenuAdders.put(DialogsMenuLayout.SETTINGS, () -> io.add(R.drawable.msg_settings_old, getString(R.string.Settings), () -> {
+            presentFragment(new SettingsActivity());
+        }));
+        nkMenuVisible.put(DialogsMenuLayout.RESTART, DialogsMenuLayout.isEnabled(DialogsMenuLayout.RESTART));
+        nkMenuAdders.put(DialogsMenuLayout.RESTART, () -> io.add(R.drawable.msg_retry, getString(R.string.MenuRestartApp), () -> {
             tw.nekomimi.nekogram.helpers.AppRestartHelper.triggerRebirth();
-        });
-        io.add(R.drawable.msg_power_off, getString(R.string.MenuForceStop), () -> {
+        }));
+        nkMenuVisible.put(DialogsMenuLayout.FORCE_STOP, DialogsMenuLayout.isEnabled(DialogsMenuLayout.FORCE_STOP));
+        nkMenuAdders.put(DialogsMenuLayout.FORCE_STOP, () -> io.add(R.drawable.msg_power_off, getString(R.string.MenuForceStop), () -> {
             tw.nekomimi.nekogram.helpers.AppForceStopHelper.forceStop(getParentActivity());
-        });
+        }));
+        nkMenuVisible.put(DialogsMenuLayout.PROXY, proxyShown && DialogsMenuLayout.isEnabled(DialogsMenuLayout.PROXY));
+        nkMenuAdders.put(DialogsMenuLayout.PROXY, () -> io.add(proxyMenuSubItem));
+        nkMenuVisible.put(DialogsMenuLayout.ACCOUNT, DialogsMenuLayout.isEnabled(DialogsMenuLayout.ACCOUNT));
+        nkMenuAdders.put(DialogsMenuLayout.ACCOUNT, () -> MainTabsActivity.makeAccountSelector(this, currentAccount, io));
 
-        if (proxyMenuSubItem != null) {
-            ThemeBind.textColor(proxyMenuSubItem.subtextView, Theme.key_groupcreate_sectionText, getResourceProvider());
-            proxyMenuSubItem.setOnClickListener(v -> {
-                io.dismiss();
-                presentFragment(new ProxyListActivity());
-            });
-
-            final SharedPreferences preferences = ApplicationLoader.applicationContext
-                    .getSharedPreferences("mainconfig", Activity.MODE_PRIVATE);
-
-            final String proxyAddress = preferences.getString("proxy_ip", "");
-            final boolean proxyEnabled = preferences.getBoolean("proxy_enabled", false);
-            final boolean proxyVisible = proxyEnabled && !TextUtils.isEmpty(proxyAddress)
-                    || getMessagesController().blockedCountry && !SharedConfig.proxyList.isEmpty();
-
-            if (proxyVisible && NaConfig.INSTANCE.getCustomDialogsMenuProxy().Bool()) {
-                io.addGap();
-                io.add(proxyMenuSubItem);
+        boolean nkAddedAny = false;
+        boolean nkPendingGap = false;
+        for (String entry : DialogsMenuLayout.load()) {
+            if (DialogsMenuLayout.GAP.equals(entry)) {
+                nkPendingGap = nkAddedAny;
+                continue;
             }
-        }
-
-        if (NaConfig.INSTANCE.getCustomDialogsMenuAccount().Bool()) {
-            io.addGap();
-            MainTabsActivity.makeAccountSelector(this, currentAccount, io);
+            Boolean visible = nkMenuVisible.get(entry);
+            Runnable adder = nkMenuAdders.get(entry);
+            if (visible == null || !visible || adder == null) {
+                continue;
+            }
+            if (nkPendingGap) {
+                io.addGap();
+                nkPendingGap = false;
+            }
+            try {
+                adder.run();
+                nkAddedAny = true;
+            } catch (Exception e) {
+                FileLog.e(e);
+            }
         }
 
         io.show();

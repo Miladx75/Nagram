@@ -435,4 +435,10 @@
     <string name="GroupedMessageMenu">Quick action bar</string>
     <string name="GroupedMessageMenuNotice">Show Reply, Copy, Delete and Forward as icons at the bottom of the message menu</string>
     <string name="TranslatorSettingsTitle">Translator</string>
+    <string name="DialogsMenuBots">Wallet / mini app bots</string>
+    <string name="DialogsMenuAccounts">Accounts</string>
+    <string name="DialogsMenuGap">Gap</string>
+    <string name="DialogsMenuAddGap">Add gap</string>
+    <string name="DialogsMenuReset">Reset</string>
+    <string name="DialogsMenuEditorHint">Turn items on or off, move them with the arrows, and add gaps between them.</string>
 </resources>

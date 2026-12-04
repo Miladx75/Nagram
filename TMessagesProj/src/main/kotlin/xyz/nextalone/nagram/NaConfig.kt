@@ -1310,6 +1310,13 @@ object NaConfig {
             ConfigItem.configTypeBool,
             true
         )
+    // order / visibility / gaps of the main screen ⋮ menu, see DialogsMenuLayout
+    val dialogsMenuLayout =
+        addConfig(
+            "DialogsMenuLayout",
+            ConfigItem.configTypeString,
+            ""
+        )
     // NagramX-style quick action bar (reply / copy / delete / forward as icons at the bottom of the message menu)
     val groupedMessageMenu =
         addConfig(
