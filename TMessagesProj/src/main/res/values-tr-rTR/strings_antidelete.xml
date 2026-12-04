@@ -27,4 +27,19 @@
     <string name="TranslucentDeletedMessages">Yarı Saydam Silinmiş Mesajlar</string>
     <string name="UseDeletedIcon">\"silindi\" Yerine Simge Göster</string>
     <string name="ViewDeleted">Silinenleri Görüntüle</string>
+    <!-- Ghost mode (NagramX port) -->
+    <string name="GhostEssentialsHeader">Hayalet Modu Temelleri</string>
+    <string name="MarkReadAfterSend">Etkileşimde Okundu İşaretle</string>
+    <string name="MarkReadAfterSendNotice">Yeni bir mesaj gönderdiğinizde veya bir tepkiye dokunduğunuzda mesajı otomatik olarak okundu işaretler.</string>
+    <string name="GhostModeNotice">Hayalet Modu açılıp kapatılırken değişmesini önlemek için herhangi bir seçeneğe uzun basın.</string>
+    <string name="GhostModeInDrawer">Kısayol</string>
+    <string name="GhostModeStatusIndicator">Hayalet Modu Göstergesi</string>
+    <string name="GhostModeEnabled">Hayalet modu açıldı</string>
+    <string name="GhostModeDisabled">Hayalet modu kapatıldı</string>
+    <string name="EnableGhostMode">Hayaleti Etkinleştir</string>
+    <string name="DisableGhostMode">Hayaleti Devre Dışı Bırak</string>
+    <string name="GhostReadMessage">Mesajı Oku</string>
+    <string name="GhostModeExcludeRead">Okundu Bilgisini Hariç Tut</string>
+    <string name="GhostModeExcludeTyping">Yazıyor Bilgisini Hariç Tut</string>
+    <string name="SaveLocalLastSeen">Son Görülme Tarihini Kaydet</string>
 </resources>

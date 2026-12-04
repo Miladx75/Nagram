@@ -27,4 +27,19 @@
     <string name="TranslucentDeletedMessages">삭제된 메시지 반투명 표시</string>
     <string name="UseDeletedIcon">\"삭제됨\" 대신 아이콘 표시</string>
     <string name="ViewDeleted">삭제된 메시지 보기</string>
+    <!-- Ghost mode (NagramX port) -->
+    <string name="GhostEssentialsHeader">고스트 모드 기본 설정</string>
+    <string name="MarkReadAfterSend">상호작용 시 읽음 처리</string>
+    <string name="MarkReadAfterSendNotice">새 메시지를 보내거나 반응을 탭하면 메시지를 자동으로 읽음 처리합니다.</string>
+    <string name="GhostModeNotice">고스트 모드를 전환할 때 변경되지 않도록 하려면 옵션을 길게 탭하세요.</string>
+    <string name="GhostModeInDrawer">바로가기</string>
+    <string name="GhostModeStatusIndicator">고스트 모드 표시기</string>
+    <string name="GhostModeEnabled">고스트 모드가 켜졌습니다</string>
+    <string name="GhostModeDisabled">고스트 모드가 꺼졌습니다</string>
+    <string name="EnableGhostMode">고스트 켜기</string>
+    <string name="DisableGhostMode">고스트 끄기</string>
+    <string name="GhostReadMessage">메시지 읽기</string>
+    <string name="GhostModeExcludeRead">읽음 제외</string>
+    <string name="GhostModeExcludeTyping">입력 중 제외</string>
+    <string name="SaveLocalLastSeen">마지막 접속 날짜 저장</string>
 </resources>

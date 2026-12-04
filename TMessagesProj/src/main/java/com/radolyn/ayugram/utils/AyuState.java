@@ -13,10 +13,22 @@ import android.util.LongSparseArray;
 
 import java.util.ArrayList;
 
+import tw.nekomimi.nekogram.NekoConfig;
+
 
 public class AyuState {
+    private static final AyuStateVariable allowReadPacket = new AyuStateVariable();
     private static final AyuStateVariable hideSelection = new AyuStateVariable();
     private static final LongSparseArray<ArrayList<Integer>> deletePermitted = new LongSparseArray<>();
+
+    public static void setAllowReadPacket(boolean val, int resetAfter) {
+        allowReadPacket.val = val;
+        allowReadPacket.resetAfter = resetAfter;
+    }
+
+    public static boolean getAllowReadPacket() {
+        return NekoConfig.sendReadMessagePackets || allowReadPacket.process();
+    }
 
     public static void setHideSelection(boolean val, int resetAfter) {
         hideSelection.val = val;

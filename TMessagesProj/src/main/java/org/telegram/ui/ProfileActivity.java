@@ -9,6 +9,7 @@
 package org.telegram.ui;
 
 import tw.nekomimi.nekogram.menu.saveDeleted.SaveExclusionPopupWrapper;
+import tw.nekomimi.nekogram.menu.ghostmode.GhostModeExclusionPopupWrapper;
 import static org.telegram.messenger.AndroidUtilities.dp;
 import static org.telegram.messenger.AndroidUtilities.dpf2;
 import static org.telegram.messenger.AndroidUtilities.ilerp;
@@ -12284,6 +12285,9 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                 } else {
                     if (userInfo != null && userInfo.stars_rating != null && userInfo.stars_rating.stars < 0) {
                         newString2 = getString(R.string.StarRatingLevelNegative).toLowerCase(Locale.ROOT);
+                    } else if (!NekoConfig.sendOnlinePackets || NekoConfig.sendOfflineAfterOnline) {
+                        // ghost mode: we don't look online to others, so don't show "online" for ourselves
+                        newString2 = getString(R.string.VoipOfflineTitle);
                     } else {
                         newString2 = LocaleController.getString(R.string.Online);
                     }
@@ -12440,6 +12444,9 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                     // the status is hidden over the fallback photo, which the description explains
                     if (userInfo != null && userInfo.stars_rating != null && userInfo.stars_rating.stars < 0) {
                         newString2 = getString(R.string.StarRatingLevelNegative).toLowerCase(Locale.ROOT);
+                    } else if (!NekoConfig.sendOnlinePackets || NekoConfig.sendOfflineAfterOnline) {
+                        // ghost mode: we don't look online to others, so don't show "online" for ourselves
+                        newString2 = getString(R.string.VoipOfflineTitle);
                     } else {
                         newString2 = LocaleController.getString(R.string.Online);
                     }
@@ -12982,6 +12989,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                 if (isBot || getContactsController().contactsDict.get(userId) == null) {
                     if (MessagesController.isSupportUser(user)) {
                         createAutoTranslateItem(userId);
+                        createGhostModeExclusionItem(userId);
                         createSaveExclusionItem(userId);
                         createMessageFilterItem();
                         if (userBlocked) {
@@ -12994,6 +13002,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                         }
                         createAutoTranslateItem(userId);
                         createShareTargetItem(userId);
+                        createGhostModeExclusionItem(userId);
                         createSaveExclusionItem(userId);
                         createMessageFilterItem();
                         otherItem.addSubItem(add_shortcut, R.drawable.msg_home, LocaleController.getString(R.string.AddShortcut));
@@ -13029,6 +13038,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                     }
                     createAutoTranslateItem(userId);
                     createShareTargetItem(userId);
+                    createGhostModeExclusionItem(userId);
                     createSaveExclusionItem(userId);
                     createMessageFilterItem();
                     if (!TextUtils.isEmpty(user.phone)) {
@@ -13074,6 +13084,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
             if (chat.forum) {
                 createCustomForumTabsItem(-chatId, !isTopic || chatInfo == null || !chatInfo.participants_hidden || ChatObject.hasAdminRights(chat));
             }
+            createGhostModeExclusionItem(chatId);
             createSaveExclusionItem(chatId);
             createMessageFilterItem();
             if (chat != null && (chat.has_link || (chatInfo != null && chatInfo.linked_chat_id != 0))) {
@@ -13348,6 +13359,18 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
         var shareTargetPopupWrapper = new ShareTargetPopupWrapper(ProfileActivity.this, otherItem.getPopupLayout().getSwipeBack(), dialogId, getResourceProvider());
         otherItem.addSwipeBackItem(R.drawable.msg_share, null, LocaleController.getString(R.string.DirectShare), shareTargetPopupWrapper.windowLayout);
         otherItem.addColoredGap();
+    }
+
+    private void createGhostModeExclusionItem(long chatId) {
+        boolean ghostInUse = NekoConfig.showGhostToggleInDrawer || !NekoConfig.sendReadMessagePackets || !NekoConfig.sendUploadProgress || !NekoConfig.sendReadStoryPackets;
+        if (!ghostInUse || ChatObject.isChannelAndNotMegaGroup(currentChat)) {
+            return;
+        }
+        if (currentEncryptedChat instanceof TLRPC.TL_encryptedChat) {
+            chatId = currentEncryptedChat.id;
+        }
+        var ghostModePopupWrapper = new GhostModeExclusionPopupWrapper(ProfileActivity.this, otherItem.getPopupLayout().getSwipeBack(), chatId, getResourceProvider());
+        otherItem.addSwipeBackItem(R.drawable.ayu_ghost, null, getString(R.string.GhostMode), ghostModePopupWrapper.windowLayout);
     }
 
     private void createSaveExclusionItem(long chatId) {

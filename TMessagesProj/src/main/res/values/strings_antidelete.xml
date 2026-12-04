@@ -32,4 +32,21 @@
     <string name="ViewDeleted">View Deleted</string>
     <string name="MenuRestartApp">Restart app</string>
     <string name="MenuForceStop">Force stop</string>
+    <!-- Ghost mode (NagramX port) -->
+    <string name="GhostEssentialsHeader">Ghost essentials</string>
+    <string name="MarkReadAfterSend">Read on Interact</string>
+    <string name="MarkReadAfterSendNotice">Automatically reads message when you send a new one or tap a reaction.</string>
+    <string name="GhostModeNotice">Long tap on any option to prevent it from changing on toggling Ghost Mode.</string>
+    <string name="GhostModeInDrawer">Quick toggle in main menu</string>
+    <string name="GhostModeStatusIndicator">Ghost icon next to the title</string>
+    <string name="GhostModeEnabled">Ghost mode turned on</string>
+    <string name="GhostModeDisabled">Ghost mode turned off</string>
+    <string name="EnableGhostMode">Enable Ghost Mode</string>
+    <string name="DisableGhostMode">Disable Ghost Mode</string>
+    <string name="GhostReadMessage">Read Message</string>
+    <string name="GhostModeExcludeRead">Exclude from \"don\'t read\"</string>
+    <string name="GhostModeExcludeTyping">Exclude from \"don\'t type\"</string>
+    <string name="SaveLocalLastSeen">Save Last Seen Date</string>
+    <string name="SaveLocalLastSeenNotice">Remembers on this device when people were last active (their messages, reactions, typing and status updates) and shows that time instead of \"last seen recently / within a week / within a month\". Kept for 7 days.</string>
+    <string name="GhostModeInDrawerNotice">Adds a Ghost Mode item to the main ⋮ menu: tap it to turn ghost mode on/off, long-press to open these settings. It also adds a per-chat \"Ghost Mode\" menu in profiles to exclude a chat from read or typing hiding.</string>
 </resources>

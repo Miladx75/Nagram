@@ -30,4 +30,19 @@
     <string name="TranslucentDeletedMessages">Messaggi cancellati traslucidi</string>
     <string name="UseDeletedIcon">Mostra icona invece di \"eliminato\"</string>
     <string name="ViewDeleted">Visualizza eliminati</string>
+    <!-- Ghost mode (NagramX port) -->
+    <string name="GhostEssentialsHeader">Elementi essenziali per Ghost</string>
+    <string name="MarkReadAfterSend">Leggi con Interazione</string>
+    <string name="MarkReadAfterSendNotice">Legge automaticamente i messaggi quando se ne invia uno nuovo o si tocca una reazione.</string>
+    <string name="GhostModeNotice">Tocca a lungo su qualsiasi opzione per impedire che cambi quando si attiva la modalità Ghost.</string>
+    <string name="GhostModeInDrawer">Scorciatoia</string>
+    <string name="GhostModeStatusIndicator">Indicatore Modalità Fantasma</string>
+    <string name="GhostModeEnabled">Modalità Ghost attivata</string>
+    <string name="GhostModeDisabled">Modalità Ghost disattivata</string>
+    <string name="EnableGhostMode">Abilita Ghost</string>
+    <string name="DisableGhostMode">Disabilita Ghost</string>
+    <string name="GhostReadMessage">Leggi messaggi</string>
+    <string name="GhostModeExcludeRead">Escludi Lette</string>
+    <string name="GhostModeExcludeTyping">Escludi Scrittura</string>
+    <string name="SaveLocalLastSeen">Salva data dell\'ultimo accesso</string>
 </resources>

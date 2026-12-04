@@ -34,6 +34,14 @@ public class NekoConfig {
     public static boolean sendReadStoryPackets;
     public static boolean markReadAfterSend;
     public static boolean showGhostToggleInDrawer;
+    // Ghost mode (NagramX port): show ghost icon next to the title while active
+    public static boolean showGhostModeStatus;
+    // Ghost mode: options "locked" (long-press in Ghost Mode settings) are kept as-is by the master toggle
+    public static boolean sendReadMessagePacketsLocked;
+    public static boolean sendReadStoryPacketsLocked;
+    public static boolean sendOnlinePacketsLocked;
+    public static boolean sendUploadProgressLocked;
+    public static boolean sendOfflineAfterOnlineLocked;
     public static final String channelAliasPrefix = "channelAliasPrefix_";
 
     private static boolean configLoaded = false;
@@ -286,41 +294,69 @@ public class NekoConfig {
             markReadAfterSend = preferences.getBoolean("markReadAfterSend", true);
             // ~ Ghost other options
             showGhostToggleInDrawer = preferences.getBoolean("showGhostToggleInDrawer", false);
+            showGhostModeStatus = preferences.getBoolean("showGhostModeStatus", false);
+            sendReadMessagePacketsLocked = preferences.getBoolean("sendReadMessagePacketsLocked", false);
+            sendReadStoryPacketsLocked = preferences.getBoolean("sendReadStoryPacketsLocked", false);
+            sendOnlinePacketsLocked = preferences.getBoolean("sendOnlinePacketsLocked", false);
+            sendUploadProgressLocked = preferences.getBoolean("sendUploadProgressLocked", false);
+            sendOfflineAfterOnlineLocked = preferences.getBoolean("sendOfflineAfterOnlineLocked", false);
 
             NkmrConfig.compact();
             configLoaded = true;
         }
     }
 
+    // --- Ghost Mode (merged Nagram + NagramX) ---
     public static void setGhostMode(boolean enabled) {
-        sendReadMessagePackets   = !enabled;
-        sendOnlinePackets        = !enabled;
-        sendUploadProgress       = !enabled;
-        sendReadStoryPackets     = !enabled;
-        sendOfflineAfterOnline   = enabled;
-
-        preferences.edit()
-                .putBoolean("sendReadMessagePackets", sendReadMessagePackets)
-                .putBoolean("sendOnlinePackets", sendOnlinePackets)
-                .putBoolean("sendUploadProgress", sendUploadProgress)
-                .putBoolean("sendReadStoryPackets", sendReadStoryPackets)
-                .putBoolean("sendOfflineAfterOnline", sendOfflineAfterOnline)
-                .apply();
+        SharedPreferences.Editor editor = preferences.edit();
+        if (!sendReadMessagePacketsLocked) {
+            sendReadMessagePackets = !enabled;
+            editor.putBoolean("sendReadMessagePackets", sendReadMessagePackets);
+        }
+        if (!sendOnlinePacketsLocked) {
+            sendOnlinePackets = !enabled;
+            editor.putBoolean("sendOnlinePackets", sendOnlinePackets);
+        }
+        if (!sendUploadProgressLocked) {
+            sendUploadProgress = !enabled;
+            editor.putBoolean("sendUploadProgress", sendUploadProgress);
+        }
+        if (!sendReadStoryPacketsLocked) {
+            sendReadStoryPackets = !enabled;
+            editor.putBoolean("sendReadStoryPackets", sendReadStoryPackets);
+        }
+        if (!sendOfflineAfterOnlineLocked) {
+            sendOfflineAfterOnline = enabled;
+            editor.putBoolean("sendOfflineAfterOnline", sendOfflineAfterOnline);
+        }
+        editor.apply();
     }
 
     public static void putBoolean(String key, boolean value) {
         preferences.edit().putBoolean(key, value).apply();
     }
+
     public static void toggleGhostMode() {
-        setGhostMode(!isGhostModeActive());
+        boolean newState = !isGhostModeActive();
+        setGhostMode(newState);
+        // NagramX: tell the server our real status right away (offline when enabling, online when disabling)
+        boolean sendOnlineNow = !newState && !sendOfflineAfterOnlineLocked && sendOfflineAfterOnline;
+        com.radolyn.ayugram.utils.AyuGhostUtils.performStatusRequest(sendOnlineNow);
     }
+
     public static boolean isGhostModeActive() {
-        return !sendReadMessagePackets
-                && !sendOnlinePackets
-                && !sendUploadProgress
-                && !sendReadStoryPackets
-                && sendOfflineAfterOnline;
+        if (!sendReadMessagePacketsLocked && sendReadMessagePackets) return false;
+        if (!sendOnlinePacketsLocked && sendOnlinePackets) return false;
+        if (!sendUploadProgressLocked && sendUploadProgress) return false;
+        if (!sendReadStoryPacketsLocked && sendReadStoryPackets) return false;
+        if (!sendOfflineAfterOnlineLocked && !sendOfflineAfterOnline) return false;
+        return true;
     }
+
+    public static SharedPreferences getPreferences() {
+        return preferences;
+    }
+    // --- Ghost Mode ---
 
     public static void checkMigrate(boolean force) {
         // TODO remove this after some versions.

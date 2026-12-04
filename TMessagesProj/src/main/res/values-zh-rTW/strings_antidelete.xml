@@ -30,4 +30,19 @@
     <string name="TranslucentDeletedMessages">使已刪除的訊息半透明</string>
     <string name="UseDeletedIcon">使用圖示代替“已刪除”標記</string>
     <string name="ViewDeleted">檢視已刪除訊息</string>
+    <!-- Ghost mode (NagramX port) -->
+    <string name="GhostEssentialsHeader">幽靈選項</string>
+    <string name="MarkReadAfterSend">動作後設定已讀</string>
+    <string name="MarkReadAfterSendNotice">傳送新訊息或點擊表情回應時，自動將訊息標記為已讀。</string>
+    <string name="GhostModeNotice">長按任何選項以阻止其在切換幽靈模式時發生變化。</string>
+    <string name="GhostModeInDrawer">捷徑</string>
+    <string name="GhostModeStatusIndicator">幽靈模式指示器</string>
+    <string name="GhostModeEnabled">幽靈模式已啟用</string>
+    <string name="GhostModeDisabled">幽靈模式已停用</string>
+    <string name="EnableGhostMode">啟用幽靈模式</string>
+    <string name="DisableGhostMode">停用幽靈模式</string>
+    <string name="GhostReadMessage">標記已讀</string>
+    <string name="GhostModeExcludeRead">排除已讀</string>
+    <string name="GhostModeExcludeTyping">排除輸入</string>
+    <string name="SaveLocalLastSeen">儲存最後上線時間</string>
 </resources>

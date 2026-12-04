@@ -30,4 +30,19 @@
     <string name="TranslucentDeletedMessages">Pesan Dihapus yang Transparan</string>
     <string name="UseDeletedIcon">Tampilkan Ikon Alih-alih \"dihapus\"</string>
     <string name="ViewDeleted">Lihat yang Dihapus</string>
+    <!-- Ghost mode (NagramX port) -->
+    <string name="GhostEssentialsHeader">Hal Penting Mode Hantu</string>
+    <string name="MarkReadAfterSend">Baca saat Berinteraksi</string>
+    <string name="MarkReadAfterSendNotice">Secara otomatis membaca pesan saat Anda mengirim pesan baru atau mengetuk reaksi.</string>
+    <string name="GhostModeNotice">Tekan dan tahan pada pilihan mana pun untuk mencegah perubahan saat beralih ke Mode Hantu.</string>
+    <string name="GhostModeInDrawer">Pintasan</string>
+    <string name="GhostModeStatusIndicator">Indikator Mode Hantu</string>
+    <string name="GhostModeEnabled">Mode hantu diaktifkan</string>
+    <string name="GhostModeDisabled">Mode hantu dinonaktifkan</string>
+    <string name="EnableGhostMode">Aktifkan Hantu</string>
+    <string name="DisableGhostMode">Nonaktifkan Hantu</string>
+    <string name="GhostReadMessage">Baca Pesan</string>
+    <string name="GhostModeExcludeRead">Kecualikan Pembacaan</string>
+    <string name="GhostModeExcludeTyping">Kecualikan Mengetik</string>
+    <string name="SaveLocalLastSeen">Simpan Tanggal Terakhir Terlihat</string>
 </resources>

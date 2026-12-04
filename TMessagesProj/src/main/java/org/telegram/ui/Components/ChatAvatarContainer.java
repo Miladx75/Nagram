@@ -629,6 +629,7 @@ public class ChatAvatarContainer extends FrameLayout implements FactorAnimator.T
                     if (timeItem != null && !monoforum) {
                         args.putLong("dialog_id", parentFragment.getDialogId());
                     }
+                    if (!user.bot) com.radolyn.ayugram.utils.LastSeenHelper.saveLastSeenFromLoadedMessages(user.id, UserConfig.getInstance(parentFragment.getCurrentAccount()).getClientUserId(), parentFragment.messages, parentFragment.chatAdapter);
                 }
                 if (UserObject.isBotForum(user)) {
                     args.putLong("topic_id", parentFragment.getTopicId());

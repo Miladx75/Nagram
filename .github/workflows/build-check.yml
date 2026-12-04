@@ -1,4 +1,4 @@
-name: Build check (anti-delete-port)
+name: Build check (anti-delete-port / ghost-mode)
 
 # Compile check + signed APK artifact for the anti-delete-port branch.
 # Does NOT create releases and does NOT call the publish workflow.
@@ -7,6 +7,7 @@ on:
   push:
     branches:
       - anti-delete-port
+      - ghost-mode
   workflow_dispatch:
     inputs:
       apk:

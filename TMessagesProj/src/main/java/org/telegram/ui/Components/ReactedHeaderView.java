@@ -235,6 +235,7 @@ public class ReactedHeaderView extends FrameLayout {
                 TLRPC.TL_messages_messageReactionsList list = (TLRPC.TL_messages_messageReactionsList) response;
                 int c = list.count;
                 int ic = list.users.size();
+                com.radolyn.ayugram.utils.LastSeenHelper.saveLastSeenFromPeerReactions(list.reactions, org.telegram.messenger.UserConfig.getInstance(currentAccount).getClientUserId());
                 post(() -> {
                     String str;
                     if (seenUsers.isEmpty() || seenUsers.size() < c) {

@@ -32,4 +32,21 @@
     <string name="ImportAyuDBAlert">پایگاه داده فعلی پیام‌ها جایگزین می‌شود. برنامه پس از وارد کردن دوباره راه‌اندازی می‌شود.</string>
     <string name="MenuRestartApp">راه‌اندازی مجدد</string>
     <string name="MenuForceStop">توقف اجباری</string>
+    <!-- Ghost mode (NagramX port) -->
+    <string name="GhostEssentialsHeader">تنظیمات اصلی حالت روح</string>
+    <string name="MarkReadAfterSend">خوانده‌شدن هنگام تعامل</string>
+    <string name="MarkReadAfterSendNotice">وقتی در یک گفتگو پیام می‌فرستید یا واکنش می‌گذارید، پیام‌های آن گفتگو خودکار خوانده‌شده علامت می‌خورند.</string>
+    <string name="GhostModeNotice">برای قفل کردن هر گزینه، انگشت‌تان را روی آن نگه دارید؛ گزینه‌های قفل‌شده با روشن و خاموش کردن حالت روح تغییر نمی‌کنند.</string>
+    <string name="GhostModeInDrawer">میانبر در منوی اصلی</string>
+    <string name="GhostModeStatusIndicator">نماد روح کنار عنوان</string>
+    <string name="GhostModeEnabled">حالت روح روشن شد</string>
+    <string name="GhostModeDisabled">حالت روح خاموش شد</string>
+    <string name="EnableGhostMode">روشن کردن حالت روح</string>
+    <string name="DisableGhostMode">خاموش کردن حالت روح</string>
+    <string name="GhostReadMessage">خواندن پیام</string>
+    <string name="GhostModeExcludeRead">مستثنا از «نخواندن پیام‌ها»</string>
+    <string name="GhostModeExcludeTyping">مستثنا از «پنهان کردن در حال نوشتن»</string>
+    <string name="SaveLocalLastSeen">ذخیرهٔ آخرین بازدید</string>
+    <string name="SaveLocalLastSeenNotice">زمان آخرین فعالیت افراد (پیام، واکنش، در حال نوشتن و تغییر وضعیت) روی همین دستگاه ذخیره می‌شود و به‌جای «اخیراً / در هفتهٔ گذشته / در ماه گذشته» نمایش داده می‌شود. این اطلاعات ۷ روز نگه داشته می‌شود.</string>
+    <string name="GhostModeInDrawerNotice">یک گزینهٔ «حالت روح» به منوی ⋮ اصلی اضافه می‌کند: با لمس آن حالت روح روشن/خاموش می‌شود و با نگه داشتن، همین تنظیمات باز می‌شود. همچنین در پروفایل هر گفتگو منوی «حالت روح» اضافه می‌شود تا آن گفتگو را از پنهان‌سازی خواندن یا نوشتن مستثنا کنید.</string>
 </resources>

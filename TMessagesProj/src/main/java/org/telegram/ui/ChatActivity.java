@@ -162,6 +162,9 @@ import com.radolyn.ayugram.proprietary.AyuMessageUtils;
 import com.radolyn.ayugram.ui.AyuMessageHistory;
 import com.radolyn.ayugram.ui.AyuViewDeleted;
 import com.radolyn.ayugram.utils.AyuState;
+import com.radolyn.ayugram.utils.AyuGhostPreferences;
+import com.radolyn.ayugram.utils.AyuGhostUtils;
+import com.radolyn.ayugram.utils.LastSeenHelper;
 
 import org.telegram.PhoneFormat.PhoneFormat;
 import org.telegram.messenger.AccountInstance;
@@ -34067,6 +34070,19 @@ public class ChatActivity extends BaseFragment implements
                     }
                 }
             }
+            // Ghost mode: "Read message" — send a read receipt for this one message while read packets are blocked
+            if (message != null && !isAyuDeleted) {
+                if (!NekoConfig.sendReadMessagePackets
+                        && message.messageOwner.from_id != null
+                        && message.messageOwner.from_id.user_id != getAccountInstance().getUserConfig().getClientUserId()
+                        && !AyuGhostPreferences.getGhostModeReadExclusion(getDialogId())
+                ) {
+                    int idx = options.isEmpty() ? 0 : options.size() - 1;
+                    items.add(idx, LocaleController.getString(R.string.GhostReadMessage));
+                    options.add(idx, AyuConstants.OPTION_READ_MESSAGE);
+                    icons.add(idx, R.drawable.msg_view_file);
+                }
+            }
             // AyuMoments menu end
 
             if (options.isEmpty() && optionsView == null) {
@@ -36370,6 +36386,7 @@ public class ChatActivity extends BaseFragment implements
                 presentFragment(new AyuMessageHistory(selectedObject));
                 break;
             case AyuConstants.OPTION_TTL: {
+                AyuState.setAllowReadPacket(true, 1);
                 if (selectedObject.messageOwner.ttl == 0x7FFFFFFF) {
                     selectedObject.messageOwner.ttl = 1;
                 }
@@ -36381,6 +36398,11 @@ public class ChatActivity extends BaseFragment implements
 
                 final MessageObject burnMessage = selectedObject;
                 Utilities.globalQueue.postRunnable(() -> sendSecretMediaDelete(burnMessage, true), 1000);
+                BotWebViewVibrationEffect.SELECTION_CHANGE.vibrate();
+                break;
+            }
+            case AyuConstants.OPTION_READ_MESSAGE: {
+                AyuGhostUtils.markReadOnServer(selectedObject, false);
                 BotWebViewVibrationEffect.SELECTION_CHANGE.vibrate();
                 break;
             }
@@ -43542,6 +43564,7 @@ public class ChatActivity extends BaseFragment implements
                 Bundle args = new Bundle();
                 args.putLong("user_id", user.id);
                 args.putBoolean("expandPhoto", expandPhoto);
+                if (!user.bot) LastSeenHelper.saveLastSeenFromLoadedMessages(user.id, getUserConfig().getClientUserId(), messages, chatAdapter);
                 ProfileActivity fragment = new ProfileActivity(args);
                 fragment.setPlayProfileAnimation(currentUser != null && currentUser.id == user.id ? 1 : 0);
                 AndroidUtilities.setAdjustResizeToNothing(getParentActivity(), classGuid);
@@ -45971,6 +45994,10 @@ public class ChatActivity extends BaseFragment implements
             args.putLong("user_id", uid);
             if (currentEncryptedChat != null && uid == currentUser.id) {
                 args.putLong("dialog_id", dialog_id);
+            }
+            TLRPC.User lastSeenUser = getMessagesController().getUser(uid);
+            if (lastSeenUser != null && !lastSeenUser.bot) {
+                LastSeenHelper.saveLastSeenFromLoadedMessages(uid, getUserConfig().getClientUserId(), messages, chatAdapter);
             }
             ProfileActivity fragment = new ProfileActivity(args);
             fragment.setPlayProfileAnimation(currentUser != null && currentUser.id == uid ? 1 : 0);

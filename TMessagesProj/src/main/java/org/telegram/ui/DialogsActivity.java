@@ -2897,7 +2897,8 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
                 .add(NotificationCenter.dialogsUnreadPollVotesCounterChanged)
                 .add(NotificationCenter.forceImportContactsStart)
                 .add(NotificationCenter.userEmojiStatusUpdated)
-                .add(NotificationCenter.currentUserPremiumStatusChanged);
+                .add(NotificationCenter.currentUserPremiumStatusChanged)
+                .add(NotificationCenter.mainUserInfoChanged);
 
             observersGroup.addGlobal(NotificationCenter.didSetPasscode);
         }
@@ -2954,6 +2955,8 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
         additionNavigationBarHeight = isMainTabsShown() ? dp(MAIN_TABS_HEIGHT_WITH_MARGINS) : 0;
         additionFloatingButtonOffset = isMainTabsShown() ? dp(DialogsActivity.MAIN_TABS_HEIGHT + DialogsActivity.MAIN_TABS_MARGIN) : 0;
 
+        com.radolyn.ayugram.utils.LastSeenHelper.preload();
+
         return true;
     }
 
@@ -2977,12 +2980,38 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
 
 
     private Drawable premiumStar;
+    private Drawable ghostDrawable;
 
     public void updateStatus(TLRPC.User user, boolean animated) {
         if (dialogStoriesCell != null) {
             dialogStoriesCell.updateStatus(user, animated);
         }
         if (statusDrawable == null || actionBar == null) {
+            return;
+        }
+        // Ghost mode (NagramX): show a ghost next to the title while ghost mode is on
+        if (NekoConfig.isGhostModeActive() && NekoConfig.showGhostModeStatus) {
+            if (ghostDrawable == null) {
+                ghostDrawable = getContext().getResources().getDrawable(R.drawable.ayu_ghost).mutate();
+                ghostDrawable = new AnimatedEmojiDrawable.WrapSizeDrawable(ghostDrawable, dp(20), dp(20)) {
+                    @Override
+                    public void draw(@NonNull Canvas canvas) {
+                        canvas.save();
+                        canvas.translate(dp(-1), dp(1));
+                        super.draw(canvas);
+                        canvas.restore();
+                    }
+                };
+            }
+            ghostDrawable.setColorFilter(new PorterDuffColorFilter(getThemedColor(Theme.key_profile_verifiedBackground), PorterDuff.Mode.SRC_IN));
+            statusDrawable.set(ghostDrawable, animated);
+            statusDrawable.setParticles(false, animated);
+            statusDrawableGiftId = null;
+            actionBar.setRightDrawableOnClick(e -> presentFragment(new NekoGhostModeActivity()));
+            statusDrawable.setColor(getThemedColor(Theme.key_profile_verifiedBackground));
+            if (animatedStatusView != null) {
+                animatedStatusView.setColor(getThemedColor(Theme.key_profile_verifiedBackground));
+            }
             return;
         }
         Long emojiStatusId = UserObject.getEmojiStatusDocumentId(user);
@@ -11202,6 +11231,9 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
         } else if (id == NotificationCenter.currentUserPremiumStatusChanged) {
             updateStatus(UserConfig.getInstance(account).getCurrentUser(), true);
             updateStoriesPosting();
+        } else if (id == NotificationCenter.mainUserInfoChanged) {
+            // ghost mode toggled / ghost status indicator switched: refresh the icon next to the title
+            updateStatus(UserConfig.getInstance(account).getCurrentUser(), true);
         } else if (id == NotificationCenter.onDatabaseReset) {
             dialogsLoaded.set(currentAccount, false);
             loadDialogs(getAccountInstance());
@@ -13880,9 +13912,28 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
             args.putLong("user_id", UserConfig.getInstance(currentAccount).getClientUserId());
             presentFragment(new ChatActivity(args));
         });
-        io.addIf(NekoConfig.showGhostToggleInDrawer, R.drawable.icon_ghost, getString(R.string.GhostMode), () -> {
-            presentFragment(new NekoGhostModeActivity());
-        });
+        if (NekoConfig.showGhostToggleInDrawer) {
+            // Ghost mode quick toggle (NagramX): tap = enable/disable, long-press = Ghost Mode settings
+            final String ghostModeText = NekoConfig.isGhostModeActive()
+                    ? getString(R.string.DisableGhostMode)
+                    : getString(R.string.EnableGhostMode);
+            io.add(R.drawable.ayu_ghost, ghostModeText, () -> {
+                final String toggleMsg = NekoConfig.isGhostModeActive()
+                        ? getString(R.string.GhostModeDisabled)
+                        : getString(R.string.GhostModeEnabled);
+                NekoConfig.toggleGhostMode();
+                BulletinFactory.of(this).createSuccessBulletin(toggleMsg).show();
+                NotificationCenter.getInstance(currentAccount).postNotificationName(NotificationCenter.mainUserInfoChanged);
+            });
+            final ActionBarMenuSubItem ghostItem = io.getLast();
+            if (ghostItem != null) {
+                ghostItem.setOnLongClickListener(v -> {
+                    io.dismiss();
+                    presentFragment(new NekoGhostModeActivity());
+                    return true;
+                });
+            }
+        }
         if (ApplicationLoader.applicationLoaderInstance != null) {
             ApplicationLoader.applicationLoaderInstance.addItemOptions(io);
         }

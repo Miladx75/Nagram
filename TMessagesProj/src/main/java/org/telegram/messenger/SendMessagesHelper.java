@@ -4060,6 +4060,13 @@ public class SendMessagesHelper extends BaseController implements NotificationCe
             req.flags |= 2;
             req.big = true;
         }
+        // --- Ghost Mode: reacting counts as "reading" when read-after-send is on ---
+        if (req.msg_id != 0 && tw.nekomimi.nekogram.NekoConfig.markReadAfterSend && !tw.nekomimi.nekogram.NekoConfig.sendReadMessagePackets) {
+            if (!com.radolyn.ayugram.utils.AyuGhostPreferences.getGhostModeReadExclusion(com.radolyn.ayugram.utils.AyuGhostUtils.getDialogId(req.peer))) {
+                com.radolyn.ayugram.utils.AyuGhostUtils.markReadOnServer(req.msg_id, req.peer, false);
+            }
+        }
+        // --- Ghost Mode ---
         getConnectionsManager().sendRequest(req, (response, error) -> {
             if (response != null) {
                 getMessagesController().processUpdates((TLRPC.Updates) response, false);

@@ -30,4 +30,19 @@
     <string name="TranslucentDeletedMessages">削除済みメッセージの透過</string>
     <string name="UseDeletedIcon">「削除済み」の代わりにアイコンを表示</string>
     <string name="ViewDeleted">削除済みを表示</string>
+    <!-- Ghost mode (NagramX port) -->
+    <string name="GhostEssentialsHeader">ゴースト設定</string>
+    <string name="MarkReadAfterSend">アクション後に既読にする</string>
+    <string name="MarkReadAfterSendNotice">新規メッセージ送信時またはリアクション時に、自動的に既読にします。</string>
+    <string name="GhostModeNotice">オプションを長押しすると、ゴーストモード切り替え時に設定が保持されます。</string>
+    <string name="GhostModeInDrawer">ショートカット</string>
+    <string name="GhostModeStatusIndicator">ゴーストモード標識</string>
+    <string name="GhostModeEnabled">ゴーストモードが有効です</string>
+    <string name="GhostModeDisabled">ゴーストモードが無効です</string>
+    <string name="EnableGhostMode">ゴースト ON</string>
+    <string name="DisableGhostMode">ゴースト OFF</string>
+    <string name="GhostReadMessage">既読をつける</string>
+    <string name="GhostModeExcludeRead">既読を除外</string>
+    <string name="GhostModeExcludeTyping">入力を除外</string>
+    <string name="SaveLocalLastSeen">最終接続時間を保存</string>
 </resources>

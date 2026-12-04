@@ -30,4 +30,19 @@
     <string name="TranslucentDeletedMessages">Напівпрозорі видалені повідомлення</string>
     <string name="UseDeletedIcon">Показати значок замість \"видалено\"</string>
     <string name="ViewDeleted">Переглянути видалені</string>
+    <!-- Ghost mode (NagramX port) -->
+    <string name="GhostEssentialsHeader">Налаштування привида</string>
+    <string name="MarkReadAfterSend">Відзначати прочитаним після взаємодії</string>
+    <string name="MarkReadAfterSendNotice">Коли ви надсилаєте нове повідомлення або натискаєте на реакцію, повідомлення автоматично відзначається як прочитане.</string>
+    <string name="GhostModeNotice">Довге натискання на будь-яку опцію запобігає її зміні під час перемикання Режиму привида.</string>
+    <string name="GhostModeInDrawer">Швидкий доступ</string>
+    <string name="GhostModeStatusIndicator">Індикатор режиму «привид»</string>
+    <string name="GhostModeEnabled">Режим \"привид\" увімкнено</string>
+    <string name="GhostModeDisabled">Режим \"привид\" вимкнено</string>
+    <string name="EnableGhostMode">Увімкнути привида</string>
+    <string name="DisableGhostMode">Вимкнути привида</string>
+    <string name="GhostReadMessage">Прочитати повідомлення</string>
+    <string name="GhostModeExcludeRead">Виключити читання</string>
+    <string name="GhostModeExcludeTyping">Виключити введення тексту</string>
+    <string name="SaveLocalLastSeen">Зберегти дату останнього перегляду</string>
 </resources>

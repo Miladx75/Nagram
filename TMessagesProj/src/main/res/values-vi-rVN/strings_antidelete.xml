@@ -27,4 +27,18 @@
     <string name="TranslucentDeletedMessages">Tin nhắn đã xóa bán trong suốt</string>
     <string name="UseDeletedIcon">Hiển thị biểu tượng thay vì \"đã xóa\"</string>
     <string name="ViewDeleted">Xem tin đã xóa</string>
+    <!-- Ghost mode (NagramX port) -->
+    <string name="GhostEssentialsHeader">Cơ bản về Ghost</string>
+    <string name="MarkReadAfterSend">Đánh dấu đã đọc khi tương tác</string>
+    <string name="MarkReadAfterSendNotice">Tự động đánh dấu tin nhắn là đã đọc khi bạn gửi tin nhắn mới hoặc thả cảm xúc.</string>
+    <string name="GhostModeNotice">Nhấn giữ vào bất kỳ tùy chọn nào để ngăn nó thay đổi khi bật tắt Chế độ Ghost.</string>
+    <string name="GhostModeStatusIndicator">Hiện icon GhostMode khi bật</string>
+    <string name="GhostModeEnabled">Đã bật Ghost</string>
+    <string name="GhostModeDisabled">Đã tắt Ghost</string>
+    <string name="EnableGhostMode">Bật Ghost</string>
+    <string name="DisableGhostMode">Tắt Ghost</string>
+    <string name="GhostReadMessage">Đọc tin nhắn</string>
+    <string name="GhostModeExcludeRead">Không hiện đã đọc</string>
+    <string name="GhostModeExcludeTyping">Không hiện đang nhập</string>
+    <string name="SaveLocalLastSeen">Lưu thời gian Online lần cuối</string>
 </resources>
