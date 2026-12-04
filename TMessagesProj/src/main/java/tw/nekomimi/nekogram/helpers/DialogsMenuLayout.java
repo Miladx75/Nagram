@@ -193,4 +193,37 @@ public final class DialogsMenuLayout {
         }
         return id;
     }
+
+    public static tw.nekomimi.nekogram.settings.ReorderMenuActivity.Spec spec() {
+        final ArrayList<String> hiddenOnly = new ArrayList<>();
+        for (String id : ALL_IDS) {
+            if (!hasOwnToggle(id) && hiddenFlag(id)) hiddenOnly.add(id);
+        }
+        return new tw.nekomimi.nekogram.settings.ReorderMenuActivity.Spec() {
+            @Override public CharSequence title() { return LocaleController.getString(R.string.DialogsMenuItems); }
+            @Override public CharSequence description() { return LocaleController.getString(R.string.ReorderMenuInfo); }
+            @Override public ArrayList<String> load() {
+                hiddenOnly.clear();
+                for (String id : ALL_IDS) {
+                    if (!hasOwnToggle(id) && hiddenFlag(id)) hiddenOnly.add(id);
+                }
+                return DialogsMenuLayout.load();
+            }
+            @Override public void save(List<String> entries) { DialogsMenuLayout.save(entries, hiddenOnly); }
+            @Override public void reset() { DialogsMenuLayout.reset(); }
+            @Override public boolean supportsDividers() { return true; }
+            @Override public int icon(String key) { return DialogsMenuLayout.icon(key); }
+            @Override public CharSequence label(String key) { return DialogsMenuLayout.title(key); }
+            @Override public boolean isShown(String key) { return hasOwnToggle(key) ? isEnabled(key) : !hiddenOnly.contains(key); }
+            @Override public void setShown(String key, boolean shown) {
+                if (hasOwnToggle(key)) {
+                    setOwnToggle(key, shown);
+                    return;
+                }
+                if (shown) hiddenOnly.remove(key); else if (!hiddenOnly.contains(key)) hiddenOnly.add(key);
+                // persist with the current order
+                DialogsMenuLayout.save(DialogsMenuLayout.load(), hiddenOnly);
+            }
+        };
+    }
 }

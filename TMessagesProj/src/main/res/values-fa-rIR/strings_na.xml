@@ -442,4 +442,7 @@
     <string name="DialogsMenuEditorHint">گزینه‌ها را روشن یا خاموش کنید، با فلش‌ها جابه‌جا کنید و بینشان فاصله بگذارید.</string>
     <string name="LlmContextSize">تعداد پیام‌های زمینه</string>
     <string name="DialogsMenuItems">آیتم‌های منو</string>
+    <string name="ReorderMenuInfo">ترتیب آیتم‌های منو را عوض کنید یا مخفی‌شان کنید. با سه‌خط بکشید و جابه‌جا کنید، با سوئیچ مخفی کنید.</string>
+    <string name="MenuModeText">متن</string>
+    <string name="MenuModeIcon">آیکون</string>
 </resources>

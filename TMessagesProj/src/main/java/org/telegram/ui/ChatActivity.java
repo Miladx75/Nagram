@@ -5105,6 +5105,13 @@ public class ChatActivity extends BaseFragment implements
         if (BuildConfig.DEBUG && headerItem != null) {
             headerItem.lazilyAddSubItem(888, R.drawable.menu_download_round, "Dump Canvas");
         }
+        if (headerItem != null) {
+            try {
+                headerItem.nkApplyLazyOrder(tw.nekomimi.nekogram.helpers.MenuOrderLayouts.chatMenuRanks(), tw.nekomimi.nekogram.helpers.MenuOrderLayouts.chatMenuHidden());
+            } catch (Exception e) {
+                FileLog.e(e);
+            }
+        }
 
         actionModeViews.clear();
         selectedMessagesCountTextView = null;
@@ -30536,6 +30543,11 @@ public class ChatActivity extends BaseFragment implements
         if (NaConfig.INSTANCE.getShowTextRegular().Bool()) {
             menu.add(R.id.menu_groupbolditalic, R.id.menu_regular, order++, LocaleController.getString(R.string.Regular));
         }
+        try {
+            tw.nekomimi.nekogram.helpers.MenuOrderLayouts.applyTextStyleOrder(menu);
+        } catch (Exception e) {
+            FileLog.e(e);
+        }
     }
 
     private void updateScheduledInterface(boolean animated) {
@@ -34950,8 +34962,10 @@ public class ChatActivity extends BaseFragment implements
                         icons.remove(a);
                     }
                 }
-                // === Message Details always last (Nagram) ===
-                {
+                // === Message Details always last (Nagram), unless the user set their own order ===
+                if (tw.nekomimi.nekogram.helpers.MenuOrderLayouts.messageMenuRanks() != null) {
+                    tw.nekomimi.nekogram.helpers.MenuOrderLayouts.applyMessageMenuOrder(items, options, icons);
+                } else {
                     int detailIdx = options.indexOf(nkbtn_detail);
                     if (detailIdx >= 0 && detailIdx != options.size() - 1) {
                         CharSequence detailText = items.remove(detailIdx);

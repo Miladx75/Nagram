@@ -155,25 +155,11 @@ public class NekoChatSettingsActivity extends BaseNekoXSettingsActivity implemen
     private final AbstractConfigCell headerMenuAndButtons = cellGroup.appendCell(new ConfigCellHeader(LocaleController.getString(R.string.MenuAndButtons)));
     private final AbstractConfigCell chatMenuRow = cellGroup.appendCell(new ConfigCellSelectBox("ChatMenu", null, null, () -> {
         if (getParentActivity() == null) return;
-        showDialog(showConfigMenuAlert(getParentActivity(), "ChatMenu", new ArrayList<>() {{
-            add(new ConfigCellTextCheck(NaConfig.INSTANCE.getShortcutsAdministrators(), null, LocaleController.getString(R.string.ChannelAdministrators)));
-            add(new ConfigCellTextCheck(NaConfig.INSTANCE.getShortcutsRecentActions(), null, LocaleController.getString(R.string.EventLog)));
-            add(new ConfigCellTextCheck(NaConfig.INSTANCE.getShortcutsStatistics(), null, LocaleController.getString(R.string.Statistics)));
-            add(new ConfigCellTextCheck(NaConfig.INSTANCE.getShortcutsPermissions(), null, LocaleController.getString(R.string.ChannelPermissions)));
-            add(new ConfigCellTextCheck(NaConfig.INSTANCE.getShortcutsMembers(), null, LocaleController.getString(R.string.GroupMembers)));
-            add(new ConfigCellTextCheck(NaConfig.INSTANCE.getChatMenuItemLinkedChat(), null, LocaleController.getString(R.string.LinkedGroupChat)));
-            add(new ConfigCellTextCheck(NaConfig.INSTANCE.getChatMenuItemToBeginning(), null, LocaleController.getString(R.string.ToTheBeginning)));
-            add(new ConfigCellTextCheck(NaConfig.INSTANCE.getChatMenuItemGoToMessage(), null, LocaleController.getString(R.string.ToTheMessage)));
-            add(new ConfigCellTextCheck(NaConfig.INSTANCE.getChatMenuItemHideTitle(), null, LocaleController.getString(R.string.HideTitle)));
-            add(new ConfigCellTextCheck(NaConfig.INSTANCE.getChatMenuItemClearCache(), null, LocaleController.getString(R.string.ClearCache)));
-            add(new ConfigCellTextCheck(NaConfig.INSTANCE.getChatMenuItemDeleteOwnMessages(), null, LocaleController.getString(R.string.DeleteAllFromSelf)));
-            add(new ConfigCellTextCheck(NaConfig.INSTANCE.getChatMenuItemViewDeleted(), null, LocaleController.getString(R.string.ViewDeleted)));
-            add(new ConfigCellTextCheck(NaConfig.INSTANCE.getChatMenuItemClearDeleted(), null, LocaleController.getString(R.string.ClearDeleted)));
-        }}));
+        presentFragment(new ReorderMenuActivity(tw.nekomimi.nekogram.helpers.MenuOrderLayouts.chatMenuSpec()));
     }));
     private final AbstractConfigCell messageMenuRow = cellGroup.appendCell(new ConfigCellSelectBox("MessageMenu", null, null, () -> {
         if (getParentActivity() == null) return;
-        showMessageMenuAlert();
+        presentFragment(new ReorderMenuActivity(tw.nekomimi.nekogram.helpers.MenuOrderLayouts.messageMenuSpec()));
     }));
     private final AbstractConfigCell mediaViewerMenuRow = cellGroup.appendCell(new ConfigCellSelectBox("MediaViewerMenu", null, null, () -> {
         if (getParentActivity() == null) return;
@@ -206,19 +192,7 @@ public class NekoChatSettingsActivity extends BaseNekoXSettingsActivity implemen
     }));
     private final AbstractConfigCell textStyleRow = cellGroup.appendCell(new ConfigCellSelectBox("TextStyle", null, null, () -> {
         if (getParentActivity() == null) return;
-        showDialog(showConfigMenuAlert(getParentActivity(), "TextStyle", new ArrayList<>() {{
-            add(new ConfigCellTextCheck(NaConfig.INSTANCE.getShowTextBold(), null, LocaleController.getString(R.string.Bold)));
-            add(new ConfigCellTextCheck(NaConfig.INSTANCE.getShowTextItalic(), null, LocaleController.getString(R.string.Italic)));
-            add(new ConfigCellTextCheck(NaConfig.INSTANCE.getShowTextMono(), null, LocaleController.getString(R.string.Mono)));
-            add(new ConfigCellTextCheck(NaConfig.INSTANCE.getShowTextStrikethrough(), null, LocaleController.getString(R.string.Strike)));
-            add(new ConfigCellTextCheck(NaConfig.INSTANCE.getShowTextUnderline(), null, LocaleController.getString(R.string.Underline)));
-            add(new ConfigCellTextCheck(NaConfig.INSTANCE.getShowTextSpoiler(), null, LocaleController.getString(R.string.Spoiler)));
-            add(new ConfigCellTextCheck(NaConfig.INSTANCE.getShowTextCreateLink(), null, LocaleController.getString(R.string.CreateLink)));
-            add(new ConfigCellTextCheck(NaConfig.INSTANCE.getShowTextCreateMention(), null, LocaleController.getString(R.string.CreateMention)));
-            add(new ConfigCellTextCheck(NaConfig.INSTANCE.getShowTextRegular(), null, LocaleController.getString(R.string.Regular)));
-            add(new ConfigCellTextCheck(NaConfig.INSTANCE.getShowTextUndoRedo(), null, LocaleController.getString(R.string.TextUndoRedo)));
-            add(new ConfigCellTextCheck(NaConfig.INSTANCE.getShowTextQuote(), null, LocaleController.getString(R.string.Quote)));
-        }}));
+        presentFragment(new ReorderMenuActivity(tw.nekomimi.nekogram.helpers.MenuOrderLayouts.textStyleSpec()));
     }));
     private final AbstractConfigCell groupedMessageMenuRow = cellGroup.appendCell(new ConfigCellTextCheck(NaConfig.INSTANCE.getGroupedMessageMenu(), LocaleController.getString(R.string.GroupedMessageMenuNotice)));
     private final AbstractConfigCell dividerMenuAndButtons = cellGroup.appendCell(new ConfigCellDivider());

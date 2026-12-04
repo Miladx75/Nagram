@@ -2975,6 +2975,47 @@ public class ActionBarMenuItem extends FrameLayout {
         return lazyMap.get(id);
     }
 
+    /** Nagram: reorder (by rank) and drop lazily added sub items before the popup is built. */
+    public void nkApplyLazyOrder(HashMap<Integer, Integer> rank, java.util.Set<Integer> hidden) {
+        if (lazyList == null || lazyList.isEmpty()) {
+            return;
+        }
+        if (hidden != null && !hidden.isEmpty()) {
+            for (int i = lazyList.size() - 1; i >= 0; i--) {
+                Item it = lazyList.get(i);
+                if (it.viewType == VIEW_TYPE_SUBITEM && hidden.contains(it.id)) {
+                    lazyList.remove(i);
+                }
+            }
+            // no leading, trailing or doubled gaps
+            for (int i = lazyList.size() - 1; i >= 0; i--) {
+                Item it = lazyList.get(i);
+                if (it.viewType != VIEW_TYPE_COLORED_GAP) continue;
+                boolean bad = i == 0 || i == lazyList.size() - 1 || lazyList.get(i - 1).viewType == VIEW_TYPE_COLORED_GAP;
+                if (bad) lazyList.remove(i);
+            }
+        }
+        if (rank == null || rank.isEmpty()) {
+            return;
+        }
+        ArrayList<Integer> slots = new ArrayList<>();
+        for (int i = 0; i < lazyList.size(); i++) {
+            Item it = lazyList.get(i);
+            if (it.viewType == VIEW_TYPE_SUBITEM && rank.containsKey(it.id)) {
+                slots.add(i);
+            }
+        }
+        if (slots.size() < 2) {
+            return;
+        }
+        ArrayList<Item> picked = new ArrayList<>();
+        for (int i : slots) picked.add(lazyList.get(i));
+        java.util.Collections.sort(picked, (a, b) -> Integer.compare(rank.get(a.id), rank.get(b.id)));
+        for (int s = 0; s < slots.size(); s++) {
+            lazyList.set(slots.get(s), picked.get(s));
+        }
+    }
+
     void layoutLazyItems() {
         if (lazyList == null) {
             return;

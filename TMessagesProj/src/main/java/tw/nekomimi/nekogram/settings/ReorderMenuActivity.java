@@ -34,47 +34,81 @@ import org.telegram.ui.Components.Switch;
 import java.util.ArrayList;
 import java.util.Collections;
 
-import tw.nekomimi.nekogram.helpers.DialogsMenuLayout;
 
 /**
- * Full page editor for the main screen ⋮ menu (entinyGram style): drag handle to reorder,
- * icon, title and a switch per item, dividers that can be added, moved and removed, and reset.
+ * Full page menu editor (entinyGram style): drag handle to reorder, icon, title and a switch per item,
+ * an optional Text / Icon chip, optional dividers that can be added, moved and removed, and reset.
  */
-public class DialogsMenuSettingsActivity extends BaseFragment {
+public class ReorderMenuActivity extends BaseFragment {
+
+    public static final String GAP = "|";
+
+    public interface Spec {
+        CharSequence title();
+        CharSequence description();
+        ArrayList<String> load();
+        void save(java.util.List<String> entries);
+        void reset();
+        boolean supportsDividers();
+        int icon(String key);
+        CharSequence label(String key);
+        boolean isShown(String key);
+        void setShown(String key, boolean shown);
+        default boolean canCompact(String key) { return false; }
+        default boolean isCompact(String key) { return false; }
+        default void setCompact(String key, boolean compact) {}
+    }
+
+    private final Spec spec;
+
+    public ReorderMenuActivity(Spec spec) {
+        this.spec = spec;
+    }
 
     private static final int TYPE_ITEM = 0;
     private static final int TYPE_ADD = 1;
     private static final int TYPE_SHADOW = 2;
     private static final int TYPE_RESET = 3;
+    private static final int TYPE_INFO = 4;
 
     private final ArrayList<String> entries = new ArrayList<>();
-    private final ArrayList<String> hiddenOnly = new ArrayList<>();
     private RecyclerListView listView;
     private ListAdapter adapter;
     private ItemTouchHelper itemTouchHelper;
 
     private void loadEntries() {
         entries.clear();
-        hiddenOnly.clear();
-        entries.addAll(DialogsMenuLayout.load());
-        for (String e : entries) {
-            if (!DialogsMenuLayout.GAP.equals(e) && !DialogsMenuLayout.hasOwnToggle(e) && !DialogsMenuLayout.isEnabled(e)) {
-                hiddenOnly.add(e);
-            }
-        }
+        entries.addAll(spec.load());
     }
 
     private void save() {
-        DialogsMenuLayout.save(entries, hiddenOnly);
+        spec.save(entries);
     }
 
-    // rows: entries..., add divider, shadow, reset, shadow
+    // rows: [info], entries..., [add divider], shadow, reset, shadow
+    private int infoRows() {
+        return spec.description() != null ? 1 : 0;
+    }
+
+    private int firstEntryRow() {
+        return infoRows();
+    }
+
     private int addRow() {
-        return entries.size();
+        return spec.supportsDividers() ? infoRows() + entries.size() : -1;
     }
 
     private int resetRow() {
-        return entries.size() + 2;
+        return infoRows() + entries.size() + (spec.supportsDividers() ? 2 : 1);
+    }
+
+    private int rowCount() {
+        return resetRow() + 2;
+    }
+
+    private int entryIndex(int position) {
+        int i = position - firstEntryRow();
+        return i >= 0 && i < entries.size() ? i : -1;
     }
 
     @Override
@@ -87,7 +121,7 @@ public class DialogsMenuSettingsActivity extends BaseFragment {
     public View createView(Context context) {
         actionBar.setBackButtonImage(R.drawable.ic_ab_back);
         actionBar.setAllowOverlayTitle(true);
-        actionBar.setTitle(LocaleController.getString(R.string.DialogsMenuItems));
+        actionBar.setTitle(spec.title());
         actionBar.setActionBarMenuOnItemClick(new ActionBar.ActionBarMenuOnItemClick() {
             @Override
             public void onItemClick(int id) {
@@ -112,22 +146,24 @@ public class DialogsMenuSettingsActivity extends BaseFragment {
         itemTouchHelper.attachToRecyclerView(listView);
 
         listView.setOnItemClickListener((view, position) -> {
-            if (position < entries.size()) {
-                String entry = entries.get(position);
-                if (DialogsMenuLayout.GAP.equals(entry)) {
+            int idx = entryIndex(position);
+            if (idx >= 0) {
+                String entry = entries.get(idx);
+                if (GAP.equals(entry)) {
                     return;
                 }
                 ItemCell cell = (ItemCell) view;
                 boolean now = !cell.switchView.isChecked();
                 cell.switchView.setChecked(now, true);
-                setEnabled(entry, now);
+                spec.setShown(entry, now);
+                cell.updateChip();
             } else if (position == addRow()) {
-                entries.add(0, DialogsMenuLayout.GAP);
+                entries.add(0, GAP);
                 save();
-                adapter.notifyItemInserted(0);
+                adapter.notifyItemInserted(firstEntryRow());
                 listView.scrollToPosition(0);
             } else if (position == resetRow()) {
-                DialogsMenuLayout.reset();
+                spec.reset();
                 loadEntries();
                 adapter.notifyDataSetChanged();
             }
@@ -135,20 +171,6 @@ public class DialogsMenuSettingsActivity extends BaseFragment {
         return fragmentView;
     }
 
-    private void setEnabled(String entry, boolean enabled) {
-        if (DialogsMenuLayout.hasOwnToggle(entry)) {
-            DialogsMenuLayout.setOwnToggle(entry, enabled);
-        } else if (enabled) {
-            hiddenOnly.remove(entry);
-        } else if (!hiddenOnly.contains(entry)) {
-            hiddenOnly.add(entry);
-        }
-        save();
-    }
-
-    private boolean isEnabled(String entry) {
-        return DialogsMenuLayout.hasOwnToggle(entry) ? DialogsMenuLayout.isEnabled(entry) : !hiddenOnly.contains(entry);
-    }
 
     private class ItemCell extends FrameLayout {
         final ImageView dragView;
@@ -156,6 +178,7 @@ public class DialogsMenuSettingsActivity extends BaseFragment {
         final TextView textView;
         final Switch switchView;
         final ImageView deleteView;
+        final TextView chipView;
         RecyclerView.ViewHolder holder;
         String entry;
 
@@ -205,18 +228,46 @@ public class DialogsMenuSettingsActivity extends BaseFragment {
             deleteView.setOnClickListener(v -> {
                 if (holder == null) return;
                 int pos = holder.getAdapterPosition();
-                if (pos >= 0 && pos < entries.size() && DialogsMenuLayout.GAP.equals(entries.get(pos))) {
-                    entries.remove(pos);
+                int idx = entryIndex(pos);
+                if (idx >= 0 && GAP.equals(entries.get(idx))) {
+                    entries.remove(idx);
                     save();
                     adapter.notifyItemRemoved(pos);
                 }
             });
             addView(deleteView, LayoutHelper.createFrame(48, 48, otherSide | Gravity.CENTER_VERTICAL, 10, 0, 10, 0));
+
+            chipView = new TextView(context);
+            chipView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 12);
+            chipView.setGravity(Gravity.CENTER);
+            chipView.setPadding(AndroidUtilities.dp(8), 0, AndroidUtilities.dp(8), 0);
+            chipView.setOnClickListener(v -> {
+                if (entry == null || !spec.canCompact(entry)) return;
+                spec.setCompact(entry, !spec.isCompact(entry));
+                updateChip();
+            });
+            addView(chipView, LayoutHelper.createFrame(LayoutHelper.WRAP_CONTENT, 26, otherSide | Gravity.CENTER_VERTICAL, rtl ? 72 : 0, 0, rtl ? 0 : 72, 0));
+        }
+
+        void updateChip() {
+            if (entry == null || GAP.equals(entry) || !spec.canCompact(entry)) {
+                chipView.setVisibility(GONE);
+                return;
+            }
+            chipView.setVisibility(VISIBLE);
+            boolean compact = spec.isCompact(entry);
+            boolean shown = spec.isShown(entry);
+            chipView.setText(LocaleController.getString(compact ? R.string.MenuModeIcon : R.string.MenuModeText));
+            int color = Theme.getColor(compact ? Theme.key_windowBackgroundWhiteBlueText4 : Theme.key_windowBackgroundWhiteGrayText);
+            chipView.setTextColor(color);
+            chipView.setBackground(Theme.createRoundRectDrawable(AndroidUtilities.dp(13), (color & 0x00FFFFFF) | 0x22000000));
+            chipView.setAlpha(shown ? 1f : 0.4f);
+            chipView.setEnabled(shown);
         }
 
         void bind(String entry) {
             this.entry = entry;
-            boolean gap = DialogsMenuLayout.GAP.equals(entry);
+            boolean gap = GAP.equals(entry);
             if (gap) {
                 iconView.setImageResource(R.drawable.msg_list);
                 textView.setText(LocaleController.getString(R.string.DialogsMenuGap));
@@ -224,13 +275,19 @@ public class DialogsMenuSettingsActivity extends BaseFragment {
                 switchView.setVisibility(GONE);
                 deleteView.setVisibility(VISIBLE);
             } else {
-                iconView.setImageResource(DialogsMenuLayout.icon(entry));
-                textView.setText(DialogsMenuLayout.title(entry));
+                int icon = spec.icon(entry);
+                if (icon != 0) {
+                    iconView.setImageResource(icon);
+                } else {
+                    iconView.setImageDrawable(null);
+                }
+                textView.setText(spec.label(entry));
                 textView.setTextColor(Theme.getColor(Theme.key_windowBackgroundWhiteBlackText));
                 switchView.setVisibility(VISIBLE);
                 deleteView.setVisibility(GONE);
-                switchView.setChecked(isEnabled(entry), false);
+                switchView.setChecked(spec.isShown(entry), false);
             }
+            updateChip();
         }
 
         @Override
@@ -248,12 +305,13 @@ public class DialogsMenuSettingsActivity extends BaseFragment {
 
         @Override
         public int getItemCount() {
-            return entries.size() + 4;
+            return rowCount();
         }
 
         @Override
         public int getItemViewType(int position) {
-            if (position < entries.size()) return TYPE_ITEM;
+            if (infoRows() == 1 && position == 0) return TYPE_INFO;
+            if (entryIndex(position) >= 0) return TYPE_ITEM;
             if (position == addRow()) return TYPE_ADD;
             if (position == resetRow()) return TYPE_RESET;
             return TYPE_SHADOW;
@@ -263,8 +321,8 @@ public class DialogsMenuSettingsActivity extends BaseFragment {
         public boolean isEnabled(RecyclerView.ViewHolder holder) {
             int type = holder.getItemViewType();
             if (type == TYPE_ITEM) {
-                int pos = holder.getAdapterPosition();
-                return pos >= 0 && pos < entries.size() && !DialogsMenuLayout.GAP.equals(entries.get(pos));
+                int idx = entryIndex(holder.getAdapterPosition());
+                return idx >= 0 && !GAP.equals(entries.get(idx));
             }
             return type == TYPE_ADD || type == TYPE_RESET;
         }
@@ -281,6 +339,9 @@ public class DialogsMenuSettingsActivity extends BaseFragment {
                 case TYPE_RESET:
                     view = new TextCell(context);
                     view.setBackgroundColor(Theme.getColor(Theme.key_windowBackgroundWhite));
+                    break;
+                case TYPE_INFO:
+                    view = new org.telegram.ui.Cells.TextInfoPrivacyCell(context);
                     break;
                 default:
                     view = new ShadowSectionCell(context);
@@ -300,7 +361,9 @@ public class DialogsMenuSettingsActivity extends BaseFragment {
             if (type == TYPE_ITEM) {
                 ItemCell cell = (ItemCell) holder.itemView;
                 cell.holder = holder;
-                cell.bind(entries.get(position));
+                cell.bind(entries.get(entryIndex(position)));
+            } else if (type == TYPE_INFO) {
+                ((org.telegram.ui.Cells.TextInfoPrivacyCell) holder.itemView).setText(spec.description());
             } else if (type == TYPE_ADD) {
                 TextCell cell = (TextCell) holder.itemView;
                 cell.setColors(Theme.key_windowBackgroundWhiteBlueIcon, Theme.key_windowBackgroundWhiteBlueText4);
@@ -337,13 +400,15 @@ public class DialogsMenuSettingsActivity extends BaseFragment {
             if (source.getItemViewType() != TYPE_ITEM || target.getItemViewType() != TYPE_ITEM) {
                 return false;
             }
-            int from = source.getAdapterPosition();
-            int to = target.getAdapterPosition();
-            if (from < 0 || to < 0 || from >= entries.size() || to >= entries.size()) {
+            int fromPos = source.getAdapterPosition();
+            int toPos = target.getAdapterPosition();
+            int from = entryIndex(fromPos);
+            int to = entryIndex(toPos);
+            if (from < 0 || to < 0) {
                 return false;
             }
             Collections.swap(entries, from, to);
-            adapter.notifyItemMoved(from, to);
+            adapter.notifyItemMoved(fromPos, toPos);
             return true;
         }
 

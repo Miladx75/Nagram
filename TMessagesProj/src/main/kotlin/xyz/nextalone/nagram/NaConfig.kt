@@ -1342,6 +1342,25 @@ object NaConfig {
             ConfigItem.configTypeString,
             ""
         )
+    // drag-to-reorder layouts, see MenuOrderLayouts
+    val chatMenuLayout =
+        addConfig(
+            "ChatMenuLayout",
+            ConfigItem.configTypeString,
+            ""
+        )
+    val messageMenuOrder =
+        addConfig(
+            "MessageMenuOrder",
+            ConfigItem.configTypeString,
+            ""
+        )
+    val textStyleOrder =
+        addConfig(
+            "TextStyleOrder",
+            ConfigItem.configTypeString,
+            ""
+        )
     // NagramX-style quick action bar (reply / copy / delete / forward as icons at the bottom of the message menu)
     val groupedMessageMenu =
         addConfig(

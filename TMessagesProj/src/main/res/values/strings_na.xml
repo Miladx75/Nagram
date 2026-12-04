@@ -443,4 +443,7 @@
     <string name="DialogsMenuEditorHint">Turn items on or off, move them with the arrows, and add gaps between them.</string>
     <string name="LlmContextSize">Context messages</string>
     <string name="DialogsMenuItems">Menu items</string>
+    <string name="ReorderMenuInfo">Reorder or hide menu items. Drag the handle to move, use the switch to hide.</string>
+    <string name="MenuModeText">Text</string>
+    <string name="MenuModeIcon">Icon</string>
 </resources>
