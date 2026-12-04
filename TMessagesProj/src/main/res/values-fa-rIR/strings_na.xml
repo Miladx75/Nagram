@@ -440,4 +440,5 @@
     <string name="DialogsMenuAddGap">افزودن فاصله</string>
     <string name="DialogsMenuReset">بازنشانی</string>
     <string name="DialogsMenuEditorHint">گزینه‌ها را روشن یا خاموش کنید، با فلش‌ها جابه‌جا کنید و بینشان فاصله بگذارید.</string>
+    <string name="LlmContextSize">تعداد پیام‌های زمینه</string>
 </resources>

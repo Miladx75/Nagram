@@ -441,4 +441,5 @@
     <string name="DialogsMenuAddGap">Add gap</string>
     <string name="DialogsMenuReset">Reset</string>
     <string name="DialogsMenuEditorHint">Turn items on or off, move them with the arrows, and add gaps between them.</string>
+    <string name="LlmContextSize">Context messages</string>
 </resources>

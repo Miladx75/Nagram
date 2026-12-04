@@ -1188,6 +1188,13 @@ object NaConfig {
             ConfigItem.configTypeString,
             ""
         )
+    // how many following messages are sent to the LLM as context (index into 3/5/10/20, NagramX)
+    val llmContextSize =
+        addConfig(
+            "LlmContextSize",
+            ConfigItem.configTypeInt,
+            1
+        )
     val llmCerebrasModel =
         addConfig(
             "LLMCerebrasModel",

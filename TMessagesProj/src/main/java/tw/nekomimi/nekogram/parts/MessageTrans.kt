@@ -50,7 +50,7 @@ private fun translationContext(message: MessageObject, timeline: List<MessageObj
             it.messageOwner.id != 0 && !it.isDateObject && !it.isSponsored && !it.isAyuDeleted &&
                 MessageHelper.isMessageObjectAutoTranslatable(it)
         }
-        .take(MAX_CONTEXT_MESSAGES)
+        .take(intArrayOf(3, 5, 10, 20).getOrElse(NaConfig.llmContextSize.Int()) { MAX_CONTEXT_MESSAGES })
         .mapNotNull { MessageHelper.getMessagePlainText(it)?.takeIf { text -> text.isNotBlank() } }
         .toList()
         .asReversed()
