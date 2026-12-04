@@ -163,7 +163,7 @@ public class NekoConfig {
     public static ConfigItem disableProximityEvents = addConfig("DisableProximityEvents", configTypeBool, false);
 
     public static ConfigItem ignoreContentRestrictions = addConfig("ignoreContentRestrictions", configTypeBool, true);
-    public static ConfigItem useChatAttachMediaMenu = addConfig("UseChatAttachEnterMenu", configTypeBool, true);
+    public static ConfigItem useChatAttachMediaMenu = addConfig("UseChatAttachEnterMenu", configTypeBool, false);
     public static ConfigItem disableLinkPreviewByDefault = addConfig("DisableLinkPreviewByDefault", configTypeBool, false);
     public static ConfigItem sendCommentAfterForward = addConfig("SendCommentAfterForward", configTypeBool, true);
 //    public static ConfigItem increaseVoiceMessageQuality = addConfig("IncreaseVoiceMessageQuality", configTypeBool, true);
@@ -206,6 +206,12 @@ public class NekoConfig {
     static {
         loadConfig(false);
         checkMigrate(false);
+        // Personal build: the chat input bar always looks like official Telegram
+        // (attach + mic/camera button, no extra "⋮" menu button next to the paperclip),
+        // so the "ChatAttachEnterMenu" option is forced off and hidden from settings.
+        if (useChatAttachMediaMenu.Bool()) {
+            useChatAttachMediaMenu.setConfigBool(false);
+        }
     }
 
     public static ConfigItem addConfig(String k, int t, Object d) {
