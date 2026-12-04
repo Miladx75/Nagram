@@ -13927,6 +13927,12 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
                 presentFragment(new SettingsActivity());
             });
         }
+        io.add(R.drawable.msg_retry, getString(R.string.MenuRestartApp), () -> {
+            tw.nekomimi.nekogram.helpers.AppRestartHelper.triggerRebirth();
+        });
+        io.add(R.drawable.msg_power_off, getString(R.string.MenuForceStop), () -> {
+            tw.nekomimi.nekogram.helpers.AppForceStopHelper.forceStop(getParentActivity());
+        });
 
         if (proxyMenuSubItem != null) {
             ThemeBind.textColor(proxyMenuSubItem.subtextView, Theme.key_groupcreate_sectionText, getResourceProvider());

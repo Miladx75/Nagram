@@ -30,4 +30,6 @@
     <string name="ExportAyuDB">خروجی پایگاه داده پیام‌ها</string>
     <string name="ImportAyuDB">وارد کردن پایگاه داده پیام‌ها</string>
     <string name="ImportAyuDBAlert">پایگاه داده فعلی پیام‌ها جایگزین می‌شود. برنامه پس از وارد کردن دوباره راه‌اندازی می‌شود.</string>
+    <string name="MenuRestartApp">راه‌اندازی مجدد</string>
+    <string name="MenuForceStop">توقف اجباری</string>
 </resources>

@@ -30,4 +30,6 @@
     <string name="TranslucentDeletedMessages">Translucent Deleted Messages</string>
     <string name="UseDeletedIcon">Show Icon Instead of \"deleted\"</string>
     <string name="ViewDeleted">View Deleted</string>
+    <string name="MenuRestartApp">Restart app</string>
+    <string name="MenuForceStop">Force stop</string>
 </resources>
