@@ -91,10 +91,13 @@ public class NekoGeneralSettingsActivity extends BaseNekoXSettingsActivity {
     private final AbstractConfigCell divider0 = cellGroup.appendCell(new ConfigCellDivider());
 
     private final AbstractConfigCell headerTranslation = cellGroup.appendCell(new ConfigCellHeader(LocaleController.getString("Translate")));
+    // NagramX-style translator options
+    private final AbstractConfigCell showTranslateRow = cellGroup.appendCell(new ConfigCellTextCheck(NekoConfig.showTranslate, null, LocaleController.getString(R.string.ShowTranslateButton)));
     private final AbstractConfigCell translationProviderRow = cellGroup.appendCell(new ConfigCellCustom("TranslationProvider", CellGroup.ITEM_TYPE_TEXT_SETTINGS_CELL, true));
     private final AbstractConfigCell useTelegramTranslateInChatRow = cellGroup.appendCell(new ConfigCellTextCheck(NekoConfig.useTelegramTranslateInChat));
     private final AbstractConfigCell translateToLangRow = cellGroup.appendCell(new ConfigCellCustom("TransToLang", CellGroup.ITEM_TYPE_TEXT_SETTINGS_CELL, true));
     private final AbstractConfigCell translateInputToLangRow = cellGroup.appendCell(new ConfigCellCustom("TransInputToLang", CellGroup.ITEM_TYPE_TEXT_SETTINGS_CELL, true));
+    private final AbstractConfigCell doNotTranslateRow = cellGroup.appendCell(new ConfigCellCustom("DoNotTranslate", CellGroup.ITEM_TYPE_TEXT_SETTINGS_CELL, true));
     private final AbstractConfigCell googleCloudTranslateKeyRow = cellGroup.appendCell(new ConfigCellTextDetail(NekoConfig.googleCloudTranslateKey, (view, position) -> {
         customDialog_BottomInputString(position, NekoConfig.googleCloudTranslateKey, LocaleController.getString("GoogleCloudTransKeyNotice"), "Key");
     }, LocaleController.getString("UsernameEmpty", R.string.UsernameEmpty)));
@@ -362,8 +365,8 @@ private final AbstractConfigCell defaultHlsVideoQualityRow = cellGroup.appendCel
     }
 
     private java.util.List<AbstractConfigCell> getTranslatorRows() {
-        return java.util.Arrays.asList(headerTranslation, translationProviderRow, useTelegramTranslateInChatRow,
-                translateToLangRow, translateInputToLangRow, googleCloudTranslateKeyRow, deepLxCustomApiRow,
+        return java.util.Arrays.asList(headerTranslation, showTranslateRow, translationProviderRow, useTelegramTranslateInChatRow,
+                translateToLangRow, translateInputToLangRow, doNotTranslateRow, googleCloudTranslateKeyRow, deepLxCustomApiRow,
                 deepLApiKeyRow, deepLFreeApiKeyRow, deepLFormalityRow, llmSettingsRow, hideOriginAfterTranslationRow,
                 autoTranslateRow, keepFormattingRow, dividerTranslation);
     }
@@ -517,6 +520,8 @@ private final AbstractConfigCell defaultHlsVideoQualityRow = cellGroup.appendCel
                     });
                 } else if (position == cellGroup.rows.indexOf(llmSettingsRow)) {
                     presentFragment(new NekoLLMSettingsActivity());
+                } else if (position == cellGroup.rows.indexOf(doNotTranslateRow)) {
+                    presentFragment(new org.telegram.ui.RestrictedLanguagesSelectActivity());
                 } else if (position == cellGroup.rows.indexOf(nameOrderRow)) {
                     LocaleController.getInstance().recreateFormatters();
                 }
@@ -872,6 +877,8 @@ private final AbstractConfigCell defaultHlsVideoQualityRow = cellGroup.appendCel
                             textCell.setTextAndValue(LocaleController.getString(R.string.TransInputToLang), NekoXConfig.formatLang(NekoConfig.translateInputLang.String()), divider);
                         } else if (position == cellGroup.rows.indexOf(llmSettingsRow)) {
                             textCell.setTextAndValue(LocaleController.getString("LLMTranslatorSettings", R.string.LLMTranslatorSettings), "", divider);
+                        } else if (position == cellGroup.rows.indexOf(doNotTranslateRow)) {
+                            textCell.setTextAndValue(LocaleController.getString(R.string.DoNotTranslate), "", divider);
                         }
                     } else if (holder.itemView instanceof FilterTabsPreviewCell) {
                         ((FilterTabsPreviewCell) holder.itemView).updateTabs(false);

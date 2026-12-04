@@ -1188,6 +1188,24 @@ object NaConfig {
             ConfigItem.configTypeString,
             ""
         )
+    val llmCerebrasModel =
+        addConfig(
+            "LLMCerebrasModel",
+            ConfigItem.configTypeString,
+            ""
+        )
+    val llmOllamaCloudModel =
+        addConfig(
+            "LLMOllamaCloudModel",
+            ConfigItem.configTypeString,
+            ""
+        )
+    val llmVercelAIGatewayModel =
+        addConfig(
+            "LLMVercelAIGatewayModel",
+            ConfigItem.configTypeString,
+            ""
+        )
     val llmSystemPrompt =
         addConfig(
             "LLMSystemPrompt",

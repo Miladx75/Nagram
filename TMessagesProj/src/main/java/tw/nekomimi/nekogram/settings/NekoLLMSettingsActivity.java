@@ -51,7 +51,10 @@ public class NekoLLMSettingsActivity extends BaseNekoXSettingsActivity {
                     LocaleController.getString("LLMProviderQwen", R.string.LLMProviderQwen),
                     LocaleController.getString("LLMProviderMoonshot", R.string.LLMProviderMoonshot),
                     LocaleController.getString("LLMProviderSiliconFlow", R.string.LLMProviderSiliconFlow),
-                    LocaleController.getString("LLMProviderCustom", R.string.LLMProviderCustom)
+                    LocaleController.getString("LLMProviderCustom", R.string.LLMProviderCustom),
+                    "Cerebras",
+                    "Ollama Cloud",
+                    "Vercel AI Gateway"
             }, null));
     private final AbstractConfigCell llmApiFormatRow = cellGroup.appendCell(new ConfigCellSelectBox(null, NaConfig.INSTANCE.getLlmApiFormat(),
             new String[]{
@@ -360,6 +363,9 @@ public class NekoLLMSettingsActivity extends BaseNekoXSettingsActivity {
             case 9: return NaConfig.INSTANCE.getLlmMoonshotModel();
             case 10: return NaConfig.INSTANCE.getLlmSiliconFlowModel();
             case 11: return NaConfig.INSTANCE.getLlmCustomModel();
+            case 12: return NaConfig.INSTANCE.getLlmCerebrasModel();
+            case 13: return NaConfig.INSTANCE.getLlmOllamaCloudModel();
+            case 14: return NaConfig.INSTANCE.getLlmVercelAIGatewayModel();
             default: return NaConfig.INSTANCE.getLlmCustomModel();
         }
     }

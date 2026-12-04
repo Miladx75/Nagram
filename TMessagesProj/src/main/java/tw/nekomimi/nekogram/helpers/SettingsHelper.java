@@ -148,7 +148,7 @@ public class SettingsHelper {
                 final boolean translatorPage = fragment instanceof NekoGeneralSettingsActivity && ((NekoGeneralSettingsActivity) fragment).isTranslatorOnly();
                 int guid = uid + i + (translatorPage ? 5000 : 0);
                 String title = LocaleController.getString(key);
-                if (title == null || title.isEmpty()) {
+                if (title == null || title.isEmpty() || title.startsWith("LOC_ERR")) {
                     continue;
                 }
                 final Class<?> fragmentClass = fragment.getClass();

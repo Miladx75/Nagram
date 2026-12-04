@@ -33,6 +33,10 @@ object LLMTranslator : Translator {
     const val PROVIDER_MOONSHOT = 9
     const val PROVIDER_SILICONFLOW = 10
     const val PROVIDER_CUSTOM = 11
+    // added from NagramX (appended after Custom so saved choices keep their meaning)
+    const val PROVIDER_CEREBRAS = 12
+    const val PROVIDER_OLLAMA_CLOUD = 13
+    const val PROVIDER_VERCEL_AI_GATEWAY = 14
 
     // API format constants
     const val API_FORMAT_OPENAI_CHAT = 0
@@ -56,6 +60,9 @@ object LLMTranslator : Translator {
         PROVIDER_QWEN to "https://dashscope.aliyuncs.com/compatible-mode/v1",
         PROVIDER_MOONSHOT to "https://api.moonshot.cn/v1",
         PROVIDER_SILICONFLOW to "https://api.siliconflow.cn/v1",
+        PROVIDER_CEREBRAS to "https://api.cerebras.ai/v1",
+        PROVIDER_OLLAMA_CLOUD to "https://ollama.com/v1",
+        PROVIDER_VERCEL_AI_GATEWAY to "https://ai-gateway.vercel.sh/v1",
     )
 
     private val providerModels = mapOf(
@@ -70,6 +77,9 @@ object LLMTranslator : Translator {
         PROVIDER_QWEN to "qwen-turbo-latest",
         PROVIDER_MOONSHOT to "moonshot-v1-8k",
         PROVIDER_SILICONFLOW to "Qwen/Qwen2.5-7B-Instruct",
+        PROVIDER_CEREBRAS to "llama-3.3-70b",
+        PROVIDER_OLLAMA_CLOUD to "gpt-oss:120b",
+        PROVIDER_VERCEL_AI_GATEWAY to "openai/gpt-4.1-mini",
     )
 
     private var apiKeys: List<String> = emptyList()
@@ -183,6 +193,9 @@ object LLMTranslator : Translator {
             PROVIDER_MOONSHOT -> NaConfig.llmMoonshotModel
             PROVIDER_SILICONFLOW -> NaConfig.llmSiliconFlowModel
             PROVIDER_CUSTOM -> NaConfig.llmCustomModel
+            PROVIDER_CEREBRAS -> NaConfig.llmCerebrasModel
+            PROVIDER_OLLAMA_CLOUD -> NaConfig.llmOllamaCloudModel
+            PROVIDER_VERCEL_AI_GATEWAY -> NaConfig.llmVercelAIGatewayModel
             else -> null
         }
         val value = config?.String()
