@@ -453,4 +453,7 @@
     <string name="ReorderResetConfirm">Put this menu back to the default order?</string>
     <string name="ReorderHiddenHint">Hidden</string>
     <string name="ReorderActions">Actions</string>
+    <string name="AppIconTelegramOriginal">Original</string>
+    <string name="ShareAlertFolderTabs">Folder tabs in share sheet</string>
+    <string name="ShareAlertFolderTabsNotice">Pick a folder under the search field when forwarding or sharing</string>
 </resources>

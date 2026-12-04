@@ -190,6 +190,7 @@ public class NekoChatSettingsActivity extends BaseNekoXSettingsActivity implemen
         presentFragment(new ReorderMenuActivity(tw.nekomimi.nekogram.helpers.MenuOrderLayouts.textStyleSpec()));
     }));
     private final AbstractConfigCell groupedMessageMenuRow = cellGroup.appendCell(new ConfigCellTextCheck(NaConfig.INSTANCE.getGroupedMessageMenu(), LocaleController.getString(R.string.GroupedMessageMenuNotice)));
+    private final AbstractConfigCell shareAlertFolderTabsRow = cellGroup.appendCell(new ConfigCellTextCheck(NaConfig.INSTANCE.getShareAlertFolderTabs(), LocaleController.getString(R.string.ShareAlertFolderTabsNotice)));
     private final AbstractConfigCell dividerMenuAndButtons = cellGroup.appendCell(new ConfigCellDivider());
 
     // Interactions

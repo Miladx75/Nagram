@@ -1031,6 +1031,7 @@ public class ShareAlert extends BottomSheet implements NotificationCenter.Notifi
             frameLayout.addView(switchView, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, 36, Gravity.TOP | Gravity.LEFT, 0, 11, 0, 0));
         }
 
+        nkSetupFolderTabsState();
         searchView = new FragmentSearchField(context, resourcesProvider);
         searchView.editText.addTextChangedListener(new TextWatcher() {
             @Override
@@ -1087,7 +1088,11 @@ public class ShareAlert extends BottomSheet implements NotificationCenter.Notifi
             AndroidUtilities.showKeyboard(searchView.editText);
         });
 
-        frameLayout.addView(searchView, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, 40, Gravity.BOTTOM | Gravity.LEFT, 11, 7, 11, 11));
+        frameLayout.addView(searchView, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, 40, Gravity.BOTTOM | Gravity.LEFT, 11, 7, 11, 11 + nkTabsHeight));
+        if (nkTabsHeight > 0) {
+            nkFolderTabs = nkCreateFolderTabs(context);
+            frameLayout.addView(nkFolderTabs, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, nkTabsHeight, Gravity.BOTTOM | Gravity.LEFT, 0, 0, 0, 4));
+        }
         topicsBackActionBar = new ActionBar(context);
         topicsBackActionBar.setOccupyStatusBar(false);
         topicsBackActionBar.setBackButtonImage(R.drawable.ic_ab_back);
@@ -1164,14 +1169,14 @@ public class ShareAlert extends BottomSheet implements NotificationCenter.Notifi
 
             @Override
             protected boolean allowSelectChildAtPosition(float x, float y) {
-                return y >= dp(darkTheme && linkToCopy[1] != null ? 111 : 58) + systemInsets.top;
+                return y >= dp((darkTheme && linkToCopy[1] != null ? 111 : 58) + nkTabsHeight) + systemInsets.top;
             }
 
             @Override
             public void draw(Canvas canvas) {
                 if (topicsGridView.getVisibility() != View.GONE) {
                     canvas.save();
-                    canvas.clipRect(0, scrollOffsetY + dp(darkTheme && linkToCopy[1] != null ? 111 : 58), getWidth(), getHeight());
+                    canvas.clipRect(0, scrollOffsetY + dp((darkTheme && linkToCopy[1] != null ? 111 : 58) + nkTabsHeight), getWidth(), getHeight());
                 }
                 super.draw(canvas);
                 if (topicsGridView.getVisibility() != View.GONE) {
@@ -1244,14 +1249,14 @@ public class ShareAlert extends BottomSheet implements NotificationCenter.Notifi
 
             @Override
             protected boolean allowSelectChildAtPosition(float x, float y) {
-                return y >= dp(darkTheme && linkToCopy[1] != null ? 111 : 58) + systemInsets.top;
+                return y >= dp((darkTheme && linkToCopy[1] != null ? 111 : 58) + nkTabsHeight) + systemInsets.top;
             }
 
             @Override
             public void draw(Canvas canvas) {
                 if (topicsGridView.getVisibility() != View.GONE) {
                     canvas.save();
-                    canvas.clipRect(0, scrollOffsetY + dp(darkTheme && linkToCopy[1] != null ? 111 : 58), getWidth(), getHeight());
+                    canvas.clipRect(0, scrollOffsetY + dp((darkTheme && linkToCopy[1] != null ? 111 : 58) + nkTabsHeight), getWidth(), getHeight());
                 }
                 super.draw(canvas);
                 if (topicsGridView.getVisibility() != View.GONE) {
@@ -1343,14 +1348,14 @@ public class ShareAlert extends BottomSheet implements NotificationCenter.Notifi
         containerView.addView(bottomFadeView, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, 300, Gravity.BOTTOM));
 
         FrameLayout.LayoutParams frameLayoutParams = new FrameLayout.LayoutParams(LayoutHelper.MATCH_PARENT, AndroidUtilities.getShadowHeight(), Gravity.TOP | Gravity.LEFT);
-        frameLayoutParams.topMargin = dp(darkTheme && linkToCopy[1] != null ? 111 : 58);
+        frameLayoutParams.topMargin = dp((darkTheme && linkToCopy[1] != null ? 111 : 58) + nkTabsHeight);
         shadow[0] = new View(context);
         ThemeBind.backgroundColor(shadow[0], Theme.key_dialogShadowLine, resourcesProvider);
         shadow[0].setAlpha(0.0f);
         shadow[0].setTag(1);
         containerView.addView(shadow[0], frameLayoutParams);
 
-        containerView.addView(frameLayout, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, darkTheme && linkToCopy[1] != null ? 111 : 58, Gravity.LEFT | Gravity.TOP));
+        containerView.addView(frameLayout, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, (darkTheme && linkToCopy[1] != null ? 111 : 58) + nkTabsHeight, Gravity.LEFT | Gravity.TOP));
 
         frameLayoutParams = new FrameLayout.LayoutParams(LayoutHelper.MATCH_PARENT, AndroidUtilities.getShadowHeight(), Gravity.BOTTOM | Gravity.LEFT);
         frameLayoutParams.bottomMargin = dp(48);
@@ -2208,6 +2213,10 @@ public class ShareAlert extends BottomSheet implements NotificationCenter.Notifi
         searchView.setScaleX(0.9f + (1f - value) * 0.1f);
         searchView.setScaleY(0.9f + (1f - value) * 0.1f);
         searchView.setAlpha(1f - value);
+        if (nkFolderTabs != null) {
+            nkFolderTabs.setAlpha(1f - value);
+            nkFolderTabs.setVisibility(value >= 1f ? View.INVISIBLE : View.VISIBLE);
+        }
 
         topicsBackActionBar.getBackButton().setTranslationX(-dp(16) * (1f - value));
         topicsBackActionBar.getTitleTextView().setTranslationY(dp(16) * (1f - value));
@@ -2910,6 +2919,111 @@ public class ShareAlert extends BottomSheet implements NotificationCenter.Notifi
         NotificationCenter.getInstance(currentAccount).removeObserver(this, NotificationCenter.dialogsNeedReload);
     }
 
+    // ---------------------------------------------------------------- Nagram: folder tabs under the search field
+
+    private int nkTabsHeight;
+    private View nkFolderTabs;
+    private MessagesController.DialogFilter nkSelectedFilter;
+    private final ArrayList<MessagesController.DialogFilter> nkFilters = new ArrayList<>();
+    private final ArrayList<TextView> nkTabViews = new ArrayList<>();
+
+    private void nkSetupFolderTabsState() {
+        nkFilters.clear();
+        nkTabsHeight = 0;
+        try {
+            if (!xyz.nextalone.nagram.NaConfig.INSTANCE.getShareAlertFolderTabs().Bool()) return;
+            ArrayList<MessagesController.DialogFilter> all = MessagesController.getInstance(currentAccount).getDialogFilters();
+            for (MessagesController.DialogFilter f : all) {
+                if (f == null || f.isDefault() || f.locked) continue;
+                nkFilters.add(f);
+            }
+        } catch (Exception e) {
+            FileLog.e(e);
+        }
+        if (!nkFilters.isEmpty()) {
+            nkTabsHeight = 44;
+        }
+    }
+
+    private CharSequence nkFilterTitle(MessagesController.DialogFilter f) {
+        String name = f.name;
+        if (TextUtils.isEmpty(name)) return "#";
+        CharSequence text = name;
+        try {
+            text = org.telegram.messenger.Emoji.replaceEmoji(name, null, false);
+        } catch (Exception ignore) {
+        }
+        return text;
+    }
+
+    private View nkCreateFolderTabs(Context context) {
+        android.widget.HorizontalScrollView scroll = new android.widget.HorizontalScrollView(context);
+        scroll.setHorizontalScrollBarEnabled(false);
+        scroll.setOverScrollMode(View.OVER_SCROLL_NEVER);
+        scroll.setClipToPadding(false);
+        scroll.setPadding(dp(11), 0, dp(11), 0);
+        LinearLayout row = new LinearLayout(context);
+        row.setOrientation(LinearLayout.HORIZONTAL);
+        row.setGravity(Gravity.CENTER_VERTICAL);
+        scroll.addView(row, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        nkTabViews.clear();
+        nkAddTab(context, row, null, LocaleController.getString(R.string.FilterAllChats));
+        for (MessagesController.DialogFilter f : nkFilters) {
+            nkAddTab(context, row, f, nkFilterTitle(f));
+        }
+        nkUpdateTabs(false);
+        if (LocaleController.isRTL) {
+            scroll.post(() -> scroll.fullScroll(View.FOCUS_RIGHT));
+        }
+        return scroll;
+    }
+
+    private void nkAddTab(Context context, LinearLayout row, MessagesController.DialogFilter filter, CharSequence title) {
+        TextView tab = new TextView(context);
+        tab.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 14);
+        tab.setTypeface(AndroidUtilities.bold());
+        tab.setGravity(Gravity.CENTER);
+        tab.setSingleLine(true);
+        tab.setPadding(dp(14), 0, dp(14), 0);
+        tab.setText(title);
+        tab.setTag(filter);
+        tab.setOnClickListener(v -> {
+            if (nkSelectedFilter == filter) return;
+            nkSelectedFilter = filter;
+            nkUpdateTabs(true);
+            if (listAdapter != null) {
+                listAdapter.fetchDialogs();
+            }
+            try {
+                v.performHapticFeedback(android.view.HapticFeedbackConstants.KEYBOARD_TAP);
+            } catch (Exception ignore) {
+            }
+            if (gridView != null) {
+                gridView.scrollToPosition(0);
+            }
+        });
+        int i = nkTabViews.size();
+        LinearLayout.LayoutParams lp = LayoutHelper.createLinear(LayoutHelper.WRAP_CONTENT, 34, Gravity.CENTER_VERTICAL, i == 0 ? 0 : 6, 0, 0, 0);
+        row.addView(tab, lp);
+        nkTabViews.add(tab);
+    }
+
+    private void nkUpdateTabs(boolean animated) {
+        int accent = getThemedColor(Theme.key_featuredStickers_addButton);
+        int idle = getThemedColor(Theme.key_dialogTextGray2);
+        int idleBg = getThemedColor(Theme.key_dialogSearchBackground);
+        for (TextView tab : nkTabViews) {
+            boolean selected = tab.getTag() == nkSelectedFilter;
+            tab.setTextColor(selected ? accent : idle);
+            tab.setBackground(Theme.createRoundRectDrawable(dp(17), selected ? androidx.core.graphics.ColorUtils.setAlphaComponent(accent, 0x2a) : idleBg));
+            if (animated && selected) {
+                tab.setScaleX(0.92f);
+                tab.setScaleY(0.92f);
+                tab.animate().scaleX(1f).scaleY(1f).setDuration(220).setInterpolator(CubicBezierInterpolator.EASE_OUT_BACK).start();
+            }
+        }
+    }
+
     private class ShareDialogsAdapter extends RecyclerListView.SelectionAdapter {
 
         private class MyStoryDialog extends TLRPC.Dialog {
@@ -2972,6 +3086,24 @@ public class ShareAlert extends BottomSheet implements NotificationCenter.Notifi
                 }
             }
             dialogs.addAll(archivedDialogs);
+            if (nkSelectedFilter != null) {
+                // Nagram: folder tab picked under the search field
+                AccountInstance accountInstance = AccountInstance.getInstance(currentAccount);
+                for (int i = dialogs.size() - 1; i >= 0; i--) {
+                    TLRPC.Dialog d = dialogs.get(i);
+                    if (d instanceof MyStoryDialog) continue;
+                    boolean keep;
+                    try {
+                        keep = nkSelectedFilter.includesDialog(accountInstance, d.id, d);
+                    } catch (Exception e) {
+                        keep = true;
+                    }
+                    if (!keep) {
+                        dialogs.remove(i);
+                        dialogsMap.remove(d.id);
+                    }
+                }
+            }
             if (parentFragment != null) {
                 switch (parentFragment.shareAlertDebugMode) {
                     case ChatActivity.DEBUG_SHARE_ALERT_MODE_LESS:
@@ -3034,7 +3166,7 @@ public class ShareAlert extends BottomSheet implements NotificationCenter.Notifi
                 case 1:
                 default: {
                     view = new View(context);
-                    view.setLayoutParams(new RecyclerView.LayoutParams(RecyclerView.LayoutParams.MATCH_PARENT, dp(darkTheme && linkToCopy[1] != null ? 109 : 56)));
+                    view.setLayoutParams(new RecyclerView.LayoutParams(RecyclerView.LayoutParams.MATCH_PARENT, dp((darkTheme && linkToCopy[1] != null ? 109 : 56) + nkTabsHeight)));
                     break;
                 }
             }
@@ -3581,7 +3713,7 @@ public class ShareAlert extends BottomSheet implements NotificationCenter.Notifi
                 default:
                 case 1: {
                     view = new View(context);
-                    view.setLayoutParams(new RecyclerView.LayoutParams(RecyclerView.LayoutParams.MATCH_PARENT, dp(darkTheme && linkToCopy[1] != null ? 109 : 56)));
+                    view.setLayoutParams(new RecyclerView.LayoutParams(RecyclerView.LayoutParams.MATCH_PARENT, dp((darkTheme && linkToCopy[1] != null ? 109 : 56) + nkTabsHeight)));
                     break;
                 }
                 case 2: {

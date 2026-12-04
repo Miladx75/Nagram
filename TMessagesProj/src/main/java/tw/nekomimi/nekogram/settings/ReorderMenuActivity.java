@@ -237,23 +237,29 @@ public class ReorderMenuActivity extends BaseFragment {
             int idx = entryIndex(position);
             if (idx >= 0) {
                 String entry = entries.get(idx);
+                ItemCell cell = (ItemCell) view;
                 if (GAP.equals(entry)) {
+                    // entinyGram style: switching a divider off removes it
+                    cell.switchView.setChecked(false, true);
+                    listView.postDelayed(() -> removeGapAt(cell), 180);
                     return;
                 }
-                ItemCell cell = (ItemCell) view;
                 boolean now = !cell.switchView.isChecked();
                 cell.switchView.setChecked(now, true);
                 spec.setShown(entry, now);
                 cell.updateState(true);
                 refreshPreviewAndHeader();
             } else if (position == rAddGap) {
-                entries.add(0, GAP);
+                // a new divider lands at the bottom of the list, right above "Add divider"
+                entries.add(GAP);
                 save();
                 updateRows();
-                adapter.notifyItemInserted(rFirstEntry);
+                int at = rFirstEntry + entries.size() - 1;
+                adapter.notifyItemInserted(at);
+                if (at > rFirstEntry) adapter.notifyItemChanged(at - 1);
                 listView.post(this::refreshVisibleCards);
                 refreshPreviewAndHeader();
-                listView.smoothScrollToPosition(rHeader);
+                listView.smoothScrollToPosition(Math.min(rCount - 1, at + 1));
             } else if (position == rShowAll) {
                 for (String e : entries) {
                     if (!GAP.equals(e) && !spec.isShown(e)) spec.setShown(e, true);
@@ -273,6 +279,19 @@ public class ReorderMenuActivity extends BaseFragment {
             }
         });
         return fragmentView;
+    }
+
+    private void removeGapAt(ItemCell cell) {
+        if (cell.holder == null) return;
+        int pos = cell.holder.getAdapterPosition();
+        int idx = entryIndex(pos);
+        if (idx < 0 || !GAP.equals(entries.get(idx))) return;
+        entries.remove(idx);
+        save();
+        updateRows();
+        adapter.notifyItemRemoved(pos);
+        listView.post(this::refreshVisibleCards);
+        refreshPreviewAndHeader();
     }
 
     // ---------------------------------------------------------------- cells
@@ -593,8 +612,9 @@ public class ReorderMenuActivity extends BaseFragment {
                 textView.setTextColor(Theme.getColor(Theme.key_windowBackgroundWhiteGrayText));
                 textView.setAlpha(1f);
                 subView.setVisibility(GONE);
-                switchView.setVisibility(GONE);
-                deleteView.setVisibility(VISIBLE);
+                switchView.setVisibility(VISIBLE);
+                switchView.setChecked(true, false);
+                deleteView.setVisibility(GONE);
                 chipView.setVisibility(GONE);
                 dashPaint.setColor(ColorUtils.setAlphaComponent(a, 0x80));
             } else {
@@ -706,8 +726,7 @@ public class ReorderMenuActivity extends BaseFragment {
         public boolean isEnabled(RecyclerView.ViewHolder holder) {
             int type = holder.getItemViewType();
             if (type == TYPE_ITEM) {
-                int idx = entryIndex(holder.getAdapterPosition());
-                return idx >= 0 && !GAP.equals(entries.get(idx));
+                return entryIndex(holder.getAdapterPosition()) >= 0;
             }
             return type == TYPE_ACTION;
         }

@@ -348,7 +348,7 @@ public class DialogStoriesCell extends FrameLayout implements NotificationCenter
 
         nkTitleTextView = new TextView(context);
         nkTitleTextView.setTypeface(AndroidUtilities.bold());
-        nkTitleTextView.setTextSize(android.util.TypedValue.COMPLEX_UNIT_DIP, 20);
+        nkTitleTextView.setTextSize(android.util.TypedValue.COMPLEX_UNIT_DIP, 21);
         nkTitleTextView.setIncludeFontPadding(false);
         nkTitleTextView.setSingleLine(true);
         nkTitleTextView.setTextColor(getTextLogoColor());
@@ -962,7 +962,7 @@ public class DialogStoriesCell extends FrameLayout implements NotificationCenter
 
             nkTitleTextView.setTranslationX(titleView.getTranslationX() + dp(1));
             nkTitleTextView.setTranslationY(bottomY - barOffset + dp(14 + FAKE_TOP_PADDING + 4.333f) + translationOffset - dp(1));
-            final int nkLogoWidth = nkTitleText != null ? nkTitleTextView.getMeasuredWidth() + dp(8) : telegramLogoView.getMeasuredWidth();
+            final int nkLogoWidth = nkTitleText != null ? nkTitleTextView.getMeasuredWidth() - dp(1) : telegramLogoView.getMeasuredWidth();
             emojiStatusView.setTranslationX(titleView.getTranslationX() - dpf2(3.33f) + nkLogoWidth);
             emojiStatusView.setTranslationY(bottomY - barOffset + dp(14 - 11 + FAKE_TOP_PADDING + 4.333f) + translationOffset);
 

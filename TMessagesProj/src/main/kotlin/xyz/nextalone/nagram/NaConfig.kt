@@ -1361,6 +1361,13 @@ object NaConfig {
             ConfigItem.configTypeString,
             ""
         )
+    // folder tabs under the search field of the share sheet
+    val shareAlertFolderTabs =
+        addConfig(
+            "ShareAlertFolderTabs",
+            ConfigItem.configTypeBool,
+            true
+        )
     val mediaViewerMenuOrder =
         addConfig(
             "MediaViewerMenuOrder",

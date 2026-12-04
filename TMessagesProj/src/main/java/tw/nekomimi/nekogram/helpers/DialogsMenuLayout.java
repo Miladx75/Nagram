@@ -102,7 +102,15 @@ public final class DialogsMenuLayout {
     }
 
     public static void reset() {
+        // back to a fresh install: default order, nothing hidden, every own switch at its default
         NaConfig.INSTANCE.getDialogsMenuLayout().setConfigString("");
+        for (String id : new String[]{THEME, RECENT, NEW_GROUP, NEW_MESSAGE, SAVED, PROFILE, SETTINGS, PROXY, ACCOUNT}) {
+            ConfigItem item = toggleFor(id);
+            if (item != null && item.defaultValue instanceof Boolean) {
+                item.setConfigBool((Boolean) item.defaultValue);
+            }
+        }
+        setOwnToggle(GHOST, false);
     }
 
     /** The existing Nagram toggle for this item, or null if visibility is kept in the layout itself. */

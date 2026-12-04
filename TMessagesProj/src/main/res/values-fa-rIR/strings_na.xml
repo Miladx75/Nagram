@@ -452,4 +452,7 @@
     <string name="ReorderResetConfirm">این منو به ترتیب پیش‌فرض برگردد؟</string>
     <string name="ReorderHiddenHint">مخفی</string>
     <string name="ReorderActions">عملیات</string>
+    <string name="AppIconTelegramOriginal">اصلی</string>
+    <string name="ShareAlertFolderTabs">تب فولدرها در منوی اشتراک</string>
+    <string name="ShareAlertFolderTabsNotice">زیر کادر جستجو، هنگام فوروارد یا اشتراک، فولدر را انتخاب کنید</string>
 </resources>

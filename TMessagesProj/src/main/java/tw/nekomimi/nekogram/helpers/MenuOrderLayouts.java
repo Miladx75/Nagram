@@ -85,6 +85,7 @@ public final class MenuOrderLayouts {
         final int[] ids;
         final BooleanSupplier showGetter;
         final Consumer<Boolean> showSetter;
+        ConfigItem toggle;
 
         Entry(String key, int icon, int label, int[] ids, BooleanSupplier showGetter, Consumer<Boolean> showSetter) {
             this.key = key;
@@ -101,7 +102,18 @@ public final class MenuOrderLayouts {
     }
 
     private static Entry e(String key, int icon, int label, ConfigItem toggle, int... ids) {
-        return new Entry(key, icon, label, ids, toggle::Bool, toggle::setConfigBool);
+        Entry x = new Entry(key, icon, label, ids, toggle::Bool, toggle::setConfigBool);
+        x.toggle = toggle;
+        return x;
+    }
+
+    /** Puts every own toggle of a menu back to the value it has on a fresh install. */
+    private static void resetToggles(List<Entry> list) {
+        for (Entry x : list) {
+            if (x.toggle != null && x.toggle.defaultValue instanceof Boolean) {
+                x.toggle.setConfigBool((Boolean) x.toggle.defaultValue);
+            }
+        }
     }
 
     private static Entry e(String key, int icon, int label, BooleanSupplier g, Consumer<Boolean> s, int... ids) {
@@ -205,7 +217,7 @@ public final class MenuOrderLayouts {
         l.add(e("view_in_topic", R.drawable.msg_viewintopic, R.string.ViewInTopic, ChatActivity.OPTION_VIEW_IN_TOPIC));
         l.add(e("downloads", R.drawable.msg_download, R.string.SaveToDownloads, ChatActivity.OPTION_SAVE_TO_DOWNLOADS_OR_MUSIC));
         l.add(e("gifs", R.drawable.msg_gif, R.string.SaveToGIFs, ChatActivity.OPTION_ADD_TO_GIFS));
-        l.add(e("del_download", R.drawable.msg_clear, R.string.DeleteDownloadedFile, () -> NekoConfig.showDeleteDownloadedFile.Bool(), v -> NekoConfig.showDeleteDownloadedFile.setConfigBool(v), ChatActivity.nkbtn_deldlcache));
+        l.add(e("del_download", R.drawable.msg_clear, R.string.DeleteDownloadedFile, NekoConfig.showDeleteDownloadedFile, ChatActivity.nkbtn_deldlcache));
         l.add(e("gallery", R.drawable.msg_gallery, R.string.SaveToGallery, ChatActivity.OPTION_SAVE_TO_GALLERY, ChatActivity.OPTION_SAVE_TO_GALLERY2, ChatActivity.nkbtn_stickerdl));
         l.add(e("copy_photo", R.drawable.msg_copy_photo, R.string.CopyPhoto, c.getShowCopyPhoto(), ChatActivity.OPTION_COPY_PHOTO, ChatActivity.OPTION_COPY_PHOTO_AS_STICKER, ChatActivity.nkbtn_sticker_copy, ChatActivity.nkbtn_sticker_copy_png));
         l.add(e("stickers", R.drawable.msg_sticker, R.string.AddToStickers, ChatActivity.OPTION_ADD_TO_STICKERS_OR_MASKS));
@@ -213,26 +225,26 @@ public final class MenuOrderLayouts {
         l.add(e("unfave", R.drawable.msg_unfave, R.string.DeleteFromFavorites, ChatActivity.OPTION_DELETE_STICKER_FROM_FAVORITES));
         l.add(e("forward", R.drawable.msg_forward, R.string.Forward, ChatActivity.OPTION_FORWARD));
         l.add(e("forward_noquote", R.drawable.msg_forward_noquote, R.string.NoQuoteForward, c.getShowNoQuoteForward(), ChatActivity.nkbtn_forward_noquote));
-        l.add(e("save", R.drawable.msg_saved, R.string.AddToSavedMessages, () -> NekoConfig.showAddToSavedMessages.Bool(), v -> NekoConfig.showAddToSavedMessages.setConfigBool(v), ChatActivity.nkbtn_savemessage));
-        l.add(e("repeat", R.drawable.msg_repeat, R.string.Repeat, () -> NekoConfig.showRepeat.Bool(), v -> NekoConfig.showRepeat.setConfigBool(v), ChatActivity.nkbtn_repeat));
+        l.add(e("save", R.drawable.msg_saved, R.string.AddToSavedMessages, NekoConfig.showAddToSavedMessages, ChatActivity.nkbtn_savemessage));
+        l.add(e("repeat", R.drawable.msg_repeat, R.string.Repeat, NekoConfig.showRepeat, ChatActivity.nkbtn_repeat));
         l.add(e("repeat_copy", R.drawable.msg_repeat, R.string.RepeatAsCopy, c.getShowRepeatAsCopy(), ChatActivity.nkbtn_repeatascopy));
         l.add(e("invert_reply", R.drawable.menu_reply, R.string.InvertReply, c.getShowInvertReply(), ChatActivity.nkbtn_invertReply));
         l.add(e("great", R.drawable.msg_prpr, R.string.CustomGreat, ChatActivity.nkbtn_greatOrPoor));
-        l.add(e("history", R.drawable.msg_user_search, R.string.ViewHistory, () -> NekoConfig.showViewHistory.Bool(), v -> NekoConfig.showViewHistory.setConfigBool(v), ChatActivity.nkbtn_view_history));
+        l.add(e("history", R.drawable.msg_user_search, R.string.ViewHistory, NekoConfig.showViewHistory, ChatActivity.nkbtn_view_history));
         l.add(e("statistics", R.drawable.msg_stats, R.string.Statistics, ChatActivity.OPTION_STATISTICS));
         l.add(e("pin", R.drawable.msg_pin, R.string.PinMessage, ChatActivity.OPTION_PIN));
         l.add(e("unpin", R.drawable.msg_unpin, R.string.UnpinMessage, ChatActivity.OPTION_UNPIN));
-        l.add(e("translate", R.drawable.msg_translate, R.string.TranslateMessage, () -> NekoConfig.showTranslate.Bool(), v -> NekoConfig.showTranslate.setConfigBool(v), ChatActivity.OPTION_TRANSLATE, ChatActivity.nkbtn_translate));
+        l.add(e("translate", R.drawable.msg_translate, R.string.TranslateMessage, NekoConfig.showTranslate, ChatActivity.OPTION_TRANSLATE, ChatActivity.nkbtn_translate));
         l.add(e("edit", R.drawable.msg_edit, R.string.Edit, ChatActivity.OPTION_EDIT));
-        l.add(e("report", R.drawable.msg_report, R.string.ReportChat, () -> NekoConfig.showReport.Bool(), v -> NekoConfig.showReport.setConfigBool(v), ChatActivity.OPTION_REPORT_CHAT));
-        l.add(e("share", R.drawable.msg_shareout, R.string.ShareMessages, () -> NekoConfig.showShareMessages.Bool(), v -> NekoConfig.showShareMessages.setConfigBool(v), ChatActivity.OPTION_SHARE, ChatActivity.nkbtn_sharemessage));
-        l.add(e("edit_admin", R.drawable.profile_admin, R.string.EditAdminRights, () -> NekoConfig.showAdminActions.Bool(), v -> NekoConfig.showAdminActions.setConfigBool(v), ChatActivity.nkbtn_editAdmin));
-        l.add(e("permissions", R.drawable.msg_permissions, R.string.ChangePermissions, () -> NekoConfig.showChangePermissions.Bool(), v -> NekoConfig.showChangePermissions.setConfigBool(v), ChatActivity.nkbtn_editPermission));
-        l.add(e("hide", R.drawable.msg_disable, R.string.Hide, () -> NekoConfig.showMessageHide.Bool(), v -> NekoConfig.showMessageHide.setConfigBool(v), ChatActivity.nkbtn_hide));
+        l.add(e("report", R.drawable.msg_report, R.string.ReportChat, NekoConfig.showReport, ChatActivity.OPTION_REPORT_CHAT));
+        l.add(e("share", R.drawable.msg_shareout, R.string.ShareMessages, NekoConfig.showShareMessages, ChatActivity.OPTION_SHARE, ChatActivity.nkbtn_sharemessage));
+        l.add(e("edit_admin", R.drawable.profile_admin, R.string.EditAdminRights, NekoConfig.showAdminActions, ChatActivity.nkbtn_editAdmin));
+        l.add(e("permissions", R.drawable.msg_permissions, R.string.ChangePermissions, NekoConfig.showChangePermissions, ChatActivity.nkbtn_editPermission));
+        l.add(e("hide", R.drawable.msg_disable, R.string.Hide, NekoConfig.showMessageHide, ChatActivity.nkbtn_hide));
         l.add(e("reminder", R.drawable.msg_calendar2, R.string.SetReminder, c.getShowSetReminder(), ChatActivity.nkbtn_setReminder));
         l.add(e("open_profile", R.drawable.msg_openprofile, R.string.OpenProfile, ChatActivity.OPTION_OPEN_PROFILE));
         l.add(e("delete", R.drawable.msg_delete, R.string.Delete, ChatActivity.OPTION_DELETE));
-        l.add(e("details", R.drawable.msg_info, R.string.MessageDetails, () -> NekoConfig.showMessageDetails.Bool(), v -> NekoConfig.showMessageDetails.setConfigBool(v), ChatActivity.nkbtn_detail));
+        l.add(e("details", R.drawable.msg_info, R.string.MessageDetails, NekoConfig.showMessageDetails, ChatActivity.nkbtn_detail));
         l.add(e("reactions", R.drawable.smiles_tab_smiles, R.string.Reactions, c.getShowReactions()));
         return l;
     }
@@ -397,9 +409,13 @@ public final class MenuOrderLayouts {
                 store(store, current, hidden);
             }
             @Override public void reset() {
+                // back to a fresh install: default order, nothing hidden, every switch at its default
                 store.setConfigString("");
+                hidden.clear();
+                resetToggles(list);
                 if (compact) {
-                    // visibility toggles are kept, only the order goes back to default
+                    NaConfig.INSTANCE.getCompactMessageMenuOptions().setConfigString("");
+                    NaConfig.INSTANCE.getHiddenMessageMenuOptions().setConfigString("");
                 }
             }
             @Override public boolean supportsDividers() { return false; }
