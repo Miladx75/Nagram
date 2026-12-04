@@ -161,6 +161,9 @@ public class DialogStoriesCell extends FrameLayout implements NotificationCenter
     AnimatedTextView titleView;
     ActionBarAnimatedSubtitleOverlayContainer subtitleOverlayContainer;
     ImageView telegramLogoView;
+    // Nagram: custom title text shown instead of the logo when the user set one (General > Action Bar > Custom Title)
+    TextView nkTitleTextView;
+    String nkTitleText;
     ImageView emojiStatusView;
     AnimatedEmojiDrawable.SwapAnimatedEmojiDrawable statusDrawable;
     boolean drawCircleForce;
@@ -342,6 +345,16 @@ public class DialogStoriesCell extends FrameLayout implements NotificationCenter
         telegramLogoView.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_YES);
         telegramLogoView.setFocusableInTouchMode(true);
         addView(telegramLogoView, LayoutHelper.createFrame(90, 22));
+
+        nkTitleTextView = new TextView(context);
+        nkTitleTextView.setTypeface(AndroidUtilities.bold());
+        nkTitleTextView.setTextSize(android.util.TypedValue.COMPLEX_UNIT_DIP, 20);
+        nkTitleTextView.setIncludeFontPadding(false);
+        nkTitleTextView.setSingleLine(true);
+        nkTitleTextView.setTextColor(getTextLogoColor());
+        nkTitleTextView.setVisibility(GONE);
+        addView(nkTitleTextView, LayoutHelper.createFrame(LayoutHelper.WRAP_CONTENT, LayoutHelper.WRAP_CONTENT));
+        nkRefreshTitle();
 
         statusDrawable = new AnimatedEmojiDrawable.SwapAnimatedEmojiDrawable(null, dp(26));
         statusDrawable.center = true;
@@ -947,7 +960,10 @@ public class DialogStoriesCell extends FrameLayout implements NotificationCenter
             telegramLogoView.setTranslationX(titleView.getTranslationX() + dp(1));
             telegramLogoView.setTranslationY(bottomY - barOffset + dp(14 + FAKE_TOP_PADDING + 4.333f) + translationOffset /*titleView.getTranslationY() + dpf2(37.33f)*/);
 
-            emojiStatusView.setTranslationX(titleView.getTranslationX() - dpf2(3.33f) + telegramLogoView.getMeasuredWidth());
+            nkTitleTextView.setTranslationX(titleView.getTranslationX() + dp(1));
+            nkTitleTextView.setTranslationY(bottomY - barOffset + dp(14 + FAKE_TOP_PADDING + 4.333f) + translationOffset - dp(1));
+            final int nkLogoWidth = nkTitleText != null ? nkTitleTextView.getMeasuredWidth() + dp(8) : telegramLogoView.getMeasuredWidth();
+            emojiStatusView.setTranslationX(titleView.getTranslationX() - dpf2(3.33f) + nkLogoWidth);
             emojiStatusView.setTranslationY(bottomY - barOffset + dp(14 - 11 + FAKE_TOP_PADDING + 4.333f) + translationOffset);
 
             subtitleOverlayContainer.setTranslationX(titleView.getTranslationX());
@@ -1151,6 +1167,32 @@ public class DialogStoriesCell extends FrameLayout implements NotificationCenter
         layoutManager.scrollToPositionWithOffset(0, 0);
     }
 
+    /** Nagram: follow the Custom Title setting (and "use nickname"); null keeps the Nagram logo. */
+    public void nkRefreshTitle() {
+        String title = null;
+        try {
+            title = xyz.nextalone.nagram.NaConfig.INSTANCE.getCustomTitle().String();
+            if (xyz.nextalone.nagram.NaConfig.INSTANCE.getCustomTitleUserName().Bool()) {
+                org.telegram.tgnet.TLRPC.User self = UserConfig.getInstance(currentAccount).getCurrentUser();
+                if (self != null && self.first_name != null) title = self.first_name;
+            }
+            if (title != null && title.equals(getString(R.string.NekoX)) && !xyz.nextalone.nagram.NaConfig.INSTANCE.getUseSystemFontInTitle().Bool()) {
+                title = null;
+            }
+        } catch (Throwable ignore) {
+            title = null;
+        }
+        if (title != null && title.trim().isEmpty()) title = null;
+        nkTitleText = title;
+        if (nkTitleTextView != null) {
+            nkTitleTextView.setText(title == null ? "" : title);
+            nkTitleTextView.setTypeface(title != null && xyz.nextalone.nagram.NaConfig.INSTANCE.getUseSystemFontInTitle().Bool() ? android.graphics.Typeface.DEFAULT_BOLD : AndroidUtilities.bold());
+            telegramLogoView.setContentDescription(title == null ? getString(R.string.AppName) : title);
+            checkUi_titleVisibility();
+            invalidate();
+        }
+    }
+
     public void updateColors() {
         StoriesUtilities.updateColors();
         int color = getTextColor();
@@ -1160,6 +1202,7 @@ public class DialogStoriesCell extends FrameLayout implements NotificationCenter
             subtitleOverlayContainer.updateColors();
         }
         telegramLogoView.setColorFilter(getTextLogoColor(), PorterDuff.Mode.MULTIPLY);
+        if (nkTitleTextView != null) nkTitleTextView.setTextColor(getTextLogoColor());
         AndroidUtilities.forEachViews(recyclerListView, view -> {
             StoryCell cell = (StoryCell) view;
             cell.invalidate();
@@ -2235,7 +2278,11 @@ public class DialogStoriesCell extends FrameLayout implements NotificationCenter
         }
         if (telegramLogoView != null) {
             telegramLogoView.setAlpha(logoAlpha);
-            telegramLogoView.setVisibility(logoAlpha > 0 ? VISIBLE : GONE);
+            telegramLogoView.setVisibility(logoAlpha > 0 && nkTitleText == null ? VISIBLE : GONE);
+        }
+        if (nkTitleTextView != null) {
+            nkTitleTextView.setAlpha(logoAlpha);
+            nkTitleTextView.setVisibility(logoAlpha > 0 && nkTitleText != null ? VISIBLE : GONE);
         }
         if (emojiStatusView != null) {
             emojiStatusView.setAlpha(logoAlpha);

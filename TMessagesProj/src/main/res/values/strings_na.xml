@@ -446,4 +446,11 @@
     <string name="ReorderMenuInfo">Reorder or hide menu items. Drag the handle to move, use the switch to hide.</string>
     <string name="MenuModeText">Text</string>
     <string name="MenuModeIcon">Icon</string>
+    <string name="ReorderPreview">Live preview</string>
+    <string name="ReorderItems">Items</string>
+    <string name="ReorderShownCount">%1$d of %2$d shown</string>
+    <string name="ReorderShowAll">Show all items</string>
+    <string name="ReorderResetConfirm">Put this menu back to the default order?</string>
+    <string name="ReorderHiddenHint">Hidden</string>
+    <string name="ReorderActions">Actions</string>
 </resources>

@@ -6241,6 +6241,8 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
         menuItem.addSubItem(gallery_menu_delete, R.drawable.msg_delete, getString(R.string.Delete)).setColors(0xfffafafa, 0xfffafafa);
         menuItem.addSubItem(gallery_menu_cancel_loading, R.drawable.msg_cancel, getString(R.string.StopDownload)).setColors(0xfffafafa, 0xfffafafa);
         menuItem.redrawPopup(0xf9222222);
+        tw.nekomimi.nekogram.helpers.MenuOrderLayouts.applyMediaViewerMenu(menuItem);
+        nkMenuLayoutApplied = NaConfig.INSTANCE.getMediaViewerMenuOrder().String();
         menuItem.hideSubItem(gallery_menu_translate);
         menuItem.hideSubItem(gallery_menu_hide_translation);
         setMenuItemIcon(false, true);
@@ -14317,6 +14319,8 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
         return false;
     }
 
+    private String nkMenuLayoutApplied;
+
     // Media viewer menu items that can be hidden from Nagram settings ("Menu and Buttons" > "Media Viewer Menu")
     private void nkShowSubItem(int id) {
         boolean enabled = true;
@@ -14339,6 +14343,10 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
     }
 
     private void setItemVisible(View itemView, boolean visible, boolean animate, float maxAlpha) {
+        if (visible && itemView instanceof ActionBarMenuSubItem && itemView.getTag() instanceof Integer
+                && menuItem != null && menuItem.nkIsForceHidden((Integer) itemView.getTag())) {
+            visible = false;
+        }
         Boolean visibleNow = actionBarItemsVisibility.get(itemView);
         if (visibleNow == null || visibleNow != visible) {
             actionBarItemsVisibility.put(itemView, visible);
@@ -14363,6 +14371,11 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
     }
 
     private void onPhotoShow(final MessageObject messageObject, final TLRPC.FileLocation fileLocation, ImageLocation imageLocation, ImageLocation videoLocation, final ArrayList<MessageObject> messages, final ArrayList<SecureDocument> documents, final List<Object> photos, int index, final PlaceProviderObject object) {
+        // Nagram: pick up a media viewer menu layout changed in settings since the menu was built
+        if (menuItem != null && !android.text.TextUtils.equals(nkMenuLayoutApplied, NaConfig.INSTANCE.getMediaViewerMenuOrder().String())) {
+            tw.nekomimi.nekogram.helpers.MenuOrderLayouts.applyMediaViewerMenu(menuItem);
+            nkMenuLayoutApplied = NaConfig.INSTANCE.getMediaViewerMenuOrder().String();
+        }
         classGuid = ConnectionsManager.generateClassGuid();
         customTitle = null;
         disableSelection = false;

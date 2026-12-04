@@ -163,12 +163,7 @@ public class NekoChatSettingsActivity extends BaseNekoXSettingsActivity implemen
     }));
     private final AbstractConfigCell mediaViewerMenuRow = cellGroup.appendCell(new ConfigCellSelectBox("MediaViewerMenu", null, null, () -> {
         if (getParentActivity() == null) return;
-        showDialog(showConfigMenuAlert(getParentActivity(), "MediaViewerMenu", new ArrayList<>() {{
-            add(new ConfigCellTextCheck(NaConfig.INSTANCE.getMediaViewerMenuItemNoQuoteForward(), null, LocaleController.getString(R.string.NoQuoteForward)));
-            add(new ConfigCellTextCheck(NaConfig.INSTANCE.getMediaViewerMenuItemCopyPhoto(), null, LocaleController.getString(R.string.CopyPhoto)));
-            add(new ConfigCellTextCheck(NaConfig.INSTANCE.getMediaViewerMenuItemSetProfilePhoto(), null, LocaleController.getString(R.string.SetProfilePhoto)));
-            add(new ConfigCellTextCheck(NaConfig.INSTANCE.getMediaViewerMenuItemScanQRCode(), null, LocaleController.getString(R.string.ScanQRCode)));
-        }}));
+        presentFragment(new ReorderMenuActivity(tw.nekomimi.nekogram.helpers.MenuOrderLayouts.mediaViewerSpec()));
     }));
     private final AbstractConfigCell disableActionBarButtonRow = cellGroup.appendCell(new ConfigCellSelectBox(NaConfig.INSTANCE.getDisableActionBarButton().getKey(), null, null, () -> {
         if (getParentActivity() == null) return;

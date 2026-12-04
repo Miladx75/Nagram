@@ -2294,6 +2294,10 @@ public class ActionBarMenuItem extends FrameLayout {
     }
 
     public void showSubItem(int id, boolean animated) {
+        if (nkForceHidden != null && nkForceHidden.contains(id)) {
+            hideSubItem(id);
+            return;
+        }
         Item lazyItem = findLazyItem(id);
         if (lazyItem != null) {
             lazyItem.setVisibility(VISIBLE);
@@ -2976,6 +2980,46 @@ public class ActionBarMenuItem extends FrameLayout {
     }
 
     /** Nagram: reorder (by rank) and drop lazily added sub items before the popup is built. */
+    // Nagram: sub items the user switched off in a menu editor stay hidden whatever the screen asks for
+    private java.util.Set<Integer> nkForceHidden;
+
+    public boolean nkIsForceHidden(int id) {
+        return nkForceHidden != null && nkForceHidden.contains(id);
+    }
+
+    public void nkSetForceHidden(java.util.Set<Integer> hidden) {
+        // items switched back on reappear the next time the screen shows them (it knows whether they apply)
+        nkForceHidden = hidden == null || hidden.isEmpty() ? null : new java.util.HashSet<>(hidden);
+        if (popupLayout == null) return;
+        if (nkForceHidden != null) {
+            for (int id : nkForceHidden) hideSubItem(id);
+        }
+    }
+
+    /** Nagram: reorders real (non lazy) sub items by rank; items without a rank keep their slots. */
+    public void nkReorderSubItems(HashMap<Integer, Integer> rank) {
+        if (popupLayout == null || popupLayout.linearLayout == null || rank == null || rank.isEmpty()) return;
+        android.widget.LinearLayout ll = popupLayout.linearLayout;
+        ArrayList<Integer> slots = new ArrayList<>();
+        ArrayList<View> picked = new ArrayList<>();
+        for (int i = 0; i < ll.getChildCount(); i++) {
+            View c = ll.getChildAt(i);
+            Object tag = c.getTag();
+            if (tag instanceof Integer && rank.containsKey((Integer) tag)) {
+                slots.add(i);
+                picked.add(c);
+            }
+        }
+        if (slots.size() < 2) return;
+        java.util.Collections.sort(picked, (a, b) -> Integer.compare(rank.get((Integer) a.getTag()), rank.get((Integer) b.getTag())));
+        View[] all = new View[ll.getChildCount()];
+        for (int i = 0; i < all.length; i++) all[i] = ll.getChildAt(i);
+        for (int s = 0; s < slots.size(); s++) all[slots.get(s)] = picked.get(s);
+        ll.removeAllViews();
+        for (View v : all) ll.addView(v);
+        measurePopup = true;
+    }
+
     public void nkApplyLazyOrder(HashMap<Integer, Integer> rank, java.util.Set<Integer> hidden) {
         if (lazyList == null || lazyList.isEmpty()) {
             return;

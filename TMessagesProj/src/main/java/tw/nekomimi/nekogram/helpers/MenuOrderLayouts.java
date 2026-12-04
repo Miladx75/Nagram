@@ -327,6 +327,55 @@ public final class MenuOrderLayouts {
         }
     }
 
+    // ---------------------------------------------------------------- media viewer ⋮ menu
+
+    // ids mirror the private gallery_menu_* constants in PhotoViewer
+    private static List<Entry> mediaViewerEntries() {
+        NaConfig c = NaConfig.INSTANCE;
+        ArrayList<Entry> l = new ArrayList<>();
+        l.add(e("openin", R.drawable.msg_openin, R.string.OpenInExternalApp, 10));
+        l.add(e("pip", R.drawable.menu_video_pip, R.string.PipMinimize, 6));
+        l.add(e("showall", R.drawable.msg_media, R.string.ShowAllMedia, 3));
+        l.add(e("savegif", R.drawable.msg_gif, R.string.SaveToGIFs, 12));
+        l.add(e("showinchat", R.drawable.msg_message, R.string.ShowInChat, 5));
+        l.add(e("create_sticker", R.drawable.msg_sticker, R.string.CreateSticker, 25));
+        l.add(e("reply", R.drawable.menu_reply, R.string.Reply, 21));
+        l.add(e("report", R.drawable.msg_report, R.string.ReportProfilePhoto, 23));
+        l.add(e("noquote", R.drawable.msg_forward_noquote, R.string.NoQuoteForward, c.getMediaViewerMenuItemNoQuoteForward(), 201));
+        l.add(e("share", R.drawable.msg_shareout, R.string.ShareFile, 9));
+        l.add(e("masks", R.drawable.msg_sticker, R.string.ShowStickers, 13));
+        l.add(e("copy", R.drawable.msg_copy, R.string.CopyPhoto, c.getMediaViewerMenuItemCopyPhoto(), 202));
+        l.add(e("set_photo", R.drawable.msg_openprofile, R.string.SetProfilePhoto, c.getMediaViewerMenuItemSetProfilePhoto(), 203));
+        l.add(e("scan", R.drawable.msg_qrcode, R.string.ScanQRCode, c.getMediaViewerMenuItemScanQRCode(), 200));
+        l.add(e("set_main", R.drawable.msg_openprofile, R.string.SetAsMain, 14));
+        l.add(e("translate", R.drawable.msg_translate, R.string.TranslateMessage, 19, 20));
+        l.add(e("delete", R.drawable.msg_delete, R.string.Delete, 7));
+        l.add(e("stop_download", R.drawable.msg_cancel, R.string.StopDownload, 8));
+        return l;
+    }
+
+    /** Applies the user's media viewer order and hidden items to its ⋮ menu. */
+    public static void applyMediaViewerMenu(org.telegram.ui.ActionBar.ActionBarMenuItem menuItem) {
+        if (menuItem == null) return;
+        ConfigItem store = NaConfig.INSTANCE.getMediaViewerMenuOrder();
+        List<Entry> list = mediaViewerEntries();
+        HashSet<Integer> hidden = new HashSet<>();
+        HashSet<String> hiddenKeys = hiddenKeys(store);
+        for (Entry x : list) {
+            if (x.showGetter == null && hiddenKeys.contains(x.key)) {
+                for (int id : x.ids) hidden.add(id);
+            }
+        }
+        menuItem.nkSetForceHidden(hidden);
+        if (customized(store)) {
+            menuItem.nkReorderSubItems(ranks(store, list));
+        }
+    }
+
+    public static ReorderMenuActivity.Spec mediaViewerSpec() {
+        return simpleSpec(R.string.MediaViewerMenu, NaConfig.INSTANCE.getMediaViewerMenuOrder(), MenuOrderLayouts::mediaViewerEntries, false);
+    }
+
     // ---------------------------------------------------------------- settings pages
 
     private static ReorderMenuActivity.Spec simpleSpec(int titleRes, ConfigItem store, java.util.function.Supplier<List<Entry>> entries, boolean compact) {

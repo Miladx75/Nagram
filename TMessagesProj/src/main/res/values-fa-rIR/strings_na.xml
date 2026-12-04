@@ -445,4 +445,11 @@
     <string name="ReorderMenuInfo">ترتیب آیتم‌های منو را عوض کنید یا مخفی‌شان کنید. با سه‌خط بکشید و جابه‌جا کنید، با سوئیچ مخفی کنید.</string>
     <string name="MenuModeText">متن</string>
     <string name="MenuModeIcon">آیکون</string>
+    <string name="ReorderPreview">پیش‌نمایش زنده</string>
+    <string name="ReorderItems">آیتم‌ها</string>
+    <string name="ReorderShownCount">%1$d از %2$d نمایش داده می‌شود</string>
+    <string name="ReorderShowAll">نمایش همهٔ آیتم‌ها</string>
+    <string name="ReorderResetConfirm">این منو به ترتیب پیش‌فرض برگردد؟</string>
+    <string name="ReorderHiddenHint">مخفی</string>
+    <string name="ReorderActions">عملیات</string>
 </resources>

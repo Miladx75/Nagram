@@ -1361,6 +1361,12 @@ object NaConfig {
             ConfigItem.configTypeString,
             ""
         )
+    val mediaViewerMenuOrder =
+        addConfig(
+            "MediaViewerMenuOrder",
+            ConfigItem.configTypeString,
+            ""
+        )
     // NagramX-style quick action bar (reply / copy / delete / forward as icons at the bottom of the message menu)
     val groupedMessageMenu =
         addConfig(
