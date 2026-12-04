@@ -164,6 +164,33 @@ public class MessageHelper extends BaseController {
         return messages;
     }
 
+    /** Locally cached messages of {@code dialogId} with id <= {@code maxId} (used to snapshot a cleared history). */
+    public ArrayList<TLRPC.Message> getMessagesStorageMessagesUpTo(long dialogId, int maxId, int limit) {
+        ArrayList<TLRPC.Message> messages = new ArrayList<>();
+        SQLiteCursor cursor = null;
+        try {
+            cursor = getMessagesStorage().getDatabase().queryFinalized(String.format(Locale.US, "SELECT data FROM messages_v2 WHERE uid = %d AND mid <= %d ORDER BY mid DESC LIMIT %d", dialogId, maxId, limit));
+            while (cursor.next()) {
+                NativeByteBuffer data = cursor.byteBufferValue(0);
+                if (data != null) {
+                    TLRPC.Message message = TLRPC.Message.TLdeserialize(data, data.readInt32(false), false);
+                    if (message != null) {
+                        message.readAttachPath(data, UserConfig.getInstance(currentAccount).clientUserId);
+                        messages.add(message);
+                    }
+                    data.reuse();
+                }
+            }
+        } catch (Exception e) {
+            FileLog.e(e);
+        } finally {
+            if (cursor != null) {
+                cursor.dispose();
+            }
+        }
+        return messages;
+    }
+
     public static MessageHelper getInstance(int num) {
         MessageHelper localInstance = Instance.get(num);
         if (localInstance == null) {

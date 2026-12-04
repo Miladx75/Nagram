@@ -44,4 +44,10 @@ public interface EditedMessageDao {
 
     @Insert
     void insert(EditedMessage revision);
+
+    @Query("UPDATE editedmessage SET mediaPath = NULL WHERE mediaPath = :path")
+    void clearMediaPath(String path);
+
+    @Query("SELECT COUNT(*) FROM editedmessage")
+    int getTotalCount();
 }

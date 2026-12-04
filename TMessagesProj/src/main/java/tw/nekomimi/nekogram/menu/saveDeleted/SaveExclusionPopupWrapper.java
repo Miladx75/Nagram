@@ -2,7 +2,7 @@ package tw.nekomimi.nekogram.menu.saveDeleted;
 
 import static org.telegram.messenger.LocaleController.getString;
 
-import com.radolyn.ayugram.messages.AyuSavePreferences;
+import com.radolyn.ayugram.AyuSaveExclusions;
 
 import org.telegram.messenger.R;
 import org.telegram.ui.ActionBar.ActionBarMenuItem;
@@ -12,18 +12,20 @@ import org.telegram.ui.ActionBar.BaseFragment;
 import org.telegram.ui.ActionBar.Theme;
 import org.telegram.ui.Components.PopupSwipeBackLayout;
 
+/** Per-chat "Save Deleted" rule: Default / Exclude (never save) / Always save. {@code dialogId} is signed. */
 public class SaveExclusionPopupWrapper {
 
-    private final long chatId;
+    private final long dialogId;
     private final ActionBarMenuSubItem defaultItem;
     private final ActionBarMenuSubItem exclusionItem;
+    private final ActionBarMenuSubItem alwaysItem;
     public ActionBarPopupWindow.ActionBarPopupWindowLayout windowLayout;
 
-    public SaveExclusionPopupWrapper(BaseFragment fragment, PopupSwipeBackLayout swipeBackLayout, long chatId, Theme.ResourcesProvider resourcesProvider) {
+    public SaveExclusionPopupWrapper(BaseFragment fragment, PopupSwipeBackLayout swipeBackLayout, long dialogId, Theme.ResourcesProvider resourcesProvider) {
         var context = fragment.getParentActivity();
         windowLayout = new ActionBarPopupWindow.ActionBarPopupWindowLayout(context, 0, resourcesProvider, ActionBarPopupWindow.ActionBarPopupWindowLayout.FLAG_USE_SWIPEBACK);
         windowLayout.setFitItems(true);
-        this.chatId = chatId;
+        this.dialogId = dialogId;
 
         if (swipeBackLayout != null) {
             var backItem = ActionBarMenuItem.addItem(windowLayout, R.drawable.msg_arrow_back, getString(R.string.Back), false, resourcesProvider);
@@ -32,22 +34,26 @@ public class SaveExclusionPopupWrapper {
         }
 
         defaultItem = ActionBarMenuItem.addItem(windowLayout, 0, getString(R.string.Default), true, resourcesProvider);
-        defaultItem.setChecked(!AyuSavePreferences.getSaveDeletedExclusion(chatId));
-        defaultItem.setOnClickListener(view -> {
-            AyuSavePreferences.setSaveDeletedExclusion(chatId, false);
-            updateItems();
-        });
+        defaultItem.setOnClickListener(view -> set(AyuSaveExclusions.TYPE_DEFAULT));
 
         exclusionItem = ActionBarMenuItem.addItem(windowLayout, 0, getString(R.string.SaveDeletedExcluded), true, resourcesProvider);
-        exclusionItem.setChecked(AyuSavePreferences.getSaveDeletedExclusion(chatId));
-        exclusionItem.setOnClickListener(view -> {
-            AyuSavePreferences.setSaveDeletedExclusion(chatId, true);
-            updateItems();
-        });
+        exclusionItem.setOnClickListener(view -> set(AyuSaveExclusions.TYPE_NEVER));
+
+        alwaysItem = ActionBarMenuItem.addItem(windowLayout, 0, getString(R.string.SaveDeletedAlways), true, resourcesProvider);
+        alwaysItem.setOnClickListener(view -> set(AyuSaveExclusions.TYPE_ALWAYS));
+
+        updateItems();
+    }
+
+    private void set(int type) {
+        AyuSaveExclusions.setChatSavingType(dialogId, type);
+        updateItems();
     }
 
     public void updateItems() {
-        defaultItem.setChecked(!AyuSavePreferences.getSaveDeletedExclusion(chatId));
-        exclusionItem.setChecked(AyuSavePreferences.getSaveDeletedExclusion(chatId));
+        int type = AyuSaveExclusions.getChatSavingType(dialogId);
+        defaultItem.setChecked(type == AyuSaveExclusions.TYPE_DEFAULT);
+        exclusionItem.setChecked(type == AyuSaveExclusions.TYPE_NEVER);
+        alwaysItem.setChecked(type == AyuSaveExclusions.TYPE_ALWAYS);
     }
 }

@@ -594,15 +594,25 @@ public abstract class AyuMessageUtils {
 
     private static File processAttachment(File source, File target) {
         if (source.exists()) {
+            if (AyuMessagesController.exceedsMediaSizeLimit(source.length())) {
+                FileLog.d("Deleted media is over the size limit, keeping metadata only: " + source.getAbsolutePath());
+                return new File("/");
+            }
             boolean success = AyuUtils.moveOrCopyFile(source, target);
             if (!success) {
                 FileLog.e("Failed to move/copy media file from " + source.getAbsolutePath() + " to " + target.getAbsolutePath());
+            } else {
+                target.setLastModified(System.currentTimeMillis());
+                AyuMessagesController.trimAttachmentsFolderToLimit(target);
             }
             return success ? new File(target.getAbsolutePath()) : new File("/");
         }
 
         File directory = FileLoader.getDirectory(4);
         File encryptedFile = new File(directory, source.getName() + ".enc");
+        if (encryptedFile.exists() && AyuMessagesController.exceedsMediaSizeLimit(encryptedFile.length())) {
+            return new File("/");
+        }
         if (encryptedFile.exists()) {
             File internalCacheDir = FileLoader.getInternalCacheDir();
             File keyFile = new File(internalCacheDir, encryptedFile.getName() + ".key");
@@ -615,6 +625,7 @@ public abstract class AyuMessageUtils {
                         outputStream.write(buffer, 0, read);
                     }
                     FileLog.d("Successfully decrypted and saved media to " + target.getAbsolutePath());
+                    AyuMessagesController.trimAttachmentsFolderToLimit(target);
                     return target;
                 } catch (Exception e) {
                     FileLog.e("encrypted media copy failed", e);
@@ -761,6 +772,7 @@ public abstract class AyuMessageUtils {
                 outputStream.write(readBuffer, 0, bytesRead);
             }
             FileLog.d("Successfully decrypted and saved media to: " + outputFile.getAbsolutePath());
+            AyuMessagesController.trimAttachmentsFolderToLimit(outputFile);
             return outputFile;
         } catch (Exception e) {
             FileLog.e("Failed to decrypt and save media", e);

@@ -13088,7 +13088,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                 createCustomForumTabsItem(-chatId, !isTopic || chatInfo == null || !chatInfo.participants_hidden || ChatObject.hasAdminRights(chat));
             }
             createGhostModeExclusionItem(chatId);
-            createSaveExclusionItem(chatId);
+            createSaveExclusionItem(-chatId);
             createMessageFilterItem();
             if (chat != null && (chat.has_link || (chatInfo != null && chatInfo.linked_chat_id != 0))) {
                 String text;

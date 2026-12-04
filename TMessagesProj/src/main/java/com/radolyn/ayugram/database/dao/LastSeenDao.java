@@ -19,4 +19,7 @@ public interface LastSeenDao {
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     void upsertAll(List<LastSeenEntity> entities);
+
+    @Query("SELECT COUNT(*) FROM LastSeenEntity")
+    int getTotalCount();
 }

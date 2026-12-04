@@ -79,14 +79,11 @@ public class AyuSavePreferences {
             return false;
         }
 
-        if (getSaveDeletedExclusion(dialogId)) {
+        if (!com.radolyn.ayugram.AyuSaveExclusions.isSavingAllowedFor(accountId, dialogId, userId)) {
             return false;
         }
 
         if (userId != 0) {
-            if (getSaveDeletedExclusion(userId)) {
-                return false;
-            }
             var fromUser = MessagesController.getInstance(accountId).getUser(userId);
             if (fromUser != null) {
                 return !fromUser.bot || NaConfig.INSTANCE.getSaveDeletedMessageForBotUser().Bool();
@@ -116,35 +113,17 @@ public class AyuSavePreferences {
         return !user.bot || NaConfig.INSTANCE.getSaveDeletedMessageForBot().Bool();
     }
 
-    public static void setSaveDeletedExclusion(long chatId, boolean value) {
-        saveDeletedExclusions.put(Math.abs(chatId), value);
-        NekoConfig.preferences.edit().putBoolean(saveExclusionPrefix + Math.abs(chatId), value).apply();
+    /** Legacy API kept for callers: {@code dialogId} is a signed dialog id. */
+    public static void setSaveDeletedExclusion(long dialogId, boolean value) {
+        com.radolyn.ayugram.AyuSaveExclusions.setChatSavingType(dialogId, value ? com.radolyn.ayugram.AyuSaveExclusions.TYPE_NEVER : com.radolyn.ayugram.AyuSaveExclusions.TYPE_DEFAULT);
     }
 
-    public static boolean getSaveDeletedExclusion(long chatId) {
-        if (isSaveDeletedExclusionsLoaded) {
-            return Boolean.TRUE.equals(saveDeletedExclusions.getOrDefault(Math.abs(chatId), false));
-        } else {
-            return saveDeletedExclusions.computeIfAbsent(Math.abs(chatId), k -> NekoConfig.preferences.getBoolean(saveExclusionPrefix + Math.abs(chatId), false));
-        }
+    public static boolean getSaveDeletedExclusion(long dialogId) {
+        return com.radolyn.ayugram.AyuSaveExclusions.getChatSavingType(dialogId) == com.radolyn.ayugram.AyuSaveExclusions.TYPE_NEVER;
     }
 
     public static void loadAllExclusions() {
-        Utilities.stageQueue.postRunnable(() -> {
-            Map<String, ?> allEntries = NekoConfig.preferences.getAll();
-            for (Map.Entry<String, ?> entry : allEntries.entrySet()) {
-                if (entry.getKey().startsWith(saveExclusionPrefix)) {
-                    try {
-                        long chatId = Long.parseLong(entry.getKey().substring(saveExclusionPrefix.length()));
-                        if (entry.getValue() instanceof Boolean) {
-                            saveDeletedExclusions.put(chatId, (Boolean) entry.getValue());
-                        }
-                    } catch (Exception ignored) {
-                    }
-                }
-            }
-            isSaveDeletedExclusionsLoaded = true;
-        });
+        Utilities.stageQueue.postRunnable(() -> com.radolyn.ayugram.AyuSaveExclusions.getIds(false));
     }
 
     public TLRPC.Message getMessage() {

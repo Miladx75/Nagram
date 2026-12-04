@@ -22,6 +22,7 @@ import androidx.room.migration.Migration;
 import androidx.sqlite.db.SupportSQLiteDatabase;
 
 import com.radolyn.ayugram.AyuConstants;
+import com.radolyn.ayugram.database.dao.DeletedDialogDao;
 import com.radolyn.ayugram.database.dao.DeletedMessageDao;
 import com.radolyn.ayugram.database.dao.EditedMessageDao;
 import com.radolyn.ayugram.database.dao.LastSeenDao;
@@ -52,6 +53,7 @@ public class AyuData {
     private static EditedMessageDao editedMessageDao;
     private static DeletedMessageDao deletedMessageDao;
     private static LastSeenDao lastSeenDao;
+    private static DeletedDialogDao deletedDialogDao;
 
     private static final Migration MIGRATION_21_22 = new Migration(21, 22) {
         @Override
@@ -108,6 +110,15 @@ public class AyuData {
         }
     };
 
+    private static final Migration MIGRATION_26_27 = new Migration(26, 27) {
+        @Override
+        public void migrate(SupportSQLiteDatabase database) {
+            database.execSQL("CREATE TABLE IF NOT EXISTS `DeletedDialog` (`fakeId` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `userId` INTEGER NOT NULL, `dialogId` INTEGER NOT NULL, `peerId` INTEGER NOT NULL, `folderId` INTEGER, `topMessage` INTEGER NOT NULL, `lastMessageDate` INTEGER NOT NULL, `flags` INTEGER NOT NULL, `entityCreateDate` INTEGER NOT NULL)");
+            database.execSQL("CREATE INDEX IF NOT EXISTS `index_DeletedDialog_userId_dialogId` ON `DeletedDialog` (`userId`, `dialogId`)");
+            database.execSQL("CREATE INDEX IF NOT EXISTS `index_DeletedDialog_userId_entityCreateDate` ON `DeletedDialog` (`userId`, `entityCreateDate`)");
+        }
+    };
+
     static {
         create();
     }
@@ -118,13 +129,14 @@ public class AyuData {
         editedMessageDao = database.editedMessageDao();
         deletedMessageDao = database.deletedMessageDao();
         lastSeenDao = database.lastSeenDao();
+        deletedDialogDao = database.deletedDialogDao();
     }
 
     private static AyuDatabase createDatabase(String name) {
         return Room.databaseBuilder(ApplicationLoader.applicationContext, AyuDatabase.class, name)
                 .allowMainThreadQueries()
                 .fallbackToDestructiveMigrationOnDowngrade()
-                .addMigrations(MIGRATION_21_22, MIGRATION_22_23, MIGRATION_23_24, MIGRATION_24_25, MIGRATION_25_26)
+                .addMigrations(MIGRATION_21_22, MIGRATION_22_23, MIGRATION_23_24, MIGRATION_24_25, MIGRATION_25_26, MIGRATION_26_27)
                 .build();
     }
 
@@ -144,6 +156,10 @@ public class AyuData {
         return lastSeenDao;
     }
 
+    public static DeletedDialogDao getDeletedDialogDao() {
+        return deletedDialogDao;
+    }
+
     public static synchronized void clean() {
         if (database != null) {
             try {
@@ -161,6 +177,7 @@ public class AyuData {
         editedMessageDao = null;
         deletedMessageDao = null;
         lastSeenDao = null;
+        deletedDialogDao = null;
     }
 
     public static void importAyuDatabase(BaseFragment fragment, File importFile) {
@@ -250,6 +267,180 @@ public class AyuData {
             int version = imported.getVersion();
             if (version < AyuDatabase.MIN_SUPPORTED_VERSION || version > AyuDatabase.VERSION) {
                 throw new IOException("Unsupported Ayu database version: " + version);
+            }
+        }
+    }
+
+    /**
+     * True when {@code file} can replace the current database as a whole: a schema this build knows
+     * (the shared NagramX/AyuGram versions, or exactly this build's version with the same identity hash).
+     * Anything else (for example a newer Nagram XF / AyuGram export) can only be merged.
+     */
+    public static boolean canReplaceWith(File file) {
+        try (SQLiteDatabase imported = SQLiteDatabase.openDatabase(file.getAbsolutePath(), null, SQLiteDatabase.OPEN_READONLY)) {
+            int version = imported.getVersion();
+            if (version >= AyuDatabase.MIN_SUPPORTED_VERSION && version <= AyuDatabase.MAX_SHARED_VERSION) {
+                return true;
+            }
+            if (version != AyuDatabase.VERSION) {
+                return false;
+            }
+            String importedHash = readIdentityHash(imported);
+            String currentHash;
+            try (Cursor cursor = database.getOpenHelper().getReadableDatabase().query("SELECT identity_hash FROM room_master_table WHERE id = 42")) {
+                currentHash = cursor.moveToFirst() ? cursor.getString(0) : null;
+            }
+            return importedHash != null && importedHash.equals(currentHash);
+        } catch (Exception e) {
+            FileLog.e("canReplaceWith", e);
+            return false;
+        }
+    }
+
+    private static String readIdentityHash(SQLiteDatabase db) {
+        try (Cursor cursor = db.rawQuery("SELECT identity_hash FROM room_master_table WHERE id = 42", null)) {
+            return cursor.moveToFirst() ? cursor.getString(0) : null;
+        } catch (Exception e) {
+            return null;
+        }
+    }
+
+    /** Copies the current database (after a WAL checkpoint) into {@code out}. */
+    public static synchronized void exportDatabase(java.io.OutputStream out) throws IOException {
+        checkpointDatabase();
+        File dbFile = ApplicationLoader.applicationContext.getDatabasePath(AyuConstants.AYU_DATABASE);
+        try (java.io.FileInputStream in = new java.io.FileInputStream(dbFile)) {
+            byte[] buffer = new byte[64 * 1024];
+            int read;
+            while ((read = in.read(buffer)) != -1) {
+                out.write(buffer, 0, read);
+            }
+            out.flush();
+        }
+    }
+
+    public static boolean writeStreamToFile(java.io.InputStream in, File target) {
+        try (java.io.FileOutputStream out = new java.io.FileOutputStream(target)) {
+            byte[] buffer = new byte[64 * 1024];
+            int read;
+            while ((read = in.read(buffer)) != -1) {
+                out.write(buffer, 0, read);
+            }
+            return true;
+        } catch (Exception e) {
+            FileLog.e("writeStreamToFile", e);
+            return false;
+        }
+    }
+
+    private static java.util.List<String> columns(SupportSQLiteDatabase db, String schema, String table) {
+        java.util.ArrayList<String> list = new java.util.ArrayList<>();
+        try (Cursor cursor = db.query("PRAGMA " + schema + ".table_info(`" + table + "`)")) {
+            int nameIndex = cursor.getColumnIndex("name");
+            while (cursor.moveToNext()) {
+                list.add(cursor.getString(nameIndex));
+            }
+        }
+        return list;
+    }
+
+    private static String commonColumns(SupportSQLiteDatabase db, String table, String exclude, String prefix) {
+        java.util.List<String> main = columns(db, "main", table);
+        java.util.List<String> src = columns(db, "ayusrc", table);
+        StringBuilder sb = new StringBuilder();
+        for (String c : main) {
+            if (c.equalsIgnoreCase(exclude) || !containsIgnoreCase(src, c)) {
+                continue;
+            }
+            if (sb.length() > 0) sb.append(", ");
+            if (prefix != null) sb.append(prefix).append('.');
+            sb.append('`').append(c).append('`');
+        }
+        return sb.toString();
+    }
+
+    private static boolean containsIgnoreCase(java.util.List<String> list, String value) {
+        for (String s : list) {
+            if (s.equalsIgnoreCase(value)) return true;
+        }
+        return false;
+    }
+
+    private static boolean hasTable(SupportSQLiteDatabase db, String schema, String table) {
+        try (Cursor cursor = db.query("SELECT 1 FROM " + schema + ".sqlite_master WHERE type = 'table' AND name = ? COLLATE NOCASE", new Object[]{table})) {
+            return cursor.moveToFirst();
+        }
+    }
+
+    /**
+     * Merges another anti-delete database into the current one: rows that already exist are skipped.
+     * Works with older, newer and foreign (Nagram XF / AyuGram) exports as long as the tables share columns.
+     * Returns how many deleted/edited messages were added.
+     */
+    public static synchronized int mergeDatabase(File sourceFile) throws Exception {
+        validateReadable(sourceFile);
+        SupportSQLiteDatabase db = database.getOpenHelper().getWritableDatabase();
+        db.execSQL("ATTACH DATABASE '" + sourceFile.getAbsolutePath().replace("'", "''") + "' AS ayusrc");
+        int added = 0;
+        try {
+            db.beginTransaction();
+            try {
+                if (hasTable(db, "ayusrc", "DeletedMessage")) {
+                    long maxBefore = 0;
+                    try (Cursor c = db.query("SELECT IFNULL(MAX(fakeId), 0) FROM main.DeletedMessage")) {
+                        if (c.moveToFirst()) maxBefore = c.getLong(0);
+                    }
+                    String cols = commonColumns(db, "DeletedMessage", "fakeId", null);
+                    String srcCols = commonColumns(db, "DeletedMessage", "fakeId", "s");
+                    db.execSQL("INSERT INTO main.DeletedMessage (" + cols + ") SELECT " + srcCols + " FROM ayusrc.DeletedMessage s WHERE NOT EXISTS (SELECT 1 FROM main.DeletedMessage t WHERE t.userId = s.userId AND t.dialogId = s.dialogId AND t.topicId = s.topicId AND t.messageId = s.messageId)");
+                    try (Cursor c = db.query("SELECT COUNT(*) FROM main.DeletedMessage WHERE fakeId > " + maxBefore)) {
+                        if (c.moveToFirst()) added += c.getInt(0);
+                    }
+                    if (hasTable(db, "ayusrc", "DeletedMessageReaction")) {
+                        String rCols = commonColumns(db, "DeletedMessageReaction", "fakeReactionId", null).replace("`deletedMessageId`, ", "").replace(", `deletedMessageId`", "");
+                        String rSrc = commonColumns(db, "DeletedMessageReaction", "fakeReactionId", "r").replace("r.`deletedMessageId`, ", "").replace(", r.`deletedMessageId`", "");
+                        if (!rCols.isEmpty()) {
+                            db.execSQL("INSERT INTO main.DeletedMessageReaction (`deletedMessageId`, " + rCols + ") SELECT t.fakeId, " + rSrc +
+                                    " FROM ayusrc.DeletedMessageReaction r JOIN ayusrc.DeletedMessage s ON r.deletedMessageId = s.fakeId" +
+                                    " JOIN main.DeletedMessage t ON t.userId = s.userId AND t.dialogId = s.dialogId AND t.topicId = s.topicId AND t.messageId = s.messageId" +
+                                    " WHERE t.fakeId > " + maxBefore);
+                        }
+                    }
+                }
+                if (hasTable(db, "ayusrc", "EditedMessage")) {
+                    long maxBefore = 0;
+                    try (Cursor c = db.query("SELECT IFNULL(MAX(fakeId), 0) FROM main.EditedMessage")) {
+                        if (c.moveToFirst()) maxBefore = c.getLong(0);
+                    }
+                    String cols = commonColumns(db, "EditedMessage", "fakeId", null);
+                    String srcCols = commonColumns(db, "EditedMessage", "fakeId", "s");
+                    db.execSQL("INSERT INTO main.EditedMessage (" + cols + ") SELECT " + srcCols + " FROM ayusrc.EditedMessage s WHERE NOT EXISTS (SELECT 1 FROM main.EditedMessage t WHERE t.userId = s.userId AND t.dialogId = s.dialogId AND t.messageId = s.messageId AND t.entityCreateDate = s.entityCreateDate)");
+                    try (Cursor c = db.query("SELECT COUNT(*) FROM main.EditedMessage WHERE fakeId > " + maxBefore)) {
+                        if (c.moveToFirst()) added += c.getInt(0);
+                    }
+                }
+                if (hasTable(db, "ayusrc", "LastSeenEntity")) {
+                    db.execSQL("INSERT OR IGNORE INTO main.LastSeenEntity (userId, lastSeen) SELECT userId, lastSeen FROM ayusrc.LastSeenEntity");
+                }
+                if (hasTable(db, "ayusrc", "DeletedDialog")) {
+                    String cols = commonColumns(db, "DeletedDialog", "fakeId", null);
+                    String srcCols = commonColumns(db, "DeletedDialog", "fakeId", "s");
+                    db.execSQL("INSERT INTO main.DeletedDialog (" + cols + ") SELECT " + srcCols + " FROM ayusrc.DeletedDialog s WHERE NOT EXISTS (SELECT 1 FROM main.DeletedDialog t WHERE t.userId = s.userId AND t.dialogId = s.dialogId)");
+                }
+                db.setTransactionSuccessful();
+            } finally {
+                db.endTransaction();
+            }
+        } finally {
+            db.execSQL("DETACH DATABASE ayusrc");
+        }
+        return added;
+    }
+
+    private static void validateReadable(File file) throws IOException {
+        try (SQLiteDatabase imported = SQLiteDatabase.openDatabase(file.getAbsolutePath(), null, SQLiteDatabase.OPEN_READONLY)) {
+            if (!imported.isDatabaseIntegrityOk()) {
+                throw new IOException("Ayu database integrity check failed");
             }
         }
     }

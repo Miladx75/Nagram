@@ -1679,6 +1679,43 @@ object NaConfig {
             ConfigItem.configTypeBool,
             true
         )
+    // anti-delete extras (ported from Nagram XF)
+    val saveMediaOnWiFiLimit =
+        addConfig(
+            "SaveMediaOnWiFiLimit",
+            ConfigItem.configTypeInt,
+            0
+        )
+    val saveMediaOnCellularDataLimit =
+        addConfig(
+            "SaveMediaOnCellularDataLimit",
+            ConfigItem.configTypeInt,
+            0
+        )
+    val attachmentFolderSizeLimit =
+        addConfig(
+            "AttachmentFolderSizeLimit",
+            ConfigItem.configTypeInt,
+            0
+        )
+    val keepDeletedDialogs =
+        addConfig(
+            "KeepDeletedDialogs",
+            ConfigItem.configTypeBool,
+            false
+        )
+    val deletedIconStyle =
+        addConfig(
+            "DeletedIconStyle",
+            ConfigItem.configTypeInt,
+            0
+        )
+    val deletedIconColor =
+        addConfig(
+            "DeletedIconColor",
+            ConfigItem.configTypeInt,
+            0
+        )
     // "Menu and Buttons" (ported from NagramX): show/hide items of the chat and media viewer menus
     val shortcutsAdministrators =
         addConfig(

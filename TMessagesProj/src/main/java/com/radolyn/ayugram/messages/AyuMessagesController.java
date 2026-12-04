@@ -445,6 +445,120 @@ public class AyuMessagesController {
         deletedMessageDao.updateMediaPathIfEmpty(userId, dialogId, messageId, newPath);
     }
 
+    // --- anti-delete limits (ported from Nagram XF)
+    public static final long[] MEDIA_SIZE_LIMITS = new long[]{
+            0L,
+            1L * 1024L * 1024L,
+            5L * 1024L * 1024L,
+            10L * 1024L * 1024L,
+            20L * 1024L * 1024L,
+            50L * 1024L * 1024L,
+            100L * 1024L * 1024L,
+            500L * 1024L * 1024L,
+            1024L * 1024L * 1024L
+    };
+    public static final long[] ATTACHMENT_FOLDER_LIMITS = new long[]{
+            0L,
+            300L * 1024L * 1024L,
+            1024L * 1024L * 1024L,
+            2L * 1024L * 1024L * 1024L,
+            5L * 1024L * 1024L * 1024L,
+            16L * 1024L * 1024L * 1024L
+    };
+
+    private static long preset(long[] presets, int index) {
+        if (index <= 0 || index >= presets.length) {
+            return 0L;
+        }
+        return presets[index];
+    }
+
+    /** Largest file (bytes) kept for a deleted message on the current network, 0 = no limit. */
+    public static long getMediaSizeLimit() {
+        boolean wifi;
+        try {
+            wifi = org.telegram.messenger.ApplicationLoader.isConnectedToWiFi();
+        } catch (Exception e) {
+            wifi = false;
+        }
+        return preset(MEDIA_SIZE_LIMITS, wifi
+                ? xyz.nextalone.nagram.NaConfig.INSTANCE.getSaveMediaOnWiFiLimit().Int()
+                : xyz.nextalone.nagram.NaConfig.INSTANCE.getSaveMediaOnCellularDataLimit().Int());
+    }
+
+    public static boolean exceedsMediaSizeLimit(long size) {
+        long limit = getMediaSizeLimit();
+        return limit > 0 && size > limit;
+    }
+
+    public static long getAttachmentFolderLimit() {
+        return preset(ATTACHMENT_FOLDER_LIMITS, xyz.nextalone.nagram.NaConfig.INSTANCE.getAttachmentFolderSizeLimit().Int());
+    }
+
+    public static void trimAttachmentsFolderAsync() {
+        Utilities.globalQueue.postRunnable(() -> trimAttachmentsFolderToLimit(null));
+    }
+
+    /** Removes the oldest saved attachments until the folder fits the limit; the text of the messages stays. */
+    public static synchronized long trimAttachmentsFolderToLimit(File keepFile) {
+        try {
+            long limit = getAttachmentFolderLimit();
+            if (limit <= 0) {
+                return 0L;
+            }
+            File[] files = attachmentsPath.listFiles(file -> file != null && file.isFile() && !".nomedia".equals(file.getName()));
+            if (files == null || files.length == 0) {
+                return 0L;
+            }
+            java.util.Arrays.sort(files, java.util.Comparator.comparingLong(File::lastModified));
+            long currentSize = 0L;
+            for (File file : files) {
+                currentSize += Math.max(0L, file.length());
+            }
+            String keepPath = keepFile == null ? null : keepFile.getAbsolutePath();
+            long deleted = 0L;
+            for (File file : files) {
+                if (currentSize <= limit) {
+                    break;
+                }
+                if (keepPath != null && keepPath.equals(file.getAbsolutePath())) {
+                    continue;
+                }
+                long length = Math.max(0L, file.length());
+                if (file.delete()) {
+                    currentSize -= length;
+                    deleted += length;
+                    try {
+                        AyuData.getDeletedMessageDao().clearMediaPath(file.getAbsolutePath());
+                        AyuData.getEditedMessageDao().clearMediaPath(file.getAbsolutePath());
+                    } catch (Exception e) {
+                        FileLog.e("trimAttachments clear refs", e);
+                    }
+                }
+            }
+            return deleted;
+        } catch (Exception e) {
+            FileLog.e("trimAttachmentsFolderToLimit", e);
+            return 0L;
+        }
+    }
+
+    /** Selective clear: only the Saved Attachments folder. */
+    public static void clearAttachments() {
+        FileUtil.deleteDirectory(attachmentsPath);
+        initializeAttachmentsFolder();
+    }
+
+    /** Selective clear: only the anti-delete database (deleted messages, edits, deleted chats, last seen). */
+    public static void clearDatabase() {
+        AyuData.clean();
+        AyuData.create();
+        if (instance != null) {
+            instance.refreshDaos();
+        }
+        instance = null;
+    }
+
     public void clean() {
         AyuData.clean();
         AyuData.create();

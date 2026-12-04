@@ -8425,7 +8425,15 @@ public class MessagesController extends BaseController implements NotificationCe
 
     protected void deleteDialog(long did, int first, int onlyHistory, int max_id, boolean revoke, TLRPC.InputPeer peer, long taskId) {
         if (onlyHistory == 3 && NaConfig.INSTANCE.getEnableSaveDeletedMessages().Bool()) {
+            // the other side removed the chat (or its whole history): remember it so it can be put back later
+            com.radolyn.ayugram.messages.DeletedDialogService.onDialogDeleted(currentAccount, did);
             return;
+        }
+        if ((onlyHistory == 0 || onlyHistory == 1) && first == 1 && com.radolyn.ayugram.messages.DeletedDialogService.isEnabled()) {
+            // the user deleted or cleared the chat themselves: don't bring it back
+            if (onlyHistory == 0) {
+                com.radolyn.ayugram.messages.DeletedDialogService.deleteDialogRecord(currentAccount, did);
+            }
         }
         if (onlyHistory == 2) {
             if (did == getUserConfig().getClientUserId()) {
@@ -12060,6 +12068,9 @@ public class MessagesController extends BaseController implements NotificationCe
                 }
                 boolean added = false;
                 dialogsLoaded = true;
+                if (!fromCache) {
+                    com.radolyn.ayugram.messages.DeletedDialogService.restoreOnce(currentAccount);
+                }
 
                 int archivedDialogsCount = 0;
                 int lastDialogDate = migrate && !allDialogs.isEmpty() ? allDialogs.get(allDialogs.size() - 1).last_message_date : 0;
@@ -19961,6 +19972,21 @@ public class MessagesController extends BaseController implements NotificationCe
                 long key = clearHistoryMessages.keyAt(a);
                 int id = clearHistoryMessages.valueAt(a);
                 getMessagesStorage().getStorageQueue().postRunnable(() -> {
+                    if (com.radolyn.ayugram.messages.DeletedDialogService.isEnabled()) {
+                        // the channel/supergroup history was cleared: keep a copy of what we have locally
+                        try {
+                            long clearedDialogId = key < 0 ? key : -key;
+                            int now = (int) (System.currentTimeMillis() / 1000);
+                            var ayuMessagesController = AyuMessagesController.getInstance();
+                            for (TLRPC.Message msg : MessageHelper.getInstance(currentAccount).getMessagesStorageMessagesUpTo(clearedDialogId, id, 3000)) {
+                                var topicId = MessageObject.getTopicId(currentAccount, msg, isForum(clearedDialogId));
+                                var prefs = new AyuSavePreferences(msg, currentAccount, clearedDialogId, topicId, msg.id, now);
+                                ayuMessagesController.onMessageDeleted(prefs);
+                            }
+                        } catch (Exception e) {
+                            FileLog.e(e);
+                        }
+                    }
                     ArrayList<Long> dialogIds = getMessagesStorage().markMessagesAsDeleted(key, id, false, true);
                     getMessagesStorage().updateDialogsWithDeletedMessages(key, -key, new ArrayList<>(), dialogIds);
                 });
