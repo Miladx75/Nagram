@@ -36,9 +36,31 @@ object MessageMenuCompact {
 
     // ---------- Compact (icon-only) ----------
 
+    // Quick action bar (ported from NagramX "grouped message menu"): these always go to the icon bar
+    private val GROUPED: List<Int> = listOf(
+        ChatActivity.OPTION_REPLY,
+        ChatActivity.OPTION_COPY,
+        ChatActivity.OPTION_COPY_PHOTO,
+        ChatActivity.OPTION_DELETE,
+        ChatActivity.OPTION_FORWARD,
+    )
+
+    @JvmStatic
+    fun isGrouped(option: Int): Boolean =
+        NaConfig.groupedMessageMenu.Bool() && option in GROUPED
+
+    /** Sort key for the icon bar: quick actions first, in NagramX order, then the rest. */
+    @JvmStatic
+    fun barOrder(option: Int): Int {
+        if (!NaConfig.groupedMessageMenu.Bool()) return 0
+        val i = GROUPED.indexOf(option)
+        return if (i >= 0) i else GROUPED.size
+    }
+
     @JvmStatic
     fun isCompact(option: Int): Boolean {
         if (!isAllowed(option)) return false
+        if (isGrouped(option)) return true
         return getCompactSet().contains(option)
     }
 

@@ -412,6 +412,8 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
     /** The status under the name, or the description of the photo while the avatar is expanded. */
     private AnimatedClickableSmallTextView onlineTextView;
     private SimpleTextView idTextView;
+    // set by "Hide" in the ID popup; layout passes must not show it again
+    private boolean idTextHidden;
     private RLottieImageView writeButton;
     private AnimatorSet writeButtonAnimation;
     private Drawable lockIconDrawable;
@@ -3839,7 +3841,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                 avatarContainer2.setPivotX(avatarContainer2.getMeasuredWidth() / 2f);
                 AndroidUtilities.updateViewVisibilityAnimated(avatarContainer2, !expanded, 0.95f, true);
 
-                if (Math.min(1f, extraHeight / AndroidUtilities.dp(88f)) > 0.85 && !searchMode && NekoConfig.showIdAndDc.Bool())
+                if (Math.min(1f, extraHeight / AndroidUtilities.dp(88f)) > 0.85 && !searchMode && NekoConfig.showIdAndDc.Bool() && !idTextHidden)
                     idTextView.setVisibility(expanded ? INVISIBLE : VISIBLE);
 
                 updateStoriesViewBounds(false);
@@ -9539,7 +9541,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                 updateTextLayoutBasedOnTranslation();
                 updateCollectibleHint();
 
-                if (diff > 0.85 && !searchMode && NekoConfig.showIdAndDc.Bool()) {
+                if (diff > 0.85 && !searchMode && NekoConfig.showIdAndDc.Bool() && !idTextHidden) {
                     idTextView.setVisibility(View.VISIBLE);
                 } else {
                     idTextView.setVisibility(View.GONE);
@@ -12768,6 +12770,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                     });
                 }
                 o.add(R.drawable.msg_disable, LocaleController.getString(R.string.Hide), () -> {
+                    idTextHidden = true;
                     idTextView.setVisibility(View.GONE);
                 });
                 o.show();

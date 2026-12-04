@@ -84,7 +84,7 @@ public class NekoConfig {
     public static ConfigItem showAdminActions = addConfig("showAdminActions", configTypeBool, true);
     public static ConfigItem showChangePermissions = addConfig("showChangePermissions", configTypeBool, true);
     public static ConfigItem showDeleteDownloadedFile = addConfig("showDeleteDownloadedFile", configTypeBool, true);
-    public static ConfigItem showMessageDetails = addConfig("showMessageDetails", configTypeBool, false);
+    public static ConfigItem showMessageDetails = addConfig("showMessageDetails", configTypeBool, true);
     public static ConfigItem showTranslate = addConfig("showTranslate", configTypeBool, true);
     public static ConfigItem showRepeat = addConfig("showRepeat", configTypeBool, false);
     public static ConfigItem showShareMessages = addConfig("showShareMessages", configTypeBool, false);
@@ -391,7 +391,7 @@ public class NekoConfig {
         if (preferences.contains("showDeleteDownloadedFile"))
             showDeleteDownloadedFile.setConfigBool(preferences.getBoolean("showDeleteDownloadedFile", true));
         if (preferences.contains("showMessageDetails"))
-            showMessageDetails.setConfigBool(preferences.getBoolean("showMessageDetails", false));
+            showMessageDetails.setConfigBool(preferences.getBoolean("showMessageDetails", true));
         if (preferences.contains("showTranslate"))
             showTranslate.setConfigBool(preferences.getBoolean("showTranslate", true));
         if (preferences.contains("showRepeat"))

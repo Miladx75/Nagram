@@ -75,6 +75,10 @@ public class SettingsHelper {
                 case "g":
                     fragment = nekox_fragment = new NekoGeneralSettingsActivity();
                     break;
+                case "translator":
+                case "t":
+                    fragment = nekox_fragment = new NekoGeneralSettingsActivity(true);
+                    break;
                 case "network_logs":
                 case "n":
                     fragment = new NetworkLogActivity();
@@ -125,6 +129,7 @@ public class SettingsHelper {
         ArrayList<SettingsSearchResult> items = new ArrayList<>();
         ArrayList<BaseNekoXSettingsActivity> fragments = new ArrayList<>();
         fragments.add(new NekoGeneralSettingsActivity());
+        fragments.add(new NekoGeneralSettingsActivity(true));
         fragments.add(new NekoChatSettingsActivity());
         fragments.add(new NekoExperimentalSettingsActivity());
         fragments.add(new NekoDebugSettingsActivity());
@@ -139,14 +144,17 @@ public class SettingsHelper {
                 if (key.equals(String.valueOf(i))) {
                     continue;
                 }
-                int guid = uid + i;
+                final boolean translatorPage = fragment instanceof NekoGeneralSettingsActivity && ((NekoGeneralSettingsActivity) fragment).isTranslatorOnly();
+                int guid = uid + i + (translatorPage ? 5000 : 0);
                 String title = LocaleController.getString(key);
                 if (title == null || title.isEmpty()) {
                     continue;
                 }
                 Runnable open = () -> {
                     try {
-                        BaseNekoXSettingsActivity f = fragment.getClass().getDeclaredConstructor().newInstance();
+                        BaseNekoXSettingsActivity f = translatorPage
+                                ? new NekoGeneralSettingsActivity(true)
+                                : fragment.getClass().getDeclaredConstructor().newInstance();
                         callback.presentFragment(f);
                         AndroidUtilities.runOnUIThread(() -> f.scrollToRow(key, null));
                     } catch (Exception ignored) {}

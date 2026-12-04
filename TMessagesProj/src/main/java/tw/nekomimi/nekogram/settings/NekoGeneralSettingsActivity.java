@@ -353,8 +353,37 @@ private final AbstractConfigCell defaultHlsVideoQualityRow = cellGroup.appendCel
     private ActionBarPreviewCell actionBarPreviewCell;
     private AvatarCornersPreviewCell avatarCornersPreviewCell;
 
+    // true: "Translator" page (ported from NagramX) that only shows the translation section;
+    // false: General page without the translation section
+    private boolean translatorOnly;
+
     public NekoGeneralSettingsActivity() {
+        this(false);
+    }
+
+    public NekoGeneralSettingsActivity(boolean translatorOnly) {
+        this.translatorOnly = translatorOnly;
         updateRows();
+    }
+
+    public boolean isTranslatorOnly() {
+        return translatorOnly;
+    }
+
+    private java.util.List<AbstractConfigCell> getTranslatorRows() {
+        return java.util.Arrays.asList(headerTranslation, translationProviderRow, useTelegramTranslateInChatRow,
+                translateToLangRow, translateInputToLangRow, googleCloudTranslateKeyRow, deepLxCustomApiRow,
+                deepLApiKeyRow, deepLFreeApiKeyRow, deepLFormalityRow, llmSettingsRow, hideOriginAfterTranslationRow,
+                autoTranslateRow, keepFormattingRow, dividerTranslation);
+    }
+
+    private void applyTranslatorFilter() {
+        java.util.List<AbstractConfigCell> translatorRows = getTranslatorRows();
+        if (translatorOnly) {
+            cellGroup.rows.removeIf(row -> !translatorRows.contains(row));
+        } else {
+            cellGroup.rows.removeIf(translatorRows::contains);
+        }
     }
 
     @Override
@@ -737,11 +766,14 @@ private final AbstractConfigCell defaultHlsVideoQualityRow = cellGroup.appendCel
 
     @Override
     public int getDrawable() {
-        return R.drawable.msg_theme;
+        return translatorOnly ? R.drawable.msg_translate : R.drawable.msg_theme;
     }
 
     @Override
     public String getTitle() {
+        if (translatorOnly) {
+            return LocaleController.getString(R.string.TranslatorSettingsTitle);
+        }
         return LocaleController.getString("General", R.string.General);
     }
 
@@ -941,6 +973,7 @@ private final AbstractConfigCell defaultHlsVideoQualityRow = cellGroup.appendCel
             cellGroup.rows.add(insertIndex, googleCloudTranslateKeyRow);
         }
 
+        applyTranslatorFilter();
         addRowsToMap();
     }
 

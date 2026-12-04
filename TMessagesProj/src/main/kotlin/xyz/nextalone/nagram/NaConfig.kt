@@ -1310,6 +1310,13 @@ object NaConfig {
             ConfigItem.configTypeBool,
             true
         )
+    // NagramX-style quick action bar (reply / copy / delete / forward as icons at the bottom of the message menu)
+    val groupedMessageMenu =
+        addConfig(
+            "GroupedMessageMenu",
+            ConfigItem.configTypeBool,
+            false
+        )
     val compactMessageMenuOptions =
         addConfig(
             "CompactMessageMenuOptions",
@@ -1613,31 +1620,31 @@ object NaConfig {
         addConfig(
             "ShortcutsAdministrators",
             ConfigItem.configTypeBool,
-            true
+            false
         )
     val shortcutsRecentActions =
         addConfig(
             "ShortcutsRecentActions",
             ConfigItem.configTypeBool,
-            true
+            false
         )
     val shortcutsStatistics =
         addConfig(
             "ShortcutsStatistics",
             ConfigItem.configTypeBool,
-            true
+            false
         )
     val shortcutsPermissions =
         addConfig(
             "ShortcutsPermissions",
             ConfigItem.configTypeBool,
-            true
+            false
         )
     val shortcutsMembers =
         addConfig(
             "ShortcutsMembers",
             ConfigItem.configTypeBool,
-            true
+            false
         )
     val chatMenuItemLinkedChat =
         addConfig(

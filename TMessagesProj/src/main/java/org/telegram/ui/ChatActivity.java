@@ -34967,8 +34967,13 @@ public class ChatActivity extends BaseFragment implements
                     grid.setMinimumWidth(AndroidUtilities.dp(200));
                     int cellSize = AndroidUtilities.dp(44);
                     int iconPad = AndroidUtilities.dp(10);
-                    for (int a = 0, N = items.size(); a < N; a++) {
-                        if (!compactIndices.contains(a)) continue;
+                    final ArrayList<Integer> compactOrder = new ArrayList<>(compactIndices);
+                    Collections.sort(compactOrder, (nkIdxA, nkIdxB) -> {
+                        int nkCmp = Integer.compare(MessageMenuCompact.barOrder(options.get(nkIdxA)), MessageMenuCompact.barOrder(options.get(nkIdxB)));
+                        return nkCmp != 0 ? nkCmp : Integer.compare(nkIdxA, nkIdxB);
+                    });
+                    for (int nkCompactIdx : compactOrder) {
+                        final int a = nkCompactIdx;
                         ImageView iv = new ImageView(getParentActivity());
                         iv.setImageResource(icons.get(a));
                         iv.setColorFilter(new PorterDuffColorFilter(getThemedColor(Theme.key_actionBarDefaultSubmenuItemIcon), PorterDuff.Mode.MULTIPLY));
