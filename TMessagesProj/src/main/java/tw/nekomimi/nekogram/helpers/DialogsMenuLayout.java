@@ -152,6 +152,27 @@ public final class DialogsMenuLayout {
         }
     }
 
+    public static int icon(String id) {
+        switch (id) {
+            case THEME: return R.drawable.menu_night_mode_24;
+            case CONTACTS: return R.drawable.msg_contacts;
+            case CALLS: return R.drawable.msg_calls;
+            case RECENT: return R.drawable.msg2_autodelete;
+            case NEW_GROUP: return R.drawable.outline_groups_24;
+            case NEW_MESSAGE: return R.drawable.msg_edit;
+            case SAVED: return R.drawable.outline_saved_24;
+            case GHOST: return R.drawable.ayu_ghost;
+            case BOTS: return R.drawable.msg_bots;
+            case PROFILE: return R.drawable.msg_openprofile;
+            case SETTINGS: return R.drawable.msg_settings_old;
+            case RESTART: return R.drawable.msg_retry;
+            case FORCE_STOP: return R.drawable.msg_power_off;
+            case PROXY: return R.drawable.outline_shield_check;
+            case ACCOUNT: return R.drawable.msg_limit_accounts;
+        }
+        return R.drawable.msg_list;
+    }
+
     public static String title(String id) {
         switch (id) {
             case THEME: return LocaleController.getString(R.string.SwitchThemeToNight) + " / " + LocaleController.getString(R.string.SwitchThemeToDay);
@@ -161,7 +182,7 @@ public final class DialogsMenuLayout {
             case NEW_GROUP: return LocaleController.getString(R.string.NewGroup);
             case NEW_MESSAGE: return LocaleController.getString(R.string.NewMessageTitle);
             case SAVED: return LocaleController.getString(R.string.SavedMessages);
-            case GHOST: return LocaleController.getString(R.string.EnableGhostMode);
+            case GHOST: return LocaleController.getString(R.string.GhostMode);
             case BOTS: return LocaleController.getString(R.string.DialogsMenuBots);
             case PROFILE: return LocaleController.getString(R.string.MyProfile);
             case SETTINGS: return LocaleController.getString(R.string.Settings);

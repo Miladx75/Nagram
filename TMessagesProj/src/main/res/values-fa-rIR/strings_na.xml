@@ -436,9 +436,10 @@
     <string name="TranslatorSettingsTitle">مترجم</string>
     <string name="DialogsMenuBots">کیف پول / مینی‌اپ‌ها</string>
     <string name="DialogsMenuAccounts">حساب‌ها</string>
-    <string name="DialogsMenuGap">فاصله</string>
-    <string name="DialogsMenuAddGap">افزودن فاصله</string>
-    <string name="DialogsMenuReset">بازنشانی</string>
+    <string name="DialogsMenuGap">جداکننده</string>
+    <string name="DialogsMenuAddGap">افزودن جداکننده</string>
+    <string name="DialogsMenuReset">بازنشانی منو</string>
     <string name="DialogsMenuEditorHint">گزینه‌ها را روشن یا خاموش کنید، با فلش‌ها جابه‌جا کنید و بینشان فاصله بگذارید.</string>
     <string name="LlmContextSize">تعداد پیام‌های زمینه</string>
+    <string name="DialogsMenuItems">آیتم‌های منو</string>
 </resources>

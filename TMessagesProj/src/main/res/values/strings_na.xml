@@ -437,9 +437,10 @@
     <string name="TranslatorSettingsTitle">Translator</string>
     <string name="DialogsMenuBots">Wallet / mini app bots</string>
     <string name="DialogsMenuAccounts">Accounts</string>
-    <string name="DialogsMenuGap">Gap</string>
-    <string name="DialogsMenuAddGap">Add gap</string>
-    <string name="DialogsMenuReset">Reset</string>
+    <string name="DialogsMenuGap">Divider</string>
+    <string name="DialogsMenuAddGap">Add divider</string>
+    <string name="DialogsMenuReset">Reset menu</string>
     <string name="DialogsMenuEditorHint">Turn items on or off, move them with the arrows, and add gaps between them.</string>
     <string name="LlmContextSize">Context messages</string>
+    <string name="DialogsMenuItems">Menu items</string>
 </resources>
