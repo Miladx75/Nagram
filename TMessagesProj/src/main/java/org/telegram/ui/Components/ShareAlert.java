@@ -1091,7 +1091,7 @@ public class ShareAlert extends BottomSheet implements NotificationCenter.Notifi
         frameLayout.addView(searchView, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, 40, Gravity.BOTTOM | Gravity.LEFT, 11, 7, 11, 11 + nkTabsHeight));
         if (nkTabsHeight > 0) {
             nkFolderTabs = nkCreateFolderTabs(context);
-            frameLayout.addView(nkFolderTabs, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, 44, Gravity.BOTTOM | Gravity.LEFT, 11, 0, 11, 8));
+            frameLayout.addView(nkFolderTabs, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, 50, Gravity.BOTTOM | Gravity.LEFT, 4, 0, 4, 2));
         }
         topicsBackActionBar = new ActionBar(context);
         topicsBackActionBar.setOccupyStatusBar(false);
@@ -2940,7 +2940,7 @@ public class ShareAlert extends BottomSheet implements NotificationCenter.Notifi
             FileLog.e(e);
         }
         if (!nkFilters.isEmpty()) {
-            nkTabsHeight = 52;
+            nkTabsHeight = 42;
         }
     }
 
@@ -2967,14 +2967,11 @@ public class ShareAlert extends BottomSheet implements NotificationCenter.Notifi
         android.graphics.drawable.GradientDrawable bg = new android.graphics.drawable.GradientDrawable();
         bg.setCornerRadius(dp(18));
         bg.setColor(getThemedColor(Theme.key_dialogSearchBackground));
-        tabs.setBackground(bg);
-        tabs.setPadding(0, dp(4), 0, dp(4));
+        // same geometry as the home tabs: 7dp padding, rounded card inset to match FilterTabsView's own clip
+        tabs.setBackground(new android.graphics.drawable.InsetDrawable(bg, dp(7)));
+        tabs.setPadding(0, dp(7), 0, dp(7));
         tabs.setColors(Theme.key_actionBarTabLine, Theme.key_actionBarTabActiveText, Theme.key_actionBarTabUnactiveText, Theme.key_actionBarTabSelector, Theme.key_dialogBackground);
-        tabs.addTab(0, 0, LocaleController.getString(R.string.FilterAllChats), "\uD83D\uDCAC", null, false, true, false);
-        for (int a = 0; a < nkFilters.size(); a++) {
-            MessagesController.DialogFilter f = nkFilters.get(a);
-            tabs.addTab(a + 1, f.localId, f.name, f.emoticon == null ? "\uD83D\uDCC1" : f.emoticon, f.entities, f.title_noanimate, false, false);
-        }
+        // delegate must exist before addTab: Tab.getWidth(true) asks it for the unread counter
         tabs.setDelegate(new FilterTabsView.FilterTabsViewDelegate() {
             @Override
             public void onPageSelected(FilterTabsView.Tab tab, boolean forward) {
@@ -3026,6 +3023,11 @@ public class ShareAlert extends BottomSheet implements NotificationCenter.Notifi
                 return true;
             }
         });
+        tabs.addTab(0, 0, LocaleController.getString(R.string.FilterAllChats), "\uD83D\uDCAC", null, false, true, false);
+        for (int a = 0; a < nkFilters.size(); a++) {
+            MessagesController.DialogFilter f = nkFilters.get(a);
+            tabs.addTab(a + 1, f.localId, f.name, f.emoticon == null ? "\uD83D\uDCC1" : f.emoticon, f.entities, f.title_noanimate, false, false);
+        }
         tabs.finishAddingTabs(false);
         tabs.selectTabWithId(0, 1f);
         return tabs;

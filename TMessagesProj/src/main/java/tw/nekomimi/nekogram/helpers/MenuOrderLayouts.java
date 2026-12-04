@@ -473,7 +473,7 @@ public final class MenuOrderLayouts {
     }
 
     /** A plain switch page in the same card style (no reorder). Each row is a boolean ConfigItem whose key is its label. */
-    private static ReorderMenuActivity.Spec toggleSpec(int titleRes, Object[][] rows) {
+    private static ReorderMenuActivity.Spec toggleSpec(int titleRes, int previewStyle, boolean switchHides, Object[][] rows) {
         return new ReorderMenuActivity.Spec() {
             ConfigItem item(String key) {
                 for (Object[] r : rows) if (((ConfigItem) r[0]).getKey().equals(key)) return (ConfigItem) r[0];
@@ -495,6 +495,8 @@ public final class MenuOrderLayouts {
             }
             @Override public boolean supportsDividers() { return false; }
             @Override public boolean reorderable() { return false; }
+            @Override public int previewStyle() { return previewStyle; }
+            @Override public boolean previewVisible(String key) { return switchHides != isShown(key); }
             @Override public int icon(String key) {
                 for (Object[] r : rows) if (((ConfigItem) r[0]).getKey().equals(key)) return (Integer) r[1];
                 return 0;
@@ -507,7 +509,7 @@ public final class MenuOrderLayouts {
 
     public static ReorderMenuActivity.Spec disableActionBarButtonSpec() {
         NaConfig n = NaConfig.INSTANCE;
-        return toggleSpec(R.string.DisableActionBarButton, new Object[][]{
+        return toggleSpec(R.string.DisableActionBarButton, 1, true, new Object[][]{
                 {n.getDisableActionBarButtonReply(), R.drawable.ic_ab_reply},
                 {n.getDisableActionBarButtonEdit(), R.drawable.msg_edit},
                 {n.getDisableActionBarButtonSelectBetween(), R.drawable.msg_select},
@@ -518,7 +520,7 @@ public final class MenuOrderLayouts {
 
     public static ReorderMenuActivity.Spec defaultDeleteMenuSpec() {
         NaConfig n = NaConfig.INSTANCE;
-        return toggleSpec(R.string.DefaultDeleteMenu, new Object[][]{
+        return toggleSpec(R.string.DefaultDeleteMenu, 2, false, new Object[][]{
                 {n.getDefaultDeleteMenuBanUsers(), R.drawable.msg_block2},
                 {n.getDefaultDeleteMenReportSpam(), R.drawable.msg_report},
                 {n.getDefaultDeleteMenuDeleteAll(), R.drawable.msg_delete},

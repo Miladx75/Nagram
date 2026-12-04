@@ -33,6 +33,7 @@ import org.telegram.ui.ActionBar.AlertDialog;
 import org.telegram.ui.ActionBar.BaseFragment;
 import org.telegram.ui.ActionBar.Theme;
 import org.telegram.ui.Components.CubicBezierInterpolator;
+import org.telegram.ui.Components.CheckBoxSquare;
 import org.telegram.ui.Components.LayoutHelper;
 import org.telegram.ui.Components.RecyclerListView;
 import org.telegram.ui.Components.Switch;
@@ -67,6 +68,10 @@ public class ReorderMenuActivity extends BaseFragment {
         default void setCompact(String key, boolean compact) {}
         /** false = a plain switch page with the same cards (no drag, no preview, no dividers). */
         default boolean reorderable() { return true; }
+        /** 0 = popup menu, 1 = selection action bar, 2 = delete dialog with checkboxes. */
+        default int previewStyle() { return 0; }
+        /** Whether the item appears in the live preview (defaults to its switch). */
+        default boolean previewVisible(String key) { return isShown(key); }
     }
 
     private final Spec spec;
@@ -102,7 +107,7 @@ public class ReorderMenuActivity extends BaseFragment {
     private void updateRows() {
         int r = 0;
         rInfo = spec.description() != null ? r++ : -1;
-        rPreview = spec.reorderable() ? r++ : -1;
+        rPreview = (spec.reorderable() || spec.previewStyle() != 0) ? r++ : -1;
         r++; // space
         rHeader = r++;
         rFirstEntry = r;
@@ -344,10 +349,123 @@ public class ReorderMenuActivity extends BaseFragment {
             rebuild();
         }
 
+        private void setPopupWidth(int widthDp) {
+            FrameLayout.LayoutParams lp = (FrameLayout.LayoutParams) popup.getLayoutParams();
+            if (lp == null) return;
+            int w = widthDp < 0 ? LayoutHelper.MATCH_PARENT : dp(widthDp);
+            if (lp.width != w) {
+                lp.width = w;
+                popup.setLayoutParams(lp);
+            }
+        }
+
+        /** The bar that shows on top of a chat when a message is selected. */
+        private void rebuildActionBar(Context context) {
+            setPopupWidth(-1);
+            popup.setPadding(0, 0, 0, 0);
+            rows.setVisibility(GONE);
+            iconBar.setVisibility(VISIBLE);
+            iconBar.setGravity(Gravity.CENTER_VERTICAL);
+            iconBar.setPadding(dp(4), 0, dp(4), 0);
+            ViewGroup.LayoutParams barLp = iconBar.getLayoutParams();
+            if (barLp != null && barLp.height != dp(52)) { barLp.height = dp(52); iconBar.setLayoutParams(barLp); }
+            int iconColor = Theme.getColor(Theme.key_windowBackgroundWhiteGrayIcon);
+            ImageView close = new ImageView(context);
+            close.setScaleType(ImageView.ScaleType.CENTER);
+            close.setImageResource(R.drawable.msg_close);
+            close.setColorFilter(new PorterDuffColorFilter(iconColor, PorterDuff.Mode.MULTIPLY));
+            iconBar.addView(close, LayoutHelper.createLinear(44, 44));
+            TextView count = new TextView(context);
+            count.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 18);
+            count.setTypeface(AndroidUtilities.bold());
+            count.setTextColor(Theme.getColor(Theme.key_windowBackgroundWhiteBlackText));
+            count.setText("1");
+            count.setGravity(Gravity.CENTER_VERTICAL);
+            iconBar.addView(count, LayoutHelper.createLinear(0, 44, 1f, 8, 0, 0, 0));
+            for (String e : entries) {
+                if (GAP.equals(e) || !spec.previewVisible(e)) continue;
+                ImageView iv = new ImageView(context);
+                iv.setScaleType(ImageView.ScaleType.CENTER);
+                int res = spec.icon(e);
+                if (res != 0) iv.setImageResource(res);
+                iv.setColorFilter(new PorterDuffColorFilter(iconColor, PorterDuff.Mode.MULTIPLY));
+                iconBar.addView(iv, LayoutHelper.createLinear(42, 44));
+            }
+            ImageView more = new ImageView(context);
+            more.setScaleType(ImageView.ScaleType.CENTER);
+            more.setImageResource(R.drawable.ic_ab_other);
+            more.setColorFilter(new PorterDuffColorFilter(iconColor, PorterDuff.Mode.MULTIPLY));
+            iconBar.addView(more, LayoutHelper.createLinear(40, 44));
+        }
+
+        /** The "Delete message" dialog, with each option's default tick. */
+        private void rebuildDeleteDialog(Context context) {
+            setPopupWidth(260);
+            popup.setPadding(0, dp(14), 0, dp(10));
+            iconBar.setVisibility(GONE);
+            rows.setVisibility(VISIBLE);
+            int textColor = Theme.getColor(Theme.key_windowBackgroundWhiteBlackText);
+            TextView title = new TextView(context);
+            title.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 16);
+            title.setTypeface(AndroidUtilities.bold());
+            title.setTextColor(textColor);
+            title.setText(LocaleController.getString(R.string.DeleteSingleMessagesTitle));
+            title.setGravity(LocaleController.isRTL ? Gravity.RIGHT : Gravity.LEFT);
+            rows.addView(title, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, 18, 0, 18, 8));
+            for (String e : entries) {
+                if (GAP.equals(e)) continue;
+                LinearLayout row = new LinearLayout(context);
+                row.setOrientation(LinearLayout.HORIZONTAL);
+                row.setGravity(Gravity.CENTER_VERTICAL);
+                row.setPadding(dp(16), 0, dp(16), 0);
+                CheckBoxSquare box = new CheckBoxSquare(context, true);
+                box.setChecked(spec.previewVisible(e), false);
+                TextView tv = new TextView(context);
+                tv.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 13);
+                tv.setTextColor(textColor);
+                tv.setSingleLine(true);
+                tv.setEllipsize(TextUtils.TruncateAt.END);
+                tv.setText(spec.label(e));
+                if (LocaleController.isRTL) {
+                    tv.setGravity(Gravity.RIGHT);
+                    row.addView(tv, LayoutHelper.createLinear(0, LayoutHelper.WRAP_CONTENT, 1f, Gravity.CENTER_VERTICAL, 0, 0, 12, 0));
+                    row.addView(box, LayoutHelper.createLinear(18, 18));
+                } else {
+                    row.addView(box, LayoutHelper.createLinear(18, 18));
+                    row.addView(tv, LayoutHelper.createLinear(0, LayoutHelper.WRAP_CONTENT, 1f, Gravity.CENTER_VERTICAL, 12, 0, 0, 0));
+                }
+                rows.addView(row, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, 34));
+            }
+            LinearLayout buttons = new LinearLayout(context);
+            buttons.setOrientation(LinearLayout.HORIZONTAL);
+            buttons.setGravity((LocaleController.isRTL ? Gravity.LEFT : Gravity.RIGHT) | Gravity.CENTER_VERTICAL);
+            TextView cancel = new TextView(context);
+            cancel.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 13);
+            cancel.setTypeface(AndroidUtilities.bold());
+            cancel.setTextColor(accent());
+            cancel.setText(LocaleController.getString(R.string.Cancel));
+            TextView del = new TextView(context);
+            del.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 13);
+            del.setTypeface(AndroidUtilities.bold());
+            del.setTextColor(Theme.getColor(Theme.key_text_RedBold));
+            del.setText(LocaleController.getString(R.string.Delete));
+            buttons.addView(cancel, LayoutHelper.createLinear(LayoutHelper.WRAP_CONTENT, LayoutHelper.WRAP_CONTENT, 0, 0, 18, 0));
+            buttons.addView(del, LayoutHelper.createLinear(LayoutHelper.WRAP_CONTENT, LayoutHelper.WRAP_CONTENT));
+            rows.addView(buttons, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, 36, 18, 8, 18, 0));
+        }
+
         void rebuild() {
             Context context = getContext();
             iconBar.removeAllViews();
             rows.removeAllViews();
+            int style = spec.previewStyle();
+            if (style == 1) {
+                rebuildActionBar(context);
+                return;
+            } else if (style == 2) {
+                rebuildDeleteDialog(context);
+                return;
+            }
             int iconColor = Theme.getColor(Theme.key_windowBackgroundWhiteGrayIcon);
             int textColor = Theme.getColor(Theme.key_windowBackgroundWhiteBlackText);
             int shown = 0;
