@@ -34950,6 +34950,18 @@ public class ChatActivity extends BaseFragment implements
                         icons.remove(a);
                     }
                 }
+                // === Message Details always last (Nagram) ===
+                {
+                    int detailIdx = options.indexOf(nkbtn_detail);
+                    if (detailIdx >= 0 && detailIdx != options.size() - 1) {
+                        CharSequence detailText = items.remove(detailIdx);
+                        Integer detailOpt = options.remove(detailIdx);
+                        Integer detailIcon = icons.remove(detailIdx);
+                        items.add(detailText);
+                        options.add(detailOpt);
+                        icons.add(detailIcon);
+                    }
+                }
                 // === Compact icon bar pre-pass (Nagram) ===
                 final HashSet<Integer> compactIndices = new HashSet<>();
                 for (int a = 0, N = items.size(); a < N; a++) {

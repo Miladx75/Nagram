@@ -770,34 +770,9 @@ public class LocaleController {
 
         systemDefaultLocale = Locale.getDefault();
         is24HourFormat = DateFormat.is24HourFormat(ApplicationLoader.applicationContext);
-        LocaleInfo currentInfo = null;
-        boolean override = false;
 
         try {
-            try {
-                SharedPreferences preferences = MessagesController.getGlobalMainSettings();
-                String lang = preferences.getString("language", null);
-                if (lang != null) {
-                    currentInfo = getLanguageFromDict(lang);
-                    if (currentInfo != null) {
-                        override = true;
-                    }
-                }
-
-                if (currentInfo == null && systemDefaultLocale.getLanguage() != null) {
-                    currentInfo = getLanguageFromDict(systemDefaultLocale.getLanguage());
-                }
-                if (currentInfo == null) {
-                    currentInfo = getLanguageFromDict(getLocaleString(systemDefaultLocale));
-                    if (currentInfo == null) {
-                        currentInfo = getLanguageFromDict("en");
-                    }
-                }
-
-                applyLanguage(currentInfo, override, true, UserConfig.selectedAccount);
-            } catch (Exception e) {
-                FileLog.e(e);
-            }
+            initCurrentLanguage();
 
             try {
                 IntentFilter timezoneFilter = new IntentFilter(Intent.ACTION_TIMEZONE_CHANGED);
@@ -814,6 +789,69 @@ public class LocaleController {
 
         } catch (Exception e) {
             FileLog.e(e);
+        }
+    }
+
+    // Picks the saved/system language and applies it. Split out of the constructor so it can be run
+    // again: if it threw during the constructor (e.g. LocaleController was created very early in a
+    // cold process start, while MessagesController/preferences were not usable yet), currentLocale
+    // stayed null for the whole process. With currentLocale == null the internal string table was
+    // never built (null == null looked like "locale unchanged"), the cloud table stayed empty and the
+    // plural rules were null, so EVERY string showed LOC_ERR until the process was killed.
+    private volatile boolean languageInitRunning;
+    private long languageInitLastTry;
+
+    private void initCurrentLanguage() {
+        if (languageInitRunning) {
+            return;
+        }
+        languageInitRunning = true;
+        try {
+            LocaleInfo currentInfo = null;
+            boolean override = false;
+            SharedPreferences preferences = MessagesController.getGlobalMainSettings();
+            String lang = preferences.getString("language", null);
+            if (lang != null) {
+                currentInfo = getLanguageFromDict(lang);
+                if (currentInfo != null) {
+                    override = true;
+                }
+            }
+            if (currentInfo == null && systemDefaultLocale != null && systemDefaultLocale.getLanguage() != null) {
+                currentInfo = getLanguageFromDict(systemDefaultLocale.getLanguage());
+            }
+            if (currentInfo == null && systemDefaultLocale != null) {
+                currentInfo = getLanguageFromDict(getLocaleString(systemDefaultLocale));
+            }
+            if (currentInfo == null) {
+                currentInfo = getLanguageFromDict("en");
+            }
+            applyLanguage(currentInfo, override, true, UserConfig.selectedAccount);
+        } catch (Throwable e) {
+            FileLog.e("LocaleController: language init failed, will retry", e);
+        } finally {
+            languageInitRunning = false;
+        }
+    }
+
+    private void ensureLanguageInitialized() {
+        if (currentLocale != null && currentPluralRules != null) {
+            return;
+        }
+        if (languageInitRunning || ApplicationLoader.applicationContext == null) {
+            return;
+        }
+        synchronized (this) {
+            if (currentLocale != null && currentPluralRules != null) {
+                return;
+            }
+            final long now = SystemClock.elapsedRealtime();
+            if (now - languageInitLastTry < 300) {
+                return;
+            }
+            languageInitLastTry = now;
+            FileLog.e("LocaleController: currentLocale not set, re-running language init");
+            initCurrentLanguage();
         }
     }
 
@@ -1563,7 +1601,7 @@ public class LocaleController {
     }
 
     public static String getPluralString(String key, int plural) {
-        if (key == null || key.length() == 0 || getInstance().currentPluralRules == null) {
+        if (key == null || key.length() == 0 || getInstance().pluralRulesMissing()) {
             return "LOC_ERR:" + key;
         }
         String param = getInstance().stringForQuantity(getInstance().currentPluralRules.quantityForNumber(plural));
@@ -1572,7 +1610,7 @@ public class LocaleController {
     }
 
     public static String formatPluralString(String key, int plural, Object... args) {
-        if (key == null || key.length() == 0 || getInstance().currentPluralRules == null) {
+        if (key == null || key.length() == 0 || getInstance().pluralRulesMissing()) {
             return "LOC_ERR:" + key;
         }
         String param = getInstance().stringForQuantity(getInstance().currentPluralRules.quantityForNumber(plural));
@@ -1584,7 +1622,7 @@ public class LocaleController {
     }
 
     public static CharSequence formatPluralSpannable(String key, int plural, CharSequence... args) {
-        if (key == null || key.length() == 0 || getInstance().currentPluralRules == null) {
+        if (key == null || key.length() == 0 || getInstance().pluralRulesMissing()) {
             return "LOC_ERR:" + key;
         }
         String param = getInstance().stringForQuantity(getInstance().currentPluralRules.quantityForNumber(plural));
@@ -1595,7 +1633,17 @@ public class LocaleController {
         return formatSpannable(param, key + "_other", 0, argsWithPlural);
     }
 
+    private boolean pluralRulesMissing() {
+        ensureLanguageInitialized();
+        if (currentPluralRules == null) {
+            // never leave plurals broken: English rules are better than LOC_ERR
+            currentPluralRules = new PluralRules_One();
+        }
+        return false;
+    }
+
     public static String getStringParamForNumber(int number) {
+        getInstance().pluralRulesMissing();
         return getInstance().stringForQuantity(getInstance().currentPluralRules.quantityForNumber(number));
     }
 
@@ -1633,7 +1681,7 @@ public class LocaleController {
 
     public static String formatPluralStringComma(String key, int plural, char symbol, Object... args) {
         try {
-            if (key == null || key.length() == 0 || getInstance().currentPluralRules == null) {
+            if (key == null || key.length() == 0 || getInstance().pluralRulesMissing()) {
                 return "LOC_ERR:" + key;
             }
             String param = getInstance().stringForQuantity(getInstance().currentPluralRules.quantityForNumber(plural));
@@ -4884,6 +4932,7 @@ public class LocaleController {
 
     @Nullable
     private String getStringV2(String key, @StringRes int stringRes, String fallback) {
+        ensureLanguageInitialized();
         final Context context = ApplicationLoader.applicationContext;
         String value;
 
@@ -4913,7 +4962,6 @@ public class LocaleController {
 
     private static final int LOCALIZATION_DEFAULT_MIN_SIZE = 5000;
     private volatile int localizationInternalCoreSize;
-    private int localizationInternalDefaultRetries;
     private Localization localizationInternalDefault;
     private volatile Locale localizationInternalLastLocale;
     private volatile Localization localizationInternal = Localization.EMPTY;
@@ -4935,28 +4983,39 @@ public class LocaleController {
         }
     }
 
-    private void checkLocalizationInternal() {
-        Locale currentLocale = this.currentLocale;
-        boolean localeChanged = !Objects.equals(localizationInternalLastLocale, currentLocale);
+    private long localizationInternalLastCoreTry;
 
-        if (localeChanged || localizationInternal == null || localizationInternalPending) {
+    private void checkLocalizationInternal() {
+        // currentLocale can be null if language init has not succeeded yet: build with English then,
+        // and never treat "null == null" as "already built".
+        Locale currentLocale = this.currentLocale != null ? this.currentLocale : Locale.ENGLISH;
+        boolean localeChanged = !Objects.equals(localizationInternalLastLocale, currentLocale);
+        boolean coreMissing = localizationInternalCoreSize < LOCALIZATION_DEFAULT_MIN_SIZE;
+
+        if (localeChanged || coreMissing || localizationInternal == null || localizationInternalPending) {
             localizationInternalPending = true;
             synchronized (this) {
-                currentLocale = this.currentLocale;
+                currentLocale = this.currentLocale != null ? this.currentLocale : Locale.ENGLISH;
                 localeChanged = !Objects.equals(localizationInternalLastLocale, currentLocale);
-                if (localeChanged || localizationInternal == null) {
-                    if (ApplicationLoader.applicationContext == null) {
-                        // Too early in the process start (before Application.onCreate): the assets
-                        // can't be read yet. Don't build/cache anything, try again on the next call.
-                        // Caching an empty default here made every core Telegram string show as
-                        // LOC_ERR:null until the app data was cleared.
+                coreMissing = localizationInternalCoreSize < LOCALIZATION_DEFAULT_MIN_SIZE;
+                if (coreMissing && !localeChanged && localizationInternal != null) {
+                    // a failed core load is retried, but not on every single getString() call
+                    final long now = SystemClock.elapsedRealtime();
+                    if (now - localizationInternalLastCoreTry < 250) {
                         localizationInternalPending = false;
                         return;
                     }
-                    if (localizationInternalDefault == null || (localizationInternalCoreSize < LOCALIZATION_DEFAULT_MIN_SIZE && localizationInternalDefaultRetries++ < 20)) {
-                        // Load the core Telegram table on its own first and check its size: the
-                        // Nagram namespace tables alone are ~1000 strings, so checking the merged
-                        // size could not tell that the core table (~12000 strings) was missing.
+                }
+                if (localeChanged || coreMissing || localizationInternal == null) {
+                    if (ApplicationLoader.applicationContext == null) {
+                        // Too early in the process start: the assets can't be read yet. Don't cache anything.
+                        localizationInternalPending = false;
+                        return;
+                    }
+                    if (localizationInternalDefault == null || coreMissing) {
+                        localizationInternalLastCoreTry = SystemClock.elapsedRealtime();
+                        // Load the core Telegram table on its own and check its size: the Nagram namespace
+                        // tables alone are ~1000 strings, so the merged size can't tell the core is missing.
                         Localization core = new Localization.Builder()
                             .addResLocalization(ApplicationLoader.applicationContext, LocalizationUtils.DEFAULT_LOCALIZATION)
                             .build();
@@ -4984,10 +5043,8 @@ public class LocaleController {
                     Localization.Builder builder = new Localization.Builder().addLocalization(base);
                     checkNagramLocalizationInternal(builder, currentLocale);
                     localizationInternal = builder.build();
-
-                    // only remember the locale when the base table really loaded, so a failed
-                    // load is retried instead of sticking for the whole process lifetime
-                    if (localizationInternalCoreSize >= LOCALIZATION_DEFAULT_MIN_SIZE || localizationInternalDefaultRetries >= 20) {
+                    // only a fully loaded table is remembered; a failed load keeps being retried
+                    if (localizationInternalCoreSize >= LOCALIZATION_DEFAULT_MIN_SIZE) {
                         localizationInternalLastLocale = currentLocale;
                     }
                 }
