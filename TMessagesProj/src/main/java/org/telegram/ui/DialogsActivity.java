@@ -6840,6 +6840,16 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
         animatorSpeedButtonVisible.setValue(visible, true);
     }
 
+    private void nkTintActionModeClose() {
+        if (actionModeCloseView != null && actionModeCloseView.getDrawable() instanceof BackDrawable) {
+            BackDrawable bd = (BackDrawable) actionModeCloseView.getDrawable();
+            int c = getThemedColor(Theme.key_actionBarActionModeDefaultIcon);
+            bd.setColor(c);
+            bd.setRotatedColor(c);
+            actionModeCloseView.invalidate();
+        }
+    }
+
     private void createActionMode(String tag) {
         if (actionBar.actionModeIsExist(tag)) {
             return;
@@ -6851,8 +6861,9 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
         if (hasMainTabs) {
             actionModeCloseView = new ImageView(getContext());
             actionModeCloseView.setScaleType(ImageView.ScaleType.CENTER);
+            // Nagram: BackDrawable ignores color filters, so give it the icon color itself (same as the ⋮ button)
             actionModeCloseView.setImageDrawable(new BackDrawable(true));
-            ThemeBind.colorFilter(actionModeCloseView, Theme.key_actionBarActionModeDefaultIcon, getResourceProvider(), PorterDuff.Mode.MULTIPLY);
+            nkTintActionModeClose();
             ThemeBind.selectorBackground(actionModeCloseView, Theme.createSelectorDrawable(getThemedColor(Theme.key_actionBarActionModeDefaultSelector)), null, ThemeBind.of(Theme.key_actionBarActionModeDefaultSelector), getResourceProvider());
             actionModeCloseView.setOnClickListener(v -> hideActionMode(true));
             actionMode.addView(actionModeCloseView, LayoutHelper.createLinear(54, 54, Gravity.CENTER_VERTICAL));
@@ -10517,6 +10528,7 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
             }
             AndroidUtilities.hideKeyboard(fragmentView.findFocus());
             actionBar.setActionModeOverrideColor(getThemedColor(Theme.key_windowBackgroundWhite));
+            nkTintActionModeClose();
             actionBar.showActionMode();
             if (getPinnedCount() > 1) {
                 if (viewPages != null) {
@@ -14836,6 +14848,7 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
             }
             if (selectedDialogsCountTextView != null) {
                 selectedDialogsCountTextView.setTextColor(getThemedColor(Theme.key_actionBarActionModeDefaultIcon));
+                nkTintActionModeClose();
             }
             if (filterTabsView != null && filterTabsView.getSelectorDrawable() instanceof GradientDrawable) {
                 final boolean actionMode = actionBar != null && actionBar.isActionModeShowed();
