@@ -1241,6 +1241,7 @@ public class ShareAlert extends BottomSheet implements NotificationCenter.Notifi
                 if (Bulletin.getVisibleBulletin() != null && Bulletin.getVisibleBulletin().getLayout() != null && Bulletin.getVisibleBulletin().getLayout().getParent() instanceof View && ((View) Bulletin.getVisibleBulletin().getLayout().getParent()).getParent() == bulletinContainer2) {
                     Bulletin.hideVisible();
                 }
+                nkCheckLoadMoreOnScroll();
             }
         });
         glassEngine.addScrolledView(gridView);
@@ -1849,9 +1850,9 @@ public class ShareAlert extends BottomSheet implements NotificationCenter.Notifi
         updateSelectedCount(0);
 
         DialogsActivity.loadDialogs(AccountInstance.getInstance(currentAccount));
-        if (listAdapter.dialogs.isEmpty()) {
-            NotificationCenter.getInstance(currentAccount).addWeakObserver(this, NotificationCenter.dialogsNeedReload);
-        }
+        // Nagram: keep listening while the sheet is shown so dialogs loaded later (scroll / folder tabs) appear
+        NotificationCenter.getInstance(currentAccount).addObserver(this, NotificationCenter.dialogsNeedReload);
+        AndroidUtilities.runOnUIThread(() -> nkLoadMoreDialogs(false), 300);
 
         DialogsSearchAdapter.loadRecentSearch(currentAccount, 0, new DialogsSearchAdapter.OnRecentSearchLoaded() {
             @Override
@@ -2671,10 +2672,11 @@ public class ShareAlert extends BottomSheet implements NotificationCenter.Notifi
     @Override
     public void didReceivedNotification(int id, int account, Object... args) {
         if (id == NotificationCenter.dialogsNeedReload) {
-            if (listAdapter != null) {
+            if (listAdapter != null && !searchIsVisible && !searchWasVisibleBeforeTopics) {
                 listAdapter.fetchDialogs();
+            } else {
+                nkDialogsReloadPending = true;
             }
-            NotificationCenter.getInstance(currentAccount).removeObserver(this, NotificationCenter.dialogsNeedReload);
         }
     }
 
@@ -2915,8 +2917,62 @@ public class ShareAlert extends BottomSheet implements NotificationCenter.Notifi
             AndroidUtilities.hideKeyboard(commentTextView.getEditText());
         }
         fullyShown = false;
+        nkLoadUntilEndGeneration++;
         super.dismiss();
         NotificationCenter.getInstance(currentAccount).removeObserver(this, NotificationCenter.dialogsNeedReload);
+    }
+
+    // ---------------------------------------------------------------- Nagram: load more dialogs on demand
+
+    private boolean nkDialogsReloadPending;
+    private int nkLoadUntilEndGeneration;
+
+    /** Load the next page of dialogs: main list first, then the archive. Returns false once both are fully loaded. */
+    private boolean nkLoadMoreDialogs(boolean ignored) {
+        MessagesController mc = MessagesController.getInstance(currentAccount);
+        for (int folderId = 0; folderId <= 1; folderId++) {
+            boolean cacheEnd = mc.isDialogsEndReached(folderId);
+            boolean serverEnd = mc.isServerDialogsEndReached(folderId);
+            if (cacheEnd && serverEnd) {
+                continue;
+            }
+            if (!mc.isLoadingDialogs(folderId)) {
+                mc.loadDialogs(folderId, -1, 100, !cacheEnd);
+            }
+            return true;
+        }
+        return false;
+    }
+
+    private void nkCheckLoadMoreOnScroll() {
+        if (gridView == null || listAdapter == null || searchIsVisible) {
+            return;
+        }
+        RecyclerView.LayoutManager lm = gridView.getLayoutManager();
+        if (!(lm instanceof LinearLayoutManager)) {
+            return;
+        }
+        int last = ((LinearLayoutManager) lm).findLastVisibleItemPosition();
+        int count = listAdapter.getItemCount();
+        if (last != RecyclerView.NO_POSITION && last >= count - 12) {
+            nkLoadMoreDialogs(false);
+        }
+    }
+
+    /** Folder tab picked: a folder can hold chats that are deep in the list, so load everything (like select-all on the main screen). */
+    private void nkLoadUntilEnd() {
+        final int generation = ++nkLoadUntilEndGeneration;
+        nkLoadUntilEndStep(generation, 0);
+    }
+
+    private void nkLoadUntilEndStep(int generation, int iteration) {
+        if (generation != nkLoadUntilEndGeneration || !isShowing() || iteration > 400) {
+            return;
+        }
+        if (!nkLoadMoreDialogs(false)) {
+            return;
+        }
+        AndroidUtilities.runOnUIThread(() -> nkLoadUntilEndStep(generation, iteration + 1), 250);
     }
 
     // ---------------------------------------------------------------- Nagram: folder tabs under the search field
@@ -2980,6 +3036,12 @@ public class ShareAlert extends BottomSheet implements NotificationCenter.Notifi
                 nkSelectedFilter = filter;
                 if (listAdapter != null) {
                     listAdapter.fetchDialogs();
+                }
+                if (filter != null) {
+                    nkLoadUntilEnd();
+                } else {
+                    nkLoadUntilEndGeneration++;
+                    nkLoadMoreDialogs(false);
                 }
                 if (gridView != null) {
                     gridView.scrollToPosition(0);
@@ -3968,6 +4030,10 @@ public class ShareAlert extends BottomSheet implements NotificationCenter.Notifi
         if (searchIsVisible != searchVisibleLocal || force) {
             searchIsVisible = searchVisibleLocal;
             searchAdapter.notifyDataSetChanged();
+            if (!searchIsVisible && nkDialogsReloadPending) {
+                nkDialogsReloadPending = false;
+                listAdapter.fetchDialogs();
+            }
             listAdapter.notifyDataSetChanged();
             if (searchIsVisible) {
                 if (lastOffset == Integer.MAX_VALUE) {
