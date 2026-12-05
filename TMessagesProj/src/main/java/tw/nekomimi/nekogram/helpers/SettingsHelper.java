@@ -26,6 +26,7 @@ import tw.nekomimi.nekogram.settings.NekoExperimentalSettingsActivity;
 import tw.nekomimi.nekogram.settings.NekoAyuMomentsSettingsActivity;
 import tw.nekomimi.nekogram.settings.NekoAyuSpySettingsActivity;
 import tw.nekomimi.nekogram.settings.GhostModeActivity;
+import tw.nekomimi.nekogram.settings.MainTabsCustomizeActivity;
 import tw.nekomimi.nekogram.filters.RegexFiltersSettingActivity;
 import tw.nekomimi.nekogram.settings.NekoGeneralSettingsActivity;
 import tw.nekomimi.nekogram.settings.NekoPasscodeSettingsActivity;
@@ -80,6 +81,11 @@ public class SettingsHelper {
                 case "ghostmode":
                 case "ghost":
                     fragment = nekox_fragment = new GhostModeActivity();
+                    break;
+                case "maintabs":
+                case "main_tabs":
+                case "tabs":
+                    fragment = nekox_fragment = new MainTabsCustomizeActivity();
                     break;
                 case "ayuspy":
                 case "spy":
@@ -154,6 +160,7 @@ public class SettingsHelper {
         fragments.add(new NekoAyuMomentsSettingsActivity());
         fragments.add(new NekoAyuSpySettingsActivity());
         fragments.add(new GhostModeActivity());
+        fragments.add(new MainTabsCustomizeActivity());
         fragments.add(new NekoChatSettingsActivity());
         fragments.add(new NekoExperimentalSettingsActivity());
         fragments.add(new NekoDebugSettingsActivity());
@@ -194,6 +201,8 @@ public class SettingsHelper {
                             f = new NekoAyuSpySettingsActivity();
                         } else if (fragmentClass == GhostModeActivity.class) {
                             f = new GhostModeActivity();
+                        } else if (fragmentClass == MainTabsCustomizeActivity.class) {
+                            f = new MainTabsCustomizeActivity();
                         } else if (fragmentClass == NekoDebugSettingsActivity.class) {
                             f = new NekoDebugSettingsActivity();
                         } else {

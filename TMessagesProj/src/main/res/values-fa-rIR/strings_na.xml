@@ -455,4 +455,13 @@
     <string name="AppIconTelegramOriginal">اصلی</string>
     <string name="ShareAlertFolderTabs">تب فولدرها در منوی اشتراک</string>
     <string name="ShareAlertFolderTabsNotice">زیر کادر جستجو، هنگام فوروارد یا اشتراک، فولدر را انتخاب کنید</string>
+    <string name="MainTabsCustomize">شخصی‌سازی برگه‌های پایین</string>
+    <string name="MainTabsCustomizeDesc">برای نمایش یا پنهان کردن هر برگه روی آن بزنید. برای جابه‌جایی، نگه دارید و بکشید.</string>
+    <string name="MainTabsShowTitles">نمایش عنوان برگه‌ها</string>
+    <string name="MainTabsForceOpenChats">جست‌وجو همیشه در چت‌ها</string>
+    <string name="MainTabsForceOpenChatsDesc">اگر روشن باشد، دکمهٔ جست‌وجو همیشه جست‌وجوی چت‌ها را باز می‌کند. اگر خاموش باشد، جست‌وجوی مربوط به صفحهٔ فعلی (مثلاً تنظیمات یا مخاطبین) را باز می‌کند.</string>
+    <string name="MainTabsDisplayMode">حالت نمایش نوار پایین</string>
+    <string name="MainTabsDisplayModeShow">نمایش</string>
+    <string name="MainTabsDisplayModeHide">پنهان</string>
+    <string name="MainTabsDisplayModeFloating">شناور</string>
 </resources>

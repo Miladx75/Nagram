@@ -272,12 +272,8 @@ private final AbstractConfigCell defaultHlsVideoQualityRow = cellGroup.appendCel
 
     private final AbstractConfigCell disableDialogsFloatingButtonRow = cellGroup.appendCell(new ConfigCellTextCheck(NaConfig.INSTANCE.getDisableDialogsFloatingButton()));
     private final AbstractConfigCell disablePredictiveBackAnimationRow = cellGroup.appendCell(new ConfigCellTextCheck(NaConfig.INSTANCE.getDisablePredictiveBackAnimation()));
-    private final AbstractConfigCell mainTabsStyleRow = cellGroup.appendCell(new ConfigCellSelectBox(null, NaConfig.INSTANCE.getMainTabsStyle(),
-            new String[]{
-                    LocaleController.getString(R.string.Default),
-                    LocaleController.getString(R.string.MainTabsStyleTextFree),
-                    LocaleController.getString(R.string.Disable),
-            }, null));
+    // Nagram XF: "Customize Bottom Tabs" replaces the old main tabs style picker (titles and Show/Hide/Floating live there)
+    private final AbstractConfigCell mainTabsCustomizeRow = cellGroup.appendCell(new ConfigCellCustom("MainTabsCustomize", CellGroup.ITEM_TYPE_TEXT_SETTINGS_CELL, true));
     private final AbstractConfigCell hideTabBarPermissionWarningsRow = cellGroup.appendCell(new ConfigCellTextCheck(NaConfig.INSTANCE.getHideTabBarPermissionWarnings()));
     private final AbstractConfigCell showRecentChatsOnTabLongPressRow = cellGroup.appendCell(new ConfigCellTextCheck(NaConfig.INSTANCE.getShowRecentChatsOnTabLongPress()));
     private final AbstractConfigCell customDialogsMenuRow = cellGroup.appendCell(new ConfigCellSelectBox(NaConfig.INSTANCE.getCustomDialogsMenu().getKey(), null, null, () -> {
@@ -520,6 +516,8 @@ private final AbstractConfigCell defaultHlsVideoQualityRow = cellGroup.appendCel
                     });
                 } else if (position == cellGroup.rows.indexOf(llmSettingsRow)) {
                     presentFragment(new NekoLLMSettingsActivity());
+                } else if (position == cellGroup.rows.indexOf(mainTabsCustomizeRow)) {
+                    presentFragment(new MainTabsCustomizeActivity());
                 } else if (position == cellGroup.rows.indexOf(doNotTranslateRow)) {
                     presentFragment(new org.telegram.ui.RestrictedLanguagesSelectActivity());
                 } else if (position == cellGroup.rows.indexOf(nameOrderRow)) {
@@ -877,6 +875,8 @@ private final AbstractConfigCell defaultHlsVideoQualityRow = cellGroup.appendCel
                             textCell.setTextAndValue(LocaleController.getString(R.string.TransInputToLang), NekoXConfig.formatLang(NekoConfig.translateInputLang.String()), divider);
                         } else if (position == cellGroup.rows.indexOf(llmSettingsRow)) {
                             textCell.setTextAndValue(LocaleController.getString("LLMTranslatorSettings", R.string.LLMTranslatorSettings), "", divider);
+                        } else if (position == cellGroup.rows.indexOf(mainTabsCustomizeRow)) {
+                            textCell.setTextAndValue(LocaleController.getString(R.string.MainTabsCustomize), "", divider);
                         } else if (position == cellGroup.rows.indexOf(doNotTranslateRow)) {
                             textCell.setTextAndValue(LocaleController.getString(R.string.DoNotTranslate), "", divider);
                         }

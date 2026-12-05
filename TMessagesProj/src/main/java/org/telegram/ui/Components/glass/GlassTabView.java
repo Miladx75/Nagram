@@ -700,6 +700,18 @@ public class GlassTabView extends FrameLayout implements MainTabsLayout.Tab, Fac
         checkPlayAnimation(false);
     }
 
+    /** Nagram XF: a fixed (non-animated) icon, used by the bottom bar's search button preview. */
+    public void setIcon(@DrawableRes int iconRes) {
+        tabAnimation = null;
+        tabAnimationBot = null;
+        lastIconAnimationRaw = 0;
+        lastBotIconId = 0;
+        iconAtRest = false;
+        imageView.clearAnimationDrawable();
+        imageView.setImageResource(iconRes);
+        applyColors();
+    }
+
     public void setText(CharSequence text) {
         textView.setText(text);
     }
