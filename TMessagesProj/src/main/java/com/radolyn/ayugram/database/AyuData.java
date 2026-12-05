@@ -225,7 +225,7 @@ public class AyuData {
         });
     }
 
-    private static synchronized void importDatabase(File sourceFile) throws Exception {
+    public static synchronized void importDatabase(File sourceFile) throws Exception {
         if (!sourceFile.isFile()) {
             throw new IOException("Ayu database import file does not exist");
         }
@@ -528,12 +528,30 @@ public class AyuData {
         return size;
     }
 
-    public static void loadSizes(NekoExperimentalSettingsActivity bf) {
+    /** Measures the database and the Saved Attachments folder, then runs {@code onLoaded} (may be null) on the UI thread. */
+    public static void loadSizes(Runnable onLoaded) {
         Utilities.globalQueue.postRunnable(() -> {
             dbSize = getDatabaseSize();
             attachmentsSize = getAttachmentsDirSize();
             totalSize = dbSize + attachmentsSize;
-            AndroidUtilities.runOnUIThread(bf::refreshAyuDataSize, 500);
+            if (onLoaded != null) {
+                AndroidUtilities.runOnUIThread(onLoaded, 500);
+            }
         });
+    }
+
+    public static long getAyuDatabaseSize() {
+        return getDatabaseSize();
+    }
+
+    /** True when {@code file} holds any table this fork can merge rows from. */
+    public static boolean hasMergeableData(File file) {
+        try (SQLiteDatabase imported = SQLiteDatabase.openDatabase(file.getAbsolutePath(), null, SQLiteDatabase.OPEN_READONLY)) {
+            return hasTable(imported, "DeletedMessage") || hasTable(imported, "EditedMessage")
+                    || hasTable(imported, "DeletedDialog") || hasTable(imported, "LastSeenEntity");
+        } catch (Exception e) {
+            FileLog.e("hasMergeableData", e);
+            return false;
+        }
     }
 }

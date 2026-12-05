@@ -2203,6 +2203,11 @@ public class MessagesStorage extends BaseController {
     }
 
     public void clearLocalDatabase() {
+        clearLocalDatabase(false, null);
+    }
+
+    /** Nagram XF: {@code onComplete} runs on the UI thread once the local database is cleared. */
+    public void clearLocalDatabase(boolean restart, Runnable onComplete) {
         storageQueue.postRunnable(() -> {
             SQLiteCursor cursor = null;
             SQLitePreparedStatement state5 = null;
@@ -2347,6 +2352,19 @@ public class MessagesStorage extends BaseController {
                     cursor.dispose();
                 }
                 reset();
+                if (restart || onComplete != null) {
+                    AndroidUtilities.runOnUIThread(() -> {
+                        try {
+                            if (onComplete != null) {
+                                onComplete.run();
+                            }
+                        } finally {
+                            if (restart) {
+                                tw.nekomimi.nekogram.helpers.AppRestartHelper.triggerRebirth(ApplicationLoader.applicationContext, new android.content.Intent(ApplicationLoader.applicationContext, org.telegram.ui.LaunchActivity.class));
+                            }
+                        }
+                    });
+                }
             }
         });
     }
