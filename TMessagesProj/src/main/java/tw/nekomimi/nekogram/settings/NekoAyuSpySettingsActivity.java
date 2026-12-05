@@ -113,6 +113,19 @@ public class NekoAyuSpySettingsActivity extends BaseNekoXfSettingsActivity {
     private final AbstractConfigCell saveDeletedMessageInBotChatRow = cellGroup.appendCell(new ConfigCellTextCheck(NaConfig.INSTANCE.getSaveDeletedMessageForBot()));
     // this fork: keep chats that were deleted or left in the chat list (Nagram XF has no such switch)
     private final AbstractConfigCell keepDeletedDialogsRow = cellGroup.appendCell(new ConfigCellTextCheck(NaConfig.INSTANCE.getKeepDeletedDialogs(), getString(R.string.KeepDeletedDialogsHint)));
+    // AyuGram 2026-10 (as ported in Nagram XF): saved deleted messages show up in the chat search and the profile's shared media
+    private final AbstractConfigCell showDeletedInChatSearchRow = cellGroup.appendCell(new ConfigCellTextCheck(NaConfig.INSTANCE.getShowDeletedInChatSearch()));
+    private final AbstractConfigCell showDeletedInSharedMediaRow = cellGroup.appendCell(new ConfigCellTextCheck(NaConfig.INSTANCE.getShowDeletedInSharedMedia(), getString(R.string.ShowDeletedInSharedMediaHint)));
+    // entinyGram Anti-deletion > One-time media
+    private final AbstractConfigCell dividerOneTime = cellGroup.appendCell(new ConfigCellDivider());
+    private final AbstractConfigCell headerOneTime = cellGroup.appendCell(new ConfigCellHeader(getString(R.string.OneTimeHeader)));
+    private final AbstractConfigCell oneTimePeekRow = cellGroup.appendCell(new ConfigCellTextCheck(NaConfig.INSTANCE.getOneTimePeek(), getString(R.string.OneTimePeekInfo)));
+    private final AbstractConfigCell keepViewOnceMediaRow = cellGroup.appendCell(new ConfigCellTextCheck(NaConfig.INSTANCE.getKeepViewOnceMedia()));
+    private final AbstractConfigCell keepTimedMessagesRow = cellGroup.appendCell(new ConfigCellTextCheck(NaConfig.INSTANCE.getKeepTimedMessages()));
+    private final AbstractConfigCell keepSecretMediaRow = cellGroup.appendCell(new ConfigCellTextCheck(NaConfig.INSTANCE.getKeepSecretMedia()));
+    private final AbstractConfigCell keepSelfDestructTextRow = cellGroup.appendCell(new ConfigCellTextCheck(NaConfig.INSTANCE.getKeepSelfDestructText()));
+    private final AbstractConfigCell autoSaveOneTimeRow = cellGroup.appendCell(new ConfigCellTextCheck(NaConfig.INSTANCE.getAutoSaveOneTime()));
+    private final AbstractConfigCell viewOnceShowNormalRow = cellGroup.appendCell(new ConfigCellTextCheck(NaConfig.INSTANCE.getViewOnceShowNormal()));
     private final AbstractConfigCell dividerAttachmentsSection = cellGroup.appendCell(new ConfigCellDivider());
     private final AbstractConfigCell saveAttachmentsRow = cellGroup.appendCell(new ConfigCellCustom("SaveAttachmentsRow", CellGroup.ITEM_TYPE_TEXT_CHECK, true, R.string.MessageSavingSaveMedia));
     private final AbstractConfigCell attachmentFolderRow = cellGroup.appendCell(new ConfigCellCustom("AttachmentFolderRow", CellGroup.ITEM_TYPE_TEXT_SETTINGS_CELL, true, R.string.AttachmentFolder));

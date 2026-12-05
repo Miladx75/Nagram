@@ -1309,13 +1309,34 @@ public class FileLoader extends BaseController {
             }
         } else {
             if (MessageObject.getMedia(message) instanceof TLRPC.TL_messageMediaDocument) {
-                return getPathToAttach(MessageObject.getMedia(message).document, null, forceCache || MessageObject.getMedia(message).ttl_seconds != 0, useFileDatabaseQueue);
+                // entinyGram: kept one-time media is looked up outside the cache too (+ its .enc copy)
+                boolean ayuPreserveMedia = MessageObject.getMedia(message).ttl_seconds != 0 && com.radolyn.ayugram.utils.AyuSelfDestruct.shouldPreserveMedia(MessageObject.getDialogId(message));
+                File res = getPathToAttach(MessageObject.getMedia(message).document, null, forceCache || (MessageObject.getMedia(message).ttl_seconds != 0 && !ayuPreserveMedia), useFileDatabaseQueue);
+                if (ayuPreserveMedia && res != null && !res.exists()) {
+                    File encRes = new File(res.getPath() + ".enc");
+                    if (encRes.exists()) return encRes;
+                    File cacheRes = getPathToAttach(MessageObject.getMedia(message).document, null, true, useFileDatabaseQueue);
+                    if (cacheRes != null && cacheRes.exists()) return cacheRes;
+                    File encCacheRes = cacheRes == null ? null : new File(cacheRes.getPath() + ".enc");
+                    if (encCacheRes != null && encCacheRes.exists()) return encCacheRes;
+                }
+                return res;
             } else if (MessageObject.getMedia(message) instanceof TLRPC.TL_messageMediaPhoto) {
                 ArrayList<TLRPC.PhotoSize> sizes = MessageObject.getMedia(message).photo.sizes;
                 if (sizes.size() > 0) {
                     TLRPC.PhotoSize sizeFull = getClosestPhotoSizeWithSize(sizes, AndroidUtilities.getPhotoSize(true), false, null, true);
                     if (sizeFull != null) {
-                        return getPathToAttach(sizeFull, null, forceCache || MessageObject.getMedia(message).ttl_seconds != 0, useFileDatabaseQueue);
+                        boolean ayuPreserveMedia = MessageObject.getMedia(message).ttl_seconds != 0 && com.radolyn.ayugram.utils.AyuSelfDestruct.shouldPreserveMedia(MessageObject.getDialogId(message));
+                        File res = getPathToAttach(sizeFull, null, forceCache || (MessageObject.getMedia(message).ttl_seconds != 0 && !ayuPreserveMedia), useFileDatabaseQueue);
+                        if (ayuPreserveMedia && res != null && !res.exists()) {
+                            File encRes = new File(res.getPath() + ".enc");
+                            if (encRes.exists()) return encRes;
+                            File cacheRes = getPathToAttach(sizeFull, null, true, useFileDatabaseQueue);
+                            if (cacheRes != null && cacheRes.exists()) return cacheRes;
+                            File encCacheRes = cacheRes == null ? null : new File(cacheRes.getPath() + ".enc");
+                            if (encCacheRes != null && encCacheRes.exists()) return encCacheRes;
+                        }
+                        return res;
                     }
                 }
             } else if (MessageObject.getMedia(message) instanceof TLRPC.TL_messageMediaWebPage) {

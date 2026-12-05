@@ -1791,6 +1791,64 @@ object NaConfig {
             ConfigItem.configTypeInt,
             0
         )
+    // entinyGram one-time media (SAVE_VIEW_ONCE_MEDIA, SAVE_TIMED_MESSAGES, SAVE_SELF_DESTRUCT_MEDIA, SAVE_SELF_DESTRUCT_TEXT,
+    // ONE_TIME_PEEK, AUTO_SAVE_ONE_TIME, VIEW_ONCE_SHOW_NORMAL). Here they only act while Save Deleted Messages is on; the
+    // keep / peek ones default on because the AyuGram code kept all of it before these switches existed.
+    val keepViewOnceMedia =
+        addConfig(
+            "KeepViewOnceMedia",
+            ConfigItem.configTypeBool,
+            true
+        )
+    val keepTimedMessages =
+        addConfig(
+            "KeepTimedMessages",
+            ConfigItem.configTypeBool,
+            true
+        )
+    val keepSecretMedia =
+        addConfig(
+            "KeepSecretMedia",
+            ConfigItem.configTypeBool,
+            true
+        )
+    val keepSelfDestructText =
+        addConfig(
+            "KeepSelfDestructText",
+            ConfigItem.configTypeBool,
+            true
+        )
+    val oneTimePeek =
+        addConfig(
+            "OneTimePeek",
+            ConfigItem.configTypeBool,
+            true
+        )
+    val autoSaveOneTime =
+        addConfig(
+            "AutoSaveOneTime",
+            ConfigItem.configTypeBool,
+            false
+        )
+    val viewOnceShowNormal =
+        addConfig(
+            "ViewOnceShowNormal",
+            ConfigItem.configTypeBool,
+            false
+        )
+    // AyuGram 2026-10 (Nagram XF port): saved deleted messages in the in-chat search and deleted media in shared media
+    val showDeletedInChatSearch =
+        addConfig(
+            "ShowDeletedInChatSearch",
+            ConfigItem.configTypeBool,
+            true
+        )
+    val showDeletedInSharedMedia =
+        addConfig(
+            "ShowDeletedInSharedMedia",
+            ConfigItem.configTypeBool,
+            true
+        )
     val regexFiltersMaskMessages =
         addConfig(
             "RegexFiltersMaskMessages",

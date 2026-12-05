@@ -12,6 +12,7 @@ import com.radolyn.ayugram.messages.AyuMessagesController;
 
 import org.telegram.messenger.AndroidUtilities;
 import org.telegram.messenger.FileLog;
+import org.telegram.messenger.MediaDataController;
 import org.telegram.messenger.MessageObject;
 import org.telegram.messenger.MessagesController;
 import org.telegram.messenger.MessagesStorage;
@@ -213,6 +214,203 @@ public abstract class AyuHistoryHook {
             } else {
                 return Integer.compare(aId, bId);
             }
+        }
+    }
+
+    // ---------------------------------------------------------------- Nagram XF port (AyuGram 2026-10)
+
+    /**
+     * Saved deleted messages whose text matches, merged into the in-chat search results.
+     *
+     * @param topicId when not 0 only that topic is searched
+     * @return matches, newest id first; empty on error
+     */
+    public static ArrayList<MessageObject> searchDeletedMessages(int currentAccount, long dialogId, long topicId, String query, int limit) {
+        ArrayList<MessageObject> result = new ArrayList<>();
+        if (TextUtils.isEmpty(query) || dialogId == 0) {
+            return result;
+        }
+        try {
+            long clientUserId = UserConfig.getInstance(currentAccount).clientUserId;
+            List<DeletedMessageFull> found = topicId != 0
+                    ? AyuMessagesController.getInstance().searchByTextTopic(clientUserId, dialogId, topicId, query, limit)
+                    : AyuMessagesController.getInstance().searchByText(clientUserId, dialogId, query, limit);
+            if (found == null || found.isEmpty()) {
+                return result;
+            }
+            for (DeletedMessageFull full : found) {
+                if (!hasContent(full)) {
+                    continue;
+                }
+                try {
+                    TLRPC.TL_message msg = map(full, currentAccount);
+                    msg.dialog_id = dialogId;
+                    MessageObject messageObject = new MessageObject(currentAccount, msg, true, false);
+                    messageObject.createStrippedThumb();
+                    result.add(messageObject);
+                } catch (Exception e) {
+                    FileLog.e("AyuHistoryHook.searchDeletedMessages#map", e);
+                }
+            }
+        } catch (Exception e) {
+            FileLog.e("AyuHistoryHook.searchDeletedMessages", e);
+        }
+        return result;
+    }
+
+    /** Nagram XF AyuHistoryPagination.mediaRange: the id range of deleted messages that belongs to this media page. */
+    private static int[] mediaRange(int maxId, int minId, int pageMinId, int pageMaxId, boolean edgeReached) {
+        boolean open = edgeReached || pageMinId > pageMaxId;
+        if (minId != 0) {
+            return new int[]{minId, open ? Integer.MAX_VALUE : pageMaxId};
+        }
+        return new int[]{open ? 0 : pageMinId, maxId == 0 ? Integer.MAX_VALUE : maxId};
+    }
+
+    /**
+     * Adds saved deleted media to a shared media page (profile Media / Files / Links / Music / Voice tabs):
+     * deleted messages in this page's id range whose media type matches the tab.
+     *
+     * @param type {@code MediaDataController.MEDIA_*}
+     */
+    public static void injectDeletedMedia(
+            int currentAccount, TLRPC.messages_Messages messagesRes,
+            long dialogId, long topicId, int type, int maxId, int minId, boolean topReached
+    ) {
+        if (messagesRes == null || messagesRes.messages == null) {
+            return;
+        }
+        try {
+            long clientUserId = UserConfig.getInstance(currentAccount).clientUserId;
+            AyuMessagesController ayuController = AyuMessagesController.getInstance();
+
+            Set<Integer> existingIds = new HashSet<>();
+            int pageMinId = Integer.MAX_VALUE;
+            int pageMaxId = Integer.MIN_VALUE;
+            for (int i = 0; i < messagesRes.messages.size(); i++) {
+                int id = messagesRes.messages.get(i).id;
+                existingIds.add(id);
+                if (id > 0) {
+                    if (id < pageMinId) pageMinId = id;
+                    if (id > pageMaxId) pageMaxId = id;
+                }
+            }
+
+            int[] range = mediaRange(maxId, minId, pageMinId, pageMaxId, topReached);
+            if (range[0] > range[1]) {
+                return;
+            }
+
+            List<DeletedMessageFull> deleted = topicId != 0
+                    ? ayuController.getTopicMessages(clientUserId, dialogId, topicId, range[0], range[1], 200)
+                    : ayuController.getMessages(clientUserId, dialogId, range[0], range[1], 200);
+            if (deleted == null || deleted.isEmpty()) {
+                return;
+            }
+
+            ArrayList<TLRPC.Message> injected = new ArrayList<>();
+            Set<Long> groupIds = new HashSet<>();
+            for (DeletedMessageFull full : deleted) {
+                if (!hasContent(full) || existingIds.contains(full.message.messageId)) {
+                    continue;
+                }
+                TLRPC.TL_message msg;
+                try {
+                    msg = map(full, currentAccount);
+                } catch (Exception e) {
+                    FileLog.e("AyuHistoryHook.injectDeletedMedia#map", e);
+                    continue;
+                }
+                if (MediaDataController.getMediaType(msg) != type) {
+                    continue;
+                }
+                existingIds.add(msg.id);
+                injected.add(msg);
+                if (msg.grouped_id != 0) {
+                    groupIds.add(msg.grouped_id);
+                }
+            }
+
+            // a whole album is added, or only one of its items shows in the grid
+            if (!groupIds.isEmpty()) {
+                for (DeletedMessageFull full : ayuController.getMessagesGroupedIn(clientUserId, dialogId, new ArrayList<>(groupIds))) {
+                    if (!hasContent(full) || existingIds.contains(full.message.messageId)) {
+                        continue;
+                    }
+                    TLRPC.TL_message msg;
+                    try {
+                        msg = map(full, currentAccount);
+                    } catch (Exception e) {
+                        FileLog.e("AyuHistoryHook.injectDeletedMedia#map", e);
+                        continue;
+                    }
+                    if (MediaDataController.getMediaType(msg) != type) {
+                        continue;
+                    }
+                    existingIds.add(msg.id);
+                    injected.add(msg);
+                }
+            }
+
+            if (injected.isEmpty()) {
+                return;
+            }
+
+            ArrayList<Long> usersToLoad = new ArrayList<>();
+            ArrayList<Long> chatsToLoad = new ArrayList<>();
+            for (TLRPC.Message msg : injected) {
+                msg.dialog_id = dialogId;
+                messagesRes.messages.add(msg);
+                MessagesStorage.addUsersAndChatsFromMessage(msg, usersToLoad, chatsToLoad, null);
+            }
+            appendUsersAndChats(currentAccount, messagesRes, usersToLoad, chatsToLoad);
+
+            // the shared media page renders by date, newest first
+            messagesRes.messages.sort((a, b) -> {
+                int byDate = Integer.compare(b.date, a.date);
+                return byDate != 0 ? byDate : Integer.compare(b.id, a.id);
+            });
+            messagesRes.count = Math.max(messagesRes.count, messagesRes.messages.size());
+        } catch (Exception e) {
+            FileLog.e("AyuHistoryHook.injectDeletedMedia", e);
+        }
+    }
+
+    /** Users and chats the injected messages refer to, so the cells have their sender. */
+    private static void appendUsersAndChats(
+            int currentAccount, TLRPC.messages_Messages messagesRes,
+            ArrayList<Long> usersToLoad, ArrayList<Long> chatsToLoad
+    ) {
+        MessagesController messagesController = MessagesController.getInstance(currentAccount);
+        Set<Long> existingUsers = new HashSet<>();
+        for (int i = 0; i < messagesRes.users.size(); i++) {
+            existingUsers.add(messagesRes.users.get(i).id);
+        }
+        Set<Long> existingChats = new HashSet<>();
+        for (int i = 0; i < messagesRes.chats.size(); i++) {
+            existingChats.add(messagesRes.chats.get(i).id);
+        }
+        try {
+            for (Long uid : usersToLoad) {
+                if (!existingUsers.add(uid)) continue;
+                TLRPC.User user = messagesController.getUser(uid);
+                if (user != null) {
+                    messagesRes.users.add(user);
+                }
+            }
+        } catch (Exception e) {
+            FileLog.e(e);
+        }
+        try {
+            for (Long cid : chatsToLoad) {
+                if (!existingChats.add(cid)) continue;
+                TLRPC.Chat chat = messagesController.getChat(cid);
+                if (chat != null) {
+                    messagesRes.chats.add(chat);
+                }
+            }
+        } catch (Exception e) {
+            FileLog.e(e);
         }
     }
 

@@ -28,6 +28,20 @@ public interface DeletedMessageDao {
     @Query("SELECT mediaPath FROM deletedmessage WHERE userId = :userId AND dialogId = :dialogId AND messageId = :messageId LIMIT 1")
     String getMediaPath(long userId, long dialogId, int messageId);
 
+    // Nagram XF: in-chat search over saved deleted messages (AyuGram 2026-10)
+    @Transaction
+    @Query("SELECT * FROM deletedmessage WHERE userId = :userId AND dialogId = :dialogId " +
+            "AND text IS NOT NULL AND text != '' AND text LIKE '%' || :query || '%' ESCAPE '\\' " +
+            "ORDER BY messageId DESC LIMIT :limit")
+    List<DeletedMessageFull> searchByText(long userId, long dialogId, String query, int limit);
+
+    @Transaction
+    @Query("SELECT * FROM deletedmessage WHERE userId = :userId AND dialogId = :dialogId " +
+            "AND (:topicId = 0 OR topicId = :topicId) " +
+            "AND text IS NOT NULL AND text != '' AND text LIKE '%' || :query || '%' ESCAPE '\\' " +
+            "ORDER BY messageId DESC LIMIT :limit")
+    List<DeletedMessageFull> searchByTextTopic(long userId, long dialogId, long topicId, String query, int limit);
+
     @Transaction
     @Query("SELECT * FROM deletedmessage WHERE userId = :userId AND dialogId = :dialogId AND :startId <= messageId AND messageId <= :endId ORDER BY messageId LIMIT :limit")
     List<DeletedMessageFull> getMessages(long userId, long dialogId, long startId, long endId, int limit);

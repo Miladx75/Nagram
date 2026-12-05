@@ -84,6 +84,21 @@
     <string name="AttachmentFolderSizeLimitInfo">وقتی حجم پوشه پیوست‌های ذخیره‌شده از سقف بیشتر شود، قدیمی‌ترین فایل‌ها پاک می‌شوند. متن پیام‌ها باقی می‌ماند.</string>
     <string name="KeepDeletedDialogs">نگه‌داشتن گفتگوهای حذف‌شده</string>
     <string name="KeepDeletedDialogsHint">گفتگوهایی که طرف مقابل حذف کرده در فهرست گفتگوها می‌مانند</string>
+    <!-- entinyGram one-time media -->
+    <string name="OneTimeHeader">رسانه یک‌بارمصرف</string>
+    <string name="OneTimePeek">علامت‌گذاری نشود به‌عنوان دیده‌شده</string>
+    <string name="OneTimePeekInfo">باز کردن رسانه یک‌بارمصرف به فرستنده اطلاع نمی‌دهد. هر زمان خواستید مطلع شود از «علامت‌گذاری به‌عنوان دیده‌شده» در منوی پیام استفاده کنید.</string>
+    <string name="OneTimeMarkViewed">علامت‌گذاری به‌عنوان دیده‌شده</string>
+    <string name="KeepViewOnceMedia">نگه داشتن رسانه یک‌بار مشاهده</string>
+    <string name="KeepTimedMessages">نگه داشتن پیام‌های زمان‌دار</string>
+    <string name="KeepSecretMedia">نگه داشتن رسانه مخفی</string>
+    <string name="KeepSelfDestructText">نگه داشتن متن خودمخرب</string>
+    <string name="AutoSaveOneTime">ذخیره خودکار رسانه یک‌بار مشاهده</string>
+    <string name="ViewOnceShowNormal">به‌جای پشت سر گذاشتن آشکارسازی یک‌باره، به‌صورت عکس معمولی نشان بده</string>
+    <!-- AyuGram 2026-10: deleted messages in chat search and shared media -->
+    <string name="ShowDeletedInChatSearch">پیام‌های حذف‌شده در جستجوی گفتگو</string>
+    <string name="ShowDeletedInSharedMedia">رسانه‌های حذف‌شده در پروفایل گفتگو</string>
+    <string name="ShowDeletedInSharedMediaHint">عکس‌ها، ویدیوها و فایل‌های حذف‌شدهٔ ذخیره‌شده در پروفایل گفتگو نمایش داده می‌شوند</string>
     <string name="DeletedIconStyle">آیکون پیام حذف‌شده</string>
     <string name="DeletedIconColor">رنگ آیکون پیام حذف‌شده</string>
     <string name="DeletedIconStyleDefault">سطل زباله (پیش‌فرض)</string>

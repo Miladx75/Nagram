@@ -8942,6 +8942,8 @@ public class SharedMediaLayout extends FrameLayout implements Theme.Colorable, N
                     msg.quick_reply_shortcut_id = omsg.quick_reply_shortcut_id;
                     msg.effect = omsg.effect;
                     msg.noforwards = omsg.noforwards;
+                    // AyuGram (Nagram XF): the deleted flag has to be copied, or the media viewer loses its forward / save restrictions
+                    msg.ayuDeleted = omsg.ayuDeleted;
                     msg.invert_media = omsg.invert_media;
                     msg.offline = omsg.offline;
                     msg.factcheck = omsg.factcheck;

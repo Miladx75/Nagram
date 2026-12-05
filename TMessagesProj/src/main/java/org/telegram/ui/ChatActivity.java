@@ -1741,6 +1741,7 @@ public class ChatActivity extends BaseFragment implements
 
     MessagePreviewView forwardingPreviewView;
 
+    private MessageObject ayuOneTimeSaveObject;
     private PhotoViewer.PhotoViewerProvider photoViewerProvider = new PhotoViewer.EmptyPhotoViewerProvider() {
 
         @Override
@@ -1752,6 +1753,15 @@ public class ChatActivity extends BaseFragment implements
         public boolean validateGroupId(long groupId) {
             MessageObject.GroupedMessages groupedMessages = groupedMessagesMap.get(groupId);
             return groupedMessages != null && groupedMessages.messages.size() > 1;
+        }
+
+        // entinyGram: "Show as a regular photo" skips SecretMediaViewer, so closing the photo viewer is the auto-save trigger
+        @Override
+        public void onClose() {
+            if (ayuOneTimeSaveObject != null) {
+                com.radolyn.ayugram.utils.AyuSelfDestruct.autoSave(ChatActivity.this, ayuOneTimeSaveObject);
+                ayuOneTimeSaveObject = null;
+            }
         }
     };
     private PhotoViewer.PhotoViewerProvider photoViewerPaidMediaProvider = new PhotoViewer.EmptyPhotoViewerProvider() {
@@ -17415,7 +17425,8 @@ public class ChatActivity extends BaseFragment implements
         if (messageObject == null || messageObject.isOut() || !messageObject.isSecretMedia() || messageObject.messageOwner.destroyTime != 0 || messageObject.messageOwner.ttl <= 0) {
             return null;
         }
-        if (NaConfig.INSTANCE.getEnableSaveDeletedMessages().Bool() && !force) {
+        // entinyGram "Do not mark as viewed" (was: always while Save Deleted Messages is on)
+        if (!force && com.radolyn.ayugram.utils.AyuSelfDestruct.shouldSkipViewed(dialog_id)) {
             return null;
         }
         if (readNow) {
@@ -17451,8 +17462,9 @@ public class ChatActivity extends BaseFragment implements
         if (messageObject == null || messageObject.isOut() || !messageObject.isSecretMedia() || messageObject.messageOwner.ttl != 0x7FFFFFFF) {
             return null;
         }
-        if (NaConfig.INSTANCE.getEnableSaveDeletedMessages().Bool() && !force) {
-            return null;
+        // entinyGram "Keep view-once media" / "Keep secret media" (+ "Auto-save view-once media" when the viewer closes)
+        if (!force && com.radolyn.ayugram.utils.AyuSelfDestruct.shouldPreserveMedia(dialog_id)) {
+            return com.radolyn.ayugram.utils.AyuSelfDestruct.shouldAutoSaveOneTime(dialog_id, messageObject) ? () -> com.radolyn.ayugram.utils.AyuSelfDestruct.autoSave(this, messageObject) : null;
         }
         final long taskId = getMessagesController().createDeleteShowOnceTask(dialog_id, messageObject.getId());
         messageObject.forceExpired = true;
@@ -21259,6 +21271,13 @@ public class ChatActivity extends BaseFragment implements
                             canSave = true;
                         }
                     }
+                    final boolean ayuOneTimeNormal = com.radolyn.ayugram.utils.AyuSelfDestruct.shouldBypassOneTimeGate(messageObject.getDialogId()) && messageObject.isSecretMedia();
+                    if (!canSave && ayuOneTimeNormal) {
+                        File f = FileLoader.getInstance(currentAccount).getPathToMessage(messageObject.messageOwner, true, true);
+                        if (f != null && f.exists()) {
+                            canSave = true;
+                        }
+                    }
                     if (canSave) {
                         if (messageObject.getDocument() != null) {
                             String mime = messageObject.getDocument().mime_type;
@@ -21269,7 +21288,7 @@ public class ChatActivity extends BaseFragment implements
                                 return 21;
                             }
                         }
-                        if (NekoXConfig.disableFlagSecure || messageObject.messageOwner.ttl <= 0) {
+                        if (NekoXConfig.disableFlagSecure || messageObject.messageOwner.ttl <= 0 || ayuOneTimeNormal) {
                             return 4;
                         }
                     }
@@ -34119,7 +34138,11 @@ public class ChatActivity extends BaseFragment implements
                 if (message.messageOwner.ttl > 0 || message.isVoiceOnce() || message.isRoundOnce()) {
                     boolean isExpiredVideo = AyuMessageUtils.isExpiredDocument(message);
                     boolean isExpiredPhoto = AyuMessageUtils.isExpiredPhoto(message);
-                    if (!isExpiredPhoto && message.isPhoto()) {
+                    // entinyGram: with "Show as a regular photo" the stock save item is offered instead
+                    boolean ayuStockSave = com.radolyn.ayugram.utils.AyuSelfDestruct.shouldBypassOneTimeGate(message.getDialogId()) && !message.isVoiceOnce() && !message.isRoundOnce();
+                    if (ayuStockSave) {
+                        // nothing: OPTION_SAVE_TO_GALLERY comes from getMessageType
+                    } else if (!isExpiredPhoto && message.isPhoto()) {
                         items.add(0, LocaleController.getString(R.string.SaveToGallery));
                         options.add(0, AyuConstants.OPTION_TTL_SAVE);
                         icons.add(0, R.drawable.msg_gallery);
@@ -34133,6 +34156,19 @@ public class ChatActivity extends BaseFragment implements
                         items.add(idx, LocaleController.getString(R.string.BurnTtlMessage));
                         options.add(idx, AyuConstants.OPTION_TTL);
                         icons.add(idx, R.drawable.burn_solar);
+                    }
+                    // entinyGram one-time media items
+                    if (message.isSecretMedia() && com.radolyn.ayugram.utils.AyuSelfDestruct.shouldPreserveMedia(message.getDialogId()) && !isExpiredVideo && !isExpiredPhoto) {
+                        int idx = options.isEmpty() ? 0 : options.size() - 1;
+                        items.add(idx, LocaleController.getString(R.string.ShareFile));
+                        options.add(idx, AyuConstants.OPTION_TTL_SHARE);
+                        icons.add(idx, R.drawable.msg_share);
+                        if (NaConfig.INSTANCE.getOneTimePeek().Bool() && !message.isOut()) {
+                            idx = options.isEmpty() ? 0 : options.size() - 1;
+                            items.add(idx, LocaleController.getString(R.string.OneTimeMarkViewed));
+                            options.add(idx, AyuConstants.OPTION_MARK_VIEWED);
+                            icons.add(idx, R.drawable.msg_seen);
+                        }
                     }
                 }
             }
@@ -36409,6 +36445,12 @@ public class ChatActivity extends BaseFragment implements
                 path = f.getPath();
             }
         }
+        if (TextUtils.isEmpty(path) && com.radolyn.ayugram.utils.AyuSelfDestruct.shouldPreserveMedia(messageObject.getDialogId()) && messageObject.isSecretMedia()) {
+            File f = FileLoader.getInstance(currentAccount).getPathToMessage(messageObject.messageOwner, true, true);
+            if (f != null && f.exists()) {
+                path = f.getPath();
+            }
+        }
         if (TextUtils.isEmpty(path) && messageObject.cachedQuality != null && messageObject.cachedQuality.isCached()) {
             File f = new File(messageObject.cachedQuality.uri.getPath());
             if (f != null && f.exists()) {
@@ -36483,6 +36525,15 @@ public class ChatActivity extends BaseFragment implements
 
                 final MessageObject burnMessage = selectedObject;
                 Utilities.globalQueue.postRunnable(() -> sendSecretMediaDelete(burnMessage, true), 1000);
+                BotWebViewVibrationEffect.SELECTION_CHANGE.vibrate();
+                break;
+            }
+            case AyuConstants.OPTION_TTL_SHARE: {
+                com.radolyn.ayugram.utils.AyuSelfDestruct.share(this, selectedObject);
+                break;
+            }
+            case AyuConstants.OPTION_MARK_VIEWED: {
+                com.radolyn.ayugram.utils.AyuSelfDestruct.markViewed(selectedObject);
                 BotWebViewVibrationEffect.SELECTION_CHANGE.vibrate();
                 break;
             }
@@ -43036,7 +43087,7 @@ public class ChatActivity extends BaseFragment implements
 
         @Override
         public boolean needPlayMessage(ChatMessageCell cell, MessageObject messageObject, boolean muted) {
-            if (messageObject.isVoiceOnce() || messageObject.isRoundOnce()) {
+            if ((messageObject.isVoiceOnce() || messageObject.isRoundOnce()) && !com.radolyn.ayugram.utils.AyuSelfDestruct.shouldBypassOneTimeGate(messageObject.getDialogId())) {
                 if (secretVoicePlayer != null && secretVoicePlayer.isShown()) return false;
                 try {
                     AudioManager audioManager = (AudioManager) ApplicationLoader.applicationContext.getSystemService(Context.AUDIO_SERVICE);
@@ -45340,6 +45391,10 @@ public class ChatActivity extends BaseFragment implements
                     final int timestamp = message.getVideoStartsTimestamp();
                     message.forceSeekTo = (float) (timestamp / message.getDuration());
                 }
+                if (com.radolyn.ayugram.utils.AyuSelfDestruct.shouldReportOneTimeRead(message.getDialogId(), message)) {
+                    sendSecretMessageRead(message, true);
+                }
+                ayuOneTimeSaveObject = com.radolyn.ayugram.utils.AyuSelfDestruct.shouldAutoSaveOneTime(message.getDialogId(), message) ? message : null;
                 if (openPhotoViewerForMessage(cell, message) && messageMetricsView != null) messageMetricsView.feedAction(message, "open_media", org.telegram.messenger.FeedReports.mediaKind(message), null);
             } else if (message.type == MessageObject.TYPE_VIDEO) {
                 sendSecretMessageRead(message, true);

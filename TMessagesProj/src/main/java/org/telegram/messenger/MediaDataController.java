@@ -120,6 +120,7 @@ import java.util.regex.Pattern;
 import tw.nekomimi.nekogram.DialogConfig;
 import tw.nekomimi.nekogram.NekoConfig;
 import tw.nekomimi.nekogram.ui.PinnedStickerHelper;
+import com.radolyn.ayugram.proprietary.AyuHistoryHook;
 import xyz.nextalone.nagram.NaConfig;
 import xyz.nextalone.nagram.helper.ExternalStickerCacheHelper;
 
@@ -3705,6 +3706,9 @@ public class MediaDataController extends BaseController {
     public ArrayList<MessageObject> searchResultMessages = new ArrayList<>();
     public ArrayList<MessageObject> searchServerResultMessages = new ArrayList<>();
     public ArrayList<MessageObject> searchLocalResultMessages = new ArrayList<>();
+    // AyuGram (Nagram XF port): saved deleted messages that match, merged in updateSearchResults
+    public ArrayList<MessageObject> searchDeletedResultMessages = new ArrayList<>();
+    private final AtomicInteger deletedSearchGeneration = new AtomicInteger();
     private SparseArray<MessageObject>[] searchServerResultMessagesMap = new SparseArray[]{new SparseArray<>(), new SparseArray<>()};
     private ArrayList<MessageObject> deletedFromResultMessages = new ArrayList<>();
     private String lastSearchQuery;
@@ -3733,6 +3737,14 @@ public class MediaDataController extends BaseController {
             MessageObject m = searchLocalResultMessages.get(i);
             if (id == m.getId()) {
                 searchLocalResultMessages.remove(i);
+                i--;
+            }
+        }
+        // AyuGram: removed here too, or the next updateSearchResults adds it back
+        for (int i = 0; i < searchDeletedResultMessages.size(); ++i) {
+            MessageObject m = searchDeletedResultMessages.get(i);
+            if (id == m.getId()) {
+                searchDeletedResultMessages.remove(i);
                 i--;
             }
         }
@@ -3799,6 +3811,49 @@ public class MediaDataController extends BaseController {
                 messageIds.add(m.getId());
             }
         }
+        // --- AyuGram hook: saved deleted messages also appear in the in-chat search results
+        if (!searchDeletedResultMessages.isEmpty()) {
+            HashSet<String> keys = new HashSet<>();
+            for (int i = 0; i < searchResultMessages.size(); ++i) {
+                MessageObject m = searchResultMessages.get(i);
+                keys.add(m.getDialogId() + "_" + m.getId());
+            }
+            boolean addedAny = false;
+            for (int i = 0; i < searchDeletedResultMessages.size(); ++i) {
+                MessageObject m = searchDeletedResultMessages.get(i);
+                if (!keys.add(m.getDialogId() + "_" + m.getId())) {
+                    continue;
+                }
+                m.isSavedFiltered = true;
+                searchResultMessages.add(m);
+                addedAny = true;
+            }
+            if (addedAny) {
+                searchResultMessages.sort((a, b) -> compareAyuSearchMessages(a.messageOwner, b.messageOwner));
+            }
+        }
+        // --- AyuGram hook
+    }
+
+    /** Nagram XF AyuMessageUtils.compareMessages: newest first; secret-chat (negative) ids and mixed signs by date. */
+    private static int compareAyuSearchMessages(TLRPC.Message a, TLRPC.Message b) {
+        if (a == b) {
+            return 0;
+        }
+        if (a == null) {
+            return 1;
+        }
+        if (b == null) {
+            return -1;
+        }
+        if (a.id > 0 && b.id > 0) {
+            return Integer.compare(b.id, a.id);
+        }
+        if (a.id < 0 && b.id < 0) {
+            return Integer.compare(a.id, b.id);
+        }
+        int byDate = Integer.compare(b.date, a.date);
+        return byDate != 0 ? byDate : Integer.compare(b.id, a.id);
     }
 
     public int getMask() {
@@ -3817,9 +3872,11 @@ public class MediaDataController extends BaseController {
     }
 
     public void clearFoundMessageObjects() {
+        deletedSearchGeneration.incrementAndGet();
         searchResultMessages.clear();
         searchServerResultMessages.clear();
         searchLocalResultMessages.clear();
+        searchDeletedResultMessages.clear();
     }
 
     public boolean isMessageFound(int messageId, boolean mergeDialog) {
@@ -3844,10 +3901,14 @@ public class MediaDataController extends BaseController {
     }
 
     public int getSearchCount() {
+        int count;
         if (searchServerResultMessages.isEmpty()) {
-            return Math.max(Math.max(messagesSearchCount[0] + messagesSearchCount[1], messagesLocalSearchCount), searchServerResultMessages.size());
+            count = Math.max(Math.max(messagesSearchCount[0] + messagesSearchCount[1], messagesLocalSearchCount), searchServerResultMessages.size());
+        } else {
+            count = Math.max(messagesSearchCount[0] + messagesSearchCount[1], searchServerResultMessages.size());
         }
-        return Math.max(messagesSearchCount[0] + messagesSearchCount[1], searchServerResultMessages.size());
+        // AyuGram (Nagram XF): merged deleted results count too
+        return Math.max(count, searchResultMessages.size());
     }
 
     public void setSearchedPosition(int index) {
@@ -3945,6 +4006,48 @@ public class MediaDataController extends BaseController {
             searchLocalResultMessages.clear();
             searchServerResultMessagesMap[0].clear();
             searchServerResultMessagesMap[1].clear();
+            // --- AyuGram hook (Nagram XF): search the saved deleted messages of this chat too
+            int deletedRequest = deletedSearchGeneration.incrementAndGet();
+            searchDeletedResultMessages.clear();
+            if (NaConfig.INSTANCE.getEnableSaveDeletedMessages().Bool() && NaConfig.INSTANCE.getShowDeletedInChatSearch().Bool()
+                    && !DialogObject.isEncryptedDialog(dialogId) && reaction == null && !TextUtils.isEmpty(query)) {
+                final long deletedSearchTopicId = getMessagesController().isForum(dialogId) || getMessagesController().isMonoForum(dialogId) ? replyMessageId : 0;
+                final String deletedSearchQuery = query;
+                final int deletedSearchGuid = guid;
+                final long deletedSearchDialogId = dialogId;
+                final long deletedSearchMergeDialogId = mergeDialogId;
+                final long deletedSearchSenderId = user != null ? user.id : chat != null ? -chat.id : 0;
+                Utilities.searchQueue.postRunnable(() -> {
+                    if (deletedSearchGeneration.get() != deletedRequest) return;
+                    ArrayList<MessageObject> deletedResults = new ArrayList<>();
+                    deletedResults.addAll(AyuHistoryHook.searchDeletedMessages(currentAccount, deletedSearchDialogId, deletedSearchTopicId, deletedSearchQuery, 200));
+                    if (deletedSearchMergeDialogId != 0) {
+                        deletedResults.addAll(AyuHistoryHook.searchDeletedMessages(currentAccount, deletedSearchMergeDialogId, 0, deletedSearchQuery, 200));
+                    }
+                    if (deletedSearchSenderId != 0) {
+                        deletedResults.removeIf(message -> MessageObject.getPeerId(message.messageOwner.from_id) != deletedSearchSenderId);
+                    }
+                    AndroidUtilities.runOnUIThread(() -> {
+                        if (deletedSearchGeneration.get() != deletedRequest) return;
+                        MessageObject selected = lastReturnedNum >= 0 && lastReturnedNum < searchResultMessages.size()
+                                ? searchResultMessages.get(lastReturnedNum) : null;
+                        searchDeletedResultMessages.clear();
+                        searchDeletedResultMessages.addAll(deletedResults);
+                        updateSearchResults();
+                        if (selected != null) {
+                            for (int i = 0; i < searchResultMessages.size(); i++) {
+                                MessageObject message = searchResultMessages.get(i);
+                                if (message.getId() == selected.getId() && message.getDialogId() == selected.getDialogId()) {
+                                    lastReturnedNum = i;
+                                    break;
+                                }
+                            }
+                        }
+                        getNotificationCenter().postNotificationName(NotificationCenter.chatSearchResultsAvailable, deletedSearchGuid, 0, getMask(), deletedSearchDialogId, lastReturnedNum, getSearchCount(), false);
+                    });
+                });
+            }
+            // --- AyuGram hook
             getNotificationCenter().postNotificationName(NotificationCenter.chatSearchResultsLoading, guid);
         }
         final boolean isHashtag = query != null && (query.trim().startsWith("#") || query.trim().startsWith("$"));
@@ -4163,6 +4266,8 @@ public class MediaDataController extends BaseController {
     }
 
     public void portSavedSearchResults(int guid, ReactionsLayoutInBubble.VisibleReaction reaction, String query, ArrayList<MessageObject> local, ArrayList<MessageObject> loaded, int num, int count, boolean reached) {
+        deletedSearchGeneration.incrementAndGet();
+        searchDeletedResultMessages.clear();
         lastReaction = reaction;
         lastSearchQuery = query;
         messagesSearchEndReached[0] = reached;
@@ -4535,10 +4640,16 @@ public class MediaDataController extends BaseController {
             if (fromCache == 0) {
                 ImageLoader.saveMessagesThumbs(res.messages);
                 getMessagesStorage().putUsersAndChats(res.users, res.chats, true, true);
-                putMediaDatabase(dialogId, topicId, type, res.messages, max_id, min_id, topReached);
+                // a snapshot: the deleted media below is added to res.messages on another queue and must not reach the media cache
+                putMediaDatabase(dialogId, topicId, type, new ArrayList<>(res.messages), max_id, min_id, topReached);
             }
 
             Utilities.searchQueue.postRunnable(() -> {
+                // --- AyuGram hook (Nagram XF): saved deleted media in the shared media tabs
+                if (NaConfig.INSTANCE.getEnableSaveDeletedMessages().Bool() && NaConfig.INSTANCE.getShowDeletedInSharedMedia().Bool() && !DialogObject.isEncryptedDialog(dialogId)) {
+                    AyuHistoryHook.injectDeletedMedia(currentAccount, res, dialogId, topicId, type, max_id, min_id, topReached);
+                }
+                // --- AyuGram hook
                 LongSparseArray<TLRPC.User> usersDict = new LongSparseArray<>();
                 for (int a = 0; a < res.users.size(); a++) {
                     TLRPC.User u = res.users.get(a);

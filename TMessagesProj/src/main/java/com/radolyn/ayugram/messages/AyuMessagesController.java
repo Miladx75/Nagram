@@ -323,6 +323,26 @@ public class AyuMessagesController {
         return deletedMessageDao.getMediaPath(userId, dialogId, messageId);
     }
 
+    // Nagram XF: in-chat search over saved deleted messages
+    public List<DeletedMessageFull> searchByText(long userId, long dialogId, String query, int limit) {
+        if (TextUtils.isEmpty(query)) {
+            return new ArrayList<>();
+        }
+        return deletedMessageDao.searchByText(userId, dialogId, escapeSearchQuery(query), limit);
+    }
+
+    /** Topic search: other topics of the same chat must not show up. */
+    public List<DeletedMessageFull> searchByTextTopic(long userId, long dialogId, long topicId, String query, int limit) {
+        if (TextUtils.isEmpty(query)) {
+            return new ArrayList<>();
+        }
+        return deletedMessageDao.searchByTextTopic(userId, dialogId, topicId, escapeSearchQuery(query), limit);
+    }
+
+    private static String escapeSearchQuery(String query) {
+        return query == null ? "" : query.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_");
+    }
+
     public List<DeletedMessageFull> getMessages(long userId, long dialogId, long startId, long endId, int limit) {
         return deletedMessageDao.getMessages(userId, dialogId, startId, endId, limit);
     }

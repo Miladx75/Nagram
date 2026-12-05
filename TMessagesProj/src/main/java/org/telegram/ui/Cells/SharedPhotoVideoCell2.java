@@ -799,6 +799,7 @@ public class SharedPhotoVideoCell2 extends FrameLayout {
         } else {
             drawAuthor(canvas, bounds, customsAlpha);
         }
+        drawAyuDeleted(canvas, bounds, customsAlpha);
         if (check2) {
             canvas.restore();
         }
@@ -932,6 +933,53 @@ public class SharedPhotoVideoCell2 extends FrameLayout {
         final int padding = viewsWidth > 0 && durationWidth > 0 ? dp(8) : 0;
         final int totalWidth = viewsWidth + padding + durationWidth;
         return totalWidth > width;
+    }
+
+    // AyuGram: saved deleted media in shared media carries the deleted mark (bottom right, like the duration badge)
+    private android.graphics.drawable.Drawable ayuDeletedDrawable;
+    private int ayuDeletedRes;
+
+    private void drawAyuDeleted(Canvas canvas, RectF bounds, float alpha) {
+        if (isStory || currentMessageObject == null || !currentMessageObject.isAyuDeleted() || currentParentColumnsCount >= 9 || imageReceiver != null && !imageReceiver.getVisible()) {
+            return;
+        }
+        int style = tw.nekomimi.nekogram.helpers.TimeStringHelper.getDeletedIconStyle();
+        int res = tw.nekomimi.nekogram.helpers.TimeStringHelper.getDeletedIconRes(style == 0 ? 1 : style, false);
+        if (res == 0) {
+            return;
+        }
+        if (ayuDeletedDrawable == null || ayuDeletedRes != res) {
+            try {
+                ayuDeletedDrawable = androidx.core.content.ContextCompat.getDrawable(getContext(), res).mutate();
+                ayuDeletedDrawable.setColorFilter(new android.graphics.PorterDuffColorFilter(Color.WHITE, android.graphics.PorterDuff.Mode.SRC_IN));
+                ayuDeletedRes = res;
+            } catch (Exception e) {
+                ayuDeletedDrawable = null;
+                return;
+            }
+        }
+        if (alpha < 1) {
+            alpha = (float) Math.pow(alpha, 8);
+        }
+        final float fwidth = bounds.width() + dp(20) * checkBoxProgress;
+        final float scale = bounds.width() / fwidth;
+        final int box = dp(17);
+        canvas.save();
+        canvas.translate(bounds.left, bounds.top);
+        canvas.scale(scale, scale, bounds.width(), bounds.height());
+        canvas.clipRect(0, 0, bounds.width(), bounds.height());
+        AndroidUtilities.rectTmp.set(bounds.width() - dp(5) - box, bounds.height() - dp(4) - box + dp(1), bounds.width() - dp(5), bounds.height() - dp(4) + dp(1));
+        int oldAlpha = Theme.chat_timeBackgroundPaint.getAlpha();
+        Theme.chat_timeBackgroundPaint.setAlpha((int) (oldAlpha * alpha));
+        canvas.drawRoundRect(AndroidUtilities.rectTmp, dp(4), dp(4), Theme.chat_timeBackgroundPaint);
+        Theme.chat_timeBackgroundPaint.setAlpha(oldAlpha);
+        final int icon = dp(13);
+        final int cx = (int) AndroidUtilities.rectTmp.centerX();
+        final int cy = (int) AndroidUtilities.rectTmp.centerY();
+        ayuDeletedDrawable.setBounds(cx - icon / 2, cy - icon / 2, cx + icon / 2, cy + icon / 2);
+        ayuDeletedDrawable.setAlpha((int) (255 * imageAlpha * alpha));
+        ayuDeletedDrawable.draw(canvas);
+        canvas.restore();
     }
 
     public void drawPrivacy(Canvas canvas, RectF bounds, float alpha) {

@@ -12,6 +12,7 @@ on:
       - bottom-tabs-wip
       - entiny-archive
       - ux-archive-select
+      - ayu-media
   workflow_dispatch:
     inputs:
       apk:
@@ -67,7 +68,7 @@ jobs:
 
   apk:
     name: Build APK (artifact only)
-    if: (github.event_name == 'push' && github.ref != 'refs/heads/ayumoments-wip' && github.ref != 'refs/heads/bottom-tabs-wip' && github.ref != 'refs/heads/entiny-archive' && github.ref != 'refs/heads/ux-archive-select') || github.event.inputs.apk == 'y'
+    if: (github.event_name == 'push' && github.ref != 'refs/heads/ayumoments-wip' && github.ref != 'refs/heads/bottom-tabs-wip' && github.ref != 'refs/heads/entiny-archive' && github.ref != 'refs/heads/ux-archive-select' && github.ref != 'refs/heads/ayu-media') || github.event.inputs.apk == 'y'
     runs-on: ubuntu-latest
     env:
       CCACHE_COMPILERCHECK: "%compiler% -dumpmachine; %compiler% -dumpversion"

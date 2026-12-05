@@ -10455,6 +10455,10 @@ public class MessageObject {
         if (NekoXConfig.disableFlagSecure) {
             return false;
         }
+        // entinyGram "Show as a regular photo" for kept one-time media
+        if (com.radolyn.ayugram.utils.AyuSelfDestruct.shouldBypassOneTimeGate(getDialogId()) && isSecretMedia()) {
+            return false;
+        }
         if (isRepostPreview) {
             return false;
         }

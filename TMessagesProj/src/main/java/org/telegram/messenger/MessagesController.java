@@ -6482,6 +6482,22 @@ public class MessagesController extends BaseController implements NotificationCe
                 if (task != null) {
                     for (int a = 0, N = task.size(); a < N; a++) {
                         ArrayList<Integer> mids = task.valueAt(a);
+                        // entinyGram "Keep timed messages" / "Keep self-destructing text" / "Keep view-once media":
+                        // a timer deletion that is not kept is let through like a deletion of your own
+                        if (NaConfig.INSTANCE.getEnableSaveDeletedMessages().Bool()) {
+                            long taskDialogId = task.keyAt(a);
+                            for (int b = 0; b < mids.size(); b++) {
+                                Integer mid = mids.get(b);
+                                MessageObject taskObject = dialogMessagesByIds.get(mid);
+                                TLRPC.Message taskMessage = taskObject != null ? taskObject.messageOwner : null;
+                                if (taskMessage == null && DialogObject.isEncryptedDialog(taskDialogId)) {
+                                    taskMessage = new TLRPC.TL_message();
+                                }
+                                if (taskMessage != null && !com.radolyn.ayugram.utils.AyuSelfDestruct.shouldPreserveTimed(taskDialogId, taskMessage)) {
+                                    AyuState.permitDeleteMessage(taskDialogId, mid);
+                                }
+                            }
+                        }
                         deleteMessages(mids, null, null, task.keyAt(a), 0, true, 0, !mids.isEmpty() && mids.get(0) > 0);
                     }
                 }
@@ -6491,6 +6507,10 @@ public class MessagesController extends BaseController implements NotificationCe
                     for (int a = 0, N = taskMedia.size(); a < N; a++) {
                         long dialogId = taskMedia.keyAt(a);
                         ArrayList<Integer> mids = taskMedia.valueAt(a);
+                        // entinyGram: kept one-time media is neither expired in the viewer nor emptied
+                        if (com.radolyn.ayugram.utils.AyuSelfDestruct.shouldPreserveMedia(dialogId)) {
+                            continue;
+                        }
                         if (checkViewer && viewerObject != null && viewerObject.currentAccount == currentAccount && viewerObject.getDialogId() == dialogId && mids.contains(viewerObject.getId())) {
                             final int id = viewerObject.getId();
                             mids.remove((Integer) id);
@@ -7606,7 +7626,7 @@ public class MessagesController extends BaseController implements NotificationCe
                         MessageObject obj = dialogMessagesByIds.get(msgId);
                         TLRPC.Message msg = obj != null ? obj.messageOwner : MessageHelper.getInstance(currentAccount).getMessage(dialogIdFinal, msgId);
                         if (msg != null) {
-                            if (msg.ttl > 0 || msg.ttl_period > 0) {
+                            if ((msg.ttl > 0 || msg.ttl_period > 0) && com.radolyn.ayugram.utils.AyuSelfDestruct.shouldPreserveTimed(dialogIdFinal, msg)) {
                                 invalidate.add(msgId);
                                 var prefs = new AyuSavePreferences(msg, currentAccount);
                                 prefs.setDialogId(dialogIdFinal);
@@ -12871,6 +12891,10 @@ public class MessagesController extends BaseController implements NotificationCe
 
     public void markMessageContentAsRead(MessageObject messageObject) {
         if (messageObject.scheduled) {
+            return;
+        }
+        // entinyGram "Do not mark as viewed"
+        if (com.radolyn.ayugram.utils.AyuSelfDestruct.shouldSkipViewed(messageObject)) {
             return;
         }
         ArrayList<Integer> arrayList = new ArrayList<>();

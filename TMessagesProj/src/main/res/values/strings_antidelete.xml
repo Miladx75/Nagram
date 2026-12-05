@@ -84,6 +84,21 @@
     <string name="AttachmentFolderSizeLimitInfo">When the Saved Attachments folder gets bigger than the limit, the oldest files are removed. The text of the messages stays.</string>
     <string name="KeepDeletedDialogs">Keep Deleted Chats</string>
     <string name="KeepDeletedDialogsHint">Chats deleted by the other side stay in the chat list</string>
+    <!-- entinyGram one-time media -->
+    <string name="OneTimeHeader">One-time media</string>
+    <string name="OneTimePeek">Do not mark as viewed</string>
+    <string name="OneTimePeekInfo">Opening one-time media does not tell the sender. Use “Mark as viewed” in the message menu when you want them to know.</string>
+    <string name="OneTimeMarkViewed">Mark as viewed</string>
+    <string name="KeepViewOnceMedia">Keep view-once media</string>
+    <string name="KeepTimedMessages">Keep timed messages</string>
+    <string name="KeepSecretMedia">Keep secret media</string>
+    <string name="KeepSelfDestructText">Keep self-destructing text</string>
+    <string name="AutoSaveOneTime">Auto-save view-once media</string>
+    <string name="ViewOnceShowNormal">Show as a regular photo</string>
+    <!-- AyuGram 2026-10: deleted messages in chat search and shared media -->
+    <string name="ShowDeletedInChatSearch">Deleted messages in chat search</string>
+    <string name="ShowDeletedInSharedMedia">Deleted media in the chat profile</string>
+    <string name="ShowDeletedInSharedMediaHint">Saved deleted photos, videos and files appear in the chat profile</string>
     <string name="DeletedIconStyle">Deleted Icon</string>
     <string name="DeletedIconColor">Deleted Icon Color</string>
     <string name="DeletedIconStyleDefault">Trash (default)</string>
