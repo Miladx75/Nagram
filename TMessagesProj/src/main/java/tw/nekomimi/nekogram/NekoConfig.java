@@ -176,7 +176,7 @@ public class NekoConfig {
     public static ConfigItem disablePremiumStickerAnimation = addConfig("disablePremiumStickerAnimation", configTypeBool, false);
     public static ConfigItem hideSponsoredMessage = addConfig("hideSponsoredMessage", configTypeBool, false);
     public static ConfigItem disableAds = addConfig("DisableAds", configTypeBool, false); // AyuMoments (Nagram XF)
-    public static ConfigItem rememberAllBackMessages = addConfig("rememberAllBackMessages", configTypeBool, false);
+    public static ConfigItem rememberAllBackMessages = addConfig("rememberAllBackMessages", configTypeBool, true);
     public static ConfigItem hideSendAsChannel = addConfig("hideSendAsChannel", configTypeBool, false);
     public static ConfigItem showSpoilersDirectly = addConfig("showSpoilersDirectly", configTypeBool, false);
     public static ConfigItem reactions = addConfig("reactions", configTypeInt, 0);

@@ -86,6 +86,14 @@ public class ChatActivityBlurredRoundButton extends FrameLayout implements Facto
         imageView.setImageResource(resId);
     }
 
+    public void inu_setIconAnimated(@DrawableRes int resId) {
+        if (imageView == null) {
+            setIcon(resId);
+        } else {
+            xyz.nextalone.nagram.ui.CrossfadeScaleDrawable.swap(imageView, resId);
+        }
+    }
+
     public void setIconPadding(int paddingTop) {
         if (imageView != null) {
             imageView.setPadding(0, paddingTop, 0, 0);

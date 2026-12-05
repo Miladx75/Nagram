@@ -1116,7 +1116,7 @@ public class ChatActivity extends BaseFragment implements
     private int startFromVideoMessageId;
     private boolean needSelectFromMessageId;
     private int returnToMessageId;
-    private final Stack<Integer> returnToMessageIdsStack = new Stack<>();
+    private final java.util.ArrayDeque<int[]> inu_replyStack = new java.util.ArrayDeque<>();
     private int returnToLoadIndex;
     private int createUnreadMessageAfterId;
     private boolean createUnreadMessageAfterIdLoading;
@@ -12034,11 +12034,15 @@ public class ChatActivity extends BaseFragment implements
         final Runnable inCaseLoading = () -> {
             sideControlsButtonsLayout.setButtonLoading(ChatActivitySideControlsButtonsLayout.BUTTON_PAGE_DOWN, true, true);
         };
+        if (NekoConfig.rememberAllBackMessages.Bool() && !inu_replyStack.isEmpty()) {
+            int[] top = inu_replyStack.pop();
+            inu_updatePageDownIcon();
+            scrollToMessageId(top[0], 0, true, top[1], true, 0, null, inCaseLoading);
+            return;
+        }
         if (createUnreadMessageAfterId != 0) {
             scrollToMessageId(createUnreadMessageAfterId, 0, false, returnToLoadIndex, true, 0, null, inCaseLoading);
-        } else if (returnToMessageId > 0 || (NekoConfig.rememberAllBackMessages.Bool() && !returnToMessageIdsStack.empty())) {
-            if (NekoConfig.rememberAllBackMessages.Bool() && !returnToMessageIdsStack.empty())
-                returnToMessageId = returnToMessageIdsStack.pop();
+        } else if (returnToMessageId > 0) {
             scrollToMessageId(returnToMessageId, 0, true, returnToLoadIndex, true, 0, null, inCaseLoading);
         } else {
             scrollToLastMessage(true, !forceScrollToMessageBottom, inCaseLoading);
@@ -12047,6 +12051,12 @@ public class ChatActivity extends BaseFragment implements
                 forceScrollToFirst = true;
                 forceNextPinnedMessageId = pinnedMessageIds.get(0);
             }
+        }
+    }
+
+    private void inu_updatePageDownIcon() {
+        if (sideControlsButtonsLayout != null) {
+            sideControlsButtonsLayout.inu_setButtonIcon(ChatActivitySideControlsButtonsLayout.BUTTON_PAGE_DOWN, inu_replyStack.isEmpty() ? R.drawable.pagedown : R.drawable.inu_tabler_corner_down_left);
         }
     }
 
@@ -19157,9 +19167,11 @@ public class ChatActivity extends BaseFragment implements
                 showFloatingTopicView(false);
             }
         }
+        if (NekoConfig.rememberAllBackMessages.Bool() && fromMessageId != 0 && (inu_replyStack.isEmpty() || inu_replyStack.peek()[0] != fromMessageId)) {
+            inu_replyStack.push(new int[]{fromMessageId, loadIndex});
+            inu_updatePageDownIcon();
+        }
         returnToMessageId = fromMessageId;
-        if (NekoConfig.rememberAllBackMessages.Bool() && fromMessageId > 0)
-            returnToMessageIdsStack.push(returnToMessageId);
         returnToLoadIndex = loadIndex;
         needSelectFromMessageId = select;
     }
@@ -19196,6 +19208,8 @@ public class ChatActivity extends BaseFragment implements
         } else {
             returnToMessageId = 0;
             newUnreadMessageCount = 0;
+            inu_replyStack.clear();
+            inu_updatePageDownIcon();
         }
 
         // [DICTATION] hidden while dictating (the growing field scrolls the list), without dropping what it returns to
@@ -51798,6 +51812,8 @@ public class ChatActivity extends BaseFragment implements
     }
 
     private void goToNextOrPrevSearchMessage(boolean searchUp) {
+        inu_replyStack.clear();
+        inu_updatePageDownIcon();
         if (chatMode == MODE_SEARCH) {
             HashtagSearchController.getInstance(currentAccount).jumpToMessage(classGuid, hashtagSearchSelectedIndex + (searchUp ? 1 : -1), searchType);
         } else {
@@ -51858,6 +51874,13 @@ public class ChatActivity extends BaseFragment implements
     }
 
     private boolean onSideControlButtonOnLongClick(int buttonId, View view) {
+        if (buttonId == ChatActivitySideControlsButtonsLayout.BUTTON_PAGE_DOWN && NekoConfig.rememberAllBackMessages.Bool()) {
+            inu_replyStack.clear();
+            inu_updatePageDownIcon();
+            returnToMessageId = 0;
+            scrollToLastMessage(true, true, null);
+            return true;
+        }
         final Runnable onRead;
         final int type;
         if (buttonId == ChatActivitySideControlsButtonsLayout.BUTTON_MENTION) {
