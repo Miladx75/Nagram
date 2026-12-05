@@ -481,7 +481,21 @@ public class AyuMessagesController {
     }
 
     // --- anti-delete limits (ported from Nagram XF)
-    public static final long[] MEDIA_SIZE_LIMITS = new long[]{
+    /** Nagram XF folder cap presets: 300 MB, 1 GB, 2 GB, 5 GB, 16 GB, no limit (index 5). */
+    public static final long[] ATTACHMENT_SIZE_LIMIT_PRESETS = new long[]{
+            300L * 1024L * 1024L,
+            1024L * 1024L * 1024L,
+            2L * 1024L * 1024L * 1024L,
+            5L * 1024L * 1024L * 1024L,
+            16L * 1024L * 1024L * 1024L,
+            Long.MAX_VALUE
+    };
+    public static final int ATTACHMENT_SIZE_LIMIT_UNLIMITED = 5;
+    /** A media size limit at the top of the slider (2000 MB) keeps files of any size. */
+    public static final long MEDIA_SIZE_NO_LIMIT = org.telegram.messenger.FileLoader.DEFAULT_MAX_FILE_SIZE;
+
+    // the fork's settings before the AyuMoments page: index presets, 0 = no limit
+    private static final long[] LEGACY_MEDIA_SIZE_LIMITS = new long[]{
             0L,
             1L * 1024L * 1024L,
             5L * 1024L * 1024L,
@@ -492,20 +506,69 @@ public class AyuMessagesController {
             500L * 1024L * 1024L,
             1024L * 1024L * 1024L
     };
-    public static final long[] ATTACHMENT_FOLDER_LIMITS = new long[]{
-            0L,
-            300L * 1024L * 1024L,
-            1024L * 1024L * 1024L,
-            2L * 1024L * 1024L * 1024L,
-            5L * 1024L * 1024L * 1024L,
-            16L * 1024L * 1024L * 1024L
-    };
+    private static final String LIMITS_MIGRATED_KEY = "AyuMomentsLimitsMigrated";
 
-    private static long preset(long[] presets, int index) {
-        if (index <= 0 || index >= presets.length) {
-            return 0L;
+    /**
+     * One-time move from the old preset settings to Nagram XF's (media limits in bytes, folder cap
+     * presets). People who used the app before keep what they had, so "no limit" stays no limit
+     * instead of becoming XF's 5 GB folder cap and 64/16 MB media limits; a fresh install gets
+     * XF's defaults. Called at start-up, before anyone signs in on a fresh install.
+     */
+    public static void migrateLimitSettings() {
+        try {
+            android.content.SharedPreferences prefs = xyz.nextalone.nagram.NaConfig.INSTANCE.getPreferences();
+            if (prefs.getBoolean(LIMITS_MIGRATED_KEY, false)) {
+                return;
+            }
+            boolean existingUser = false;
+            for (int a : org.telegram.messenger.SharedConfig.activeAccounts) {
+                org.telegram.messenger.UserConfig userConfig = org.telegram.messenger.UserConfig.getInstance(a);
+                userConfig.loadConfig();
+                if (userConfig.isClientActivated()) {
+                    existingUser = true;
+                    break;
+                }
+            }
+            xyz.nextalone.nagram.NaConfig cfg = xyz.nextalone.nagram.NaConfig.INSTANCE;
+            String wifiKey = cfg.getSaveMediaOnWiFiLimit().getKey();
+            String cellKey = cfg.getSaveMediaOnCellularDataLimit().getKey();
+            String folderKey = cfg.getAttachmentFolderSizeLimit().getKey();
+            if (prefs.contains(wifiKey) || existingUser) {
+                cfg.getSaveMediaOnWiFiLimitBytes().setConfigLong(legacyMediaLimit(prefs.getInt(wifiKey, 0)));
+            }
+            if (prefs.contains(cellKey) || existingUser) {
+                cfg.getSaveMediaOnCellularDataLimitBytes().setConfigLong(legacyMediaLimit(prefs.getInt(cellKey, 0)));
+            }
+            if (prefs.contains(folderKey) || existingUser) {
+                int old = prefs.getInt(folderKey, 0);
+                // old: 0 none, 1 300 MB, 2 1 GB, 3 2 GB, 4 5 GB, 5 16 GB -> XF: 0 300 MB ... 4 16 GB, 5 none
+                int preset = old <= 0 || old > 5 ? ATTACHMENT_SIZE_LIMIT_UNLIMITED : old - 1;
+                cfg.getAttachmentFolderSizeLimitPreset().setConfigInt(preset);
+            }
+            prefs.edit().putBoolean(LIMITS_MIGRATED_KEY, true).apply();
+        } catch (Exception e) {
+            FileLog.e("migrateLimitSettings", e);
         }
-        return presets[index];
+    }
+
+    private static long legacyMediaLimit(int index) {
+        if (index <= 0 || index >= LEGACY_MEDIA_SIZE_LIMITS.length) {
+            return MEDIA_SIZE_NO_LIMIT;
+        }
+        return LEGACY_MEDIA_SIZE_LIMITS[index];
+    }
+
+    public static int clampAttachmentSizeLimitPreset(int preset) {
+        return Math.max(0, Math.min(preset, ATTACHMENT_SIZE_LIMIT_PRESETS.length - 1));
+    }
+
+    public static long getConfiguredAttachmentSizeLimit() {
+        int value = xyz.nextalone.nagram.NaConfig.INSTANCE.getAttachmentFolderSizeLimitPreset().Int();
+        int preset = clampAttachmentSizeLimitPreset(value);
+        if (preset != value) {
+            xyz.nextalone.nagram.NaConfig.INSTANCE.getAttachmentFolderSizeLimitPreset().setConfigInt(preset);
+        }
+        return ATTACHMENT_SIZE_LIMIT_PRESETS[preset];
     }
 
     /** Largest file (bytes) kept for a deleted message on the current network, 0 = no limit. */
@@ -516,9 +579,13 @@ public class AyuMessagesController {
         } catch (Exception e) {
             wifi = false;
         }
-        return preset(MEDIA_SIZE_LIMITS, wifi
-                ? xyz.nextalone.nagram.NaConfig.INSTANCE.getSaveMediaOnWiFiLimit().Int()
-                : xyz.nextalone.nagram.NaConfig.INSTANCE.getSaveMediaOnCellularDataLimit().Int());
+        Long limit = wifi
+                ? xyz.nextalone.nagram.NaConfig.INSTANCE.getSaveMediaOnWiFiLimitBytes().Long()
+                : xyz.nextalone.nagram.NaConfig.INSTANCE.getSaveMediaOnCellularDataLimitBytes().Long();
+        if (limit == null || limit <= 0 || limit >= MEDIA_SIZE_NO_LIMIT) {
+            return 0L;
+        }
+        return limit;
     }
 
     public static boolean exceedsMediaSizeLimit(long size) {
@@ -526,12 +593,22 @@ public class AyuMessagesController {
         return limit > 0 && size > limit;
     }
 
+    /** Saved Attachments folder cap in bytes, 0 = no limit. */
     public static long getAttachmentFolderLimit() {
-        return preset(ATTACHMENT_FOLDER_LIMITS, xyz.nextalone.nagram.NaConfig.INSTANCE.getAttachmentFolderSizeLimit().Int());
+        long limit = getConfiguredAttachmentSizeLimit();
+        return limit == Long.MAX_VALUE ? 0L : limit;
+    }
+
+    public static synchronized void syncAttachmentsPathWithConfig() {
+        attachmentsPath = resolveConfiguredAttachmentsPath();
     }
 
     public static void trimAttachmentsFolderAsync() {
         Utilities.globalQueue.postRunnable(() -> trimAttachmentsFolderToLimit(null));
+    }
+
+    public static long trimAttachmentsFolderToLimit() {
+        return trimAttachmentsFolderToLimit(null);
     }
 
     /** Removes the oldest saved attachments until the folder fits the limit; the text of the messages stays. */

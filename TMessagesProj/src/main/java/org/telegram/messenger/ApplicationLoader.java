@@ -233,6 +233,8 @@ public class ApplicationLoader extends Application {
         }
         SharedPrefsHelper.init(applicationContext);
         UserConfig.getInstance(0).loadConfig();
+        // AyuMoments: carry the old anti-delete size limits over once (needs the accounts loaded)
+        com.radolyn.ayugram.messages.AyuMessagesController.migrateLimitSettings();
 
         try {
             connectivityManager = (ConnectivityManager) ApplicationLoader.applicationContext.getSystemService(Context.CONNECTIVITY_SERVICE);

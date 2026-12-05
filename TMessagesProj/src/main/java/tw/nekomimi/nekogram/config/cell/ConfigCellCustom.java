@@ -4,7 +4,7 @@ import androidx.recyclerview.widget.RecyclerView;
 
 import tw.nekomimi.nekogram.config.ConfigItem;
 
-public class ConfigCellCustom extends AbstractConfigCell {
+public class ConfigCellCustom extends AbstractConfigCell implements WithKey {
 
     public static final int CUSTOM_ITEM_StickerSize = 998;
     public static final int CUSTOM_ITEM_CharBlurAlpha = 997;
@@ -18,11 +18,17 @@ public class ConfigCellCustom extends AbstractConfigCell {
     public static final int CUSTOM_ITEM_DoubleTap = 989;
     public static final int CUSTOM_ITEM_ActionBarPreview = 988;
     public static final int CUSTOM_ITEM_AvatarCorners = 987;
+    // Nagram XF (AyuMoments)
+    public static final int CUSTOM_ITEM_AttachmentSizeLimit = 979;
+    public static final int CUSTOM_ITEM_DeletedMessagesAppearanceCard = 978;
+    public static final int CUSTOM_ITEM_DeletedMessagesColorPicker = 977;
+    public static final int CUSTOM_ITEM_MainTabsPreview = 976;
 
     public final int type;
     public boolean enabled;
     private final String key;
     private final ConfigItem bindConfig;
+    private final int[] searchTitleResIds;
 
     public ConfigCellCustom(String key, int type, boolean enabled) {
         this(key, null, type, enabled);
@@ -37,6 +43,22 @@ public class ConfigCellCustom extends AbstractConfigCell {
         this.bindConfig = bindConfig;
         this.type = type;
         this.enabled = enabled;
+        this.searchTitleResIds = new int[0];
+    }
+
+    /** Nagram XF signature: a custom row whose search title comes from the given string resources. */
+    public ConfigCellCustom(String key, int type, boolean enabled, int firstSearchTitleResId, int... moreSearchTitleResIds) {
+        this.key = key;
+        this.bindConfig = null;
+        this.type = type;
+        this.enabled = enabled;
+        this.searchTitleResIds = new int[1 + moreSearchTitleResIds.length];
+        this.searchTitleResIds[0] = firstSearchTitleResId;
+        System.arraycopy(moreSearchTitleResIds, 0, this.searchTitleResIds, 1, moreSearchTitleResIds.length);
+    }
+
+    public int[] getSearchTitleResIds() {
+        return searchTitleResIds;
     }
 
     public int getType() {

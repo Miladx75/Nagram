@@ -286,7 +286,7 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.Random;
 
 import tw.nekomimi.nekogram.BackButtonMenuRecent;
-import tw.nekomimi.nekogram.settings.NekoGhostModeActivity;
+import tw.nekomimi.nekogram.settings.GhostModeActivity;
 import tw.nekomimi.nekogram.NekoConfig;
 import tw.nekomimi.nekogram.utils.PrivacyUtil;
 import tw.nekomimi.nekogram.utils.ProxyUtil;
@@ -3011,7 +3011,7 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
             statusDrawable.set(ghostDrawable, animated);
             statusDrawable.setParticles(false, animated);
             statusDrawableGiftId = null;
-            actionBar.setRightDrawableOnClick(e -> presentFragment(new NekoGhostModeActivity()));
+            actionBar.setRightDrawableOnClick(e -> presentFragment(new GhostModeActivity()));
             statusDrawable.setColor(getThemedColor(Theme.key_profile_verifiedBackground));
             if (animatedStatusView != null) {
                 animatedStatusView.setColor(getThemedColor(Theme.key_profile_verifiedBackground));
@@ -14095,7 +14095,7 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
             if (ghostItem != null) {
                 ghostItem.setOnLongClickListener(v -> {
                     io.dismiss();
-                    presentFragment(new NekoGhostModeActivity());
+                    presentFragment(new GhostModeActivity());
                     return true;
                 });
             }
