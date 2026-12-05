@@ -160,28 +160,28 @@ public final class MenuOrderLayouts {
         l.add(e("video_call", R.drawable.msg_videocall, R.string.VideoCall, 33));
         l.add(e("search", R.drawable.msg_search, R.string.Search, 40));
         l.add(e("pinned", R.drawable.msg_pin, R.string.PinnedMessage, 2003));
-        l.add(e("boost", R.drawable.msg_stats, R.string.BoostingBoostGroupMenu, 29));
+        l.add(e("boost", R.drawable.boost_channel_solar, R.string.BoostingBoostGroupMenu, 29));
         l.add(e("translate", R.drawable.msg_translate, R.string.TranslateMessage, 62));
         l.add(e("report", R.drawable.msg_report, R.string.ReportChat, 21));
-        l.add(e("linked", R.drawable.msg_discussion, R.string.LinkedGroupChat, c.getChatMenuItemLinkedChat(), 2005));
+        l.add(e("linked", R.drawable.msg_groups, R.string.LinkedGroupChat, c.getChatMenuItemLinkedChat(), 2005));
         l.add(e("add_contact", R.drawable.msg_addcontact, R.string.AddToContacts, 17));
         l.add(e("share_key", R.drawable.baseline_vpn_key_24, R.string.ShareMyKey, 2006));
         l.add(e("timer", R.drawable.msg_autodelete, R.string.SetTimer, 13));
         l.add(e("wallpaper", R.drawable.msg_background, R.string.SetWallpapers, 27));
         l.add(e("clear_history", R.drawable.msg_clear, R.string.ClearHistory, 15));
-        l.add(e("view_deleted", R.drawable.msg_view_file, R.string.ViewDeleted, c.getChatMenuItemViewDeleted(), 2101));
-        l.add(e("clear_deleted", R.drawable.msg_clear, R.string.ClearDeleted, c.getChatMenuItemClearDeleted(), 2100));
-        l.add(e("to_beginning", R.drawable.ic_upward, R.string.ToTheBeginning, c.getChatMenuItemToBeginning(), 2033));
-        l.add(e("to_message", R.drawable.msg_go_up, R.string.ToTheMessage, c.getChatMenuItemGoToMessage(), 2034));
-        l.add(e("hide_title", R.drawable.hide_title, R.string.HideTitle, c.getChatMenuItemHideTitle(), 2029));
+        l.add(e("view_deleted", R.drawable.msg_delete, R.string.ViewDeleted, c.getChatMenuItemViewDeleted(), 2101));
+        l.add(e("clear_deleted", R.drawable.entiny_trash, R.string.ClearDeleted, c.getChatMenuItemClearDeleted(), 2100));
+        l.add(e("to_beginning", R.drawable.msg_go_up, R.string.ToTheBeginning, c.getChatMenuItemToBeginning(), 2033));
+        l.add(e("to_message", R.drawable.msg_message, R.string.ToTheMessage, c.getChatMenuItemGoToMessage(), 2034));
+        l.add(e("hide_title", R.drawable.entiny_eye_off, R.string.HideTitle, c.getChatMenuItemHideTitle(), 2029));
         l.add(e("clear_cache", R.drawable.msg_retry, R.string.ClearCache, c.getChatMenuItemClearCache(), 2035));
         l.add(e("delete_own", R.drawable.msg_delete, R.string.DeleteAllFromSelf, c.getChatMenuItemDeleteOwnMessages(), 2004));
         l.add(e("upgrade", R.drawable.ic_upward, R.string.UpgradeGroup, 2007));
         l.add(e("open_forum", R.drawable.msg_discussion, R.string.OpenAllTopics, 61));
         l.add(e("topic_close", R.drawable.msg_topic_close, R.string.CloseTopic, 60));
-        l.add(e("bot_settings", R.drawable.msg_settings_old, R.string.BotSettings, 31));
+        l.add(e("bot_settings", R.drawable.entiny_app_controls, R.string.BotSettings, 31));
         l.add(e("bot_help", R.drawable.msg_help, R.string.BotHelp, 30));
-        l.add(e("delete_chat", R.drawable.msg_leave, R.string.DeleteChatUser, 16));
+        l.add(e("delete_chat", R.drawable.msg_delete, R.string.DeleteChatUser, 16));
         return l;
     }
 
@@ -391,13 +391,17 @@ public final class MenuOrderLayouts {
     // ---------------------------------------------------------------- settings pages
 
     private static ReorderMenuActivity.Spec simpleSpec(int titleRes, ConfigItem store, java.util.function.Supplier<List<Entry>> entries, boolean compact) {
+        return simpleSpec(titleRes, R.string.ReorderMenuInfo, store, entries, compact);
+    }
+
+    private static ReorderMenuActivity.Spec simpleSpec(int titleRes, int infoRes, ConfigItem store, java.util.function.Supplier<List<Entry>> entries, boolean compact) {
         return new ReorderMenuActivity.Spec() {
             final List<Entry> list = entries.get();
             final HashSet<String> hidden = hiddenKeys(store);
             ArrayList<String> current = orderedKeys(store, keys(list));
 
             @Override public CharSequence title() { return LocaleController.getString(titleRes); }
-            @Override public CharSequence description() { return LocaleController.getString(R.string.ReorderMenuInfo); }
+            @Override public CharSequence description() { return LocaleController.getString(infoRes); }
             @Override public ArrayList<String> load() {
                 hidden.clear();
                 hidden.addAll(hiddenKeys(store));
@@ -530,11 +534,11 @@ public final class MenuOrderLayouts {
     }
 
     public static ReorderMenuActivity.Spec chatMenuSpec() {
-        return simpleSpec(R.string.ChatMenu, NaConfig.INSTANCE.getChatMenuLayout(), MenuOrderLayouts::chatEntries, false);
+        return simpleSpec(R.string.ChatMenu, R.string.ChatMenuOrderInfo, NaConfig.INSTANCE.getChatMenuLayout(), MenuOrderLayouts::chatEntries, false);
     }
 
     public static ReorderMenuActivity.Spec messageMenuSpec() {
-        return simpleSpec(R.string.MessageMenu, NaConfig.INSTANCE.getMessageMenuOrder(), MenuOrderLayouts::messageEntries, true);
+        return simpleSpec(R.string.MessageMenu, R.string.MessageMenuOrderInfo, NaConfig.INSTANCE.getMessageMenuOrder(), MenuOrderLayouts::messageEntries, true);
     }
 
     public static ReorderMenuActivity.Spec textStyleSpec() {

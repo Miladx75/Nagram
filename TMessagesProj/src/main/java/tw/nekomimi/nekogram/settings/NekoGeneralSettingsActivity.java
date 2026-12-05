@@ -280,7 +280,7 @@ private final AbstractConfigCell defaultHlsVideoQualityRow = cellGroup.appendCel
         if (getParentActivity() == null) return;
         // full editor: on/off, order and gaps of the main screen ⋮ menu
         presentFragment(new ReorderMenuActivity(tw.nekomimi.nekogram.helpers.DialogsMenuLayout.spec()));
-    }));
+    }).setLinkIcon(R.drawable.entiny_compact_view));
     private final AbstractConfigCell sidebarSettingsActivityRow = cellGroup.appendCell(new ConfigCellTextCheck(NaConfig.INSTANCE.getSidebarSettingsActivity()));
     private final AbstractConfigCell switchStyleRow = cellGroup.appendCell(new ConfigCellSelectBox(null, NaConfig.INSTANCE.getSwitchStyle(), new String[]{
             LocaleController.getString(R.string.SwitchStyleTelegram),

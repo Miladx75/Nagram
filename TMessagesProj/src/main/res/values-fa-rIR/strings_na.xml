@@ -442,7 +442,7 @@
     <string name="DialogsMenuEditorHint">گزینه‌ها را روشن یا خاموش کنید، با فلش‌ها جابه‌جا کنید و بینشان فاصله بگذارید.</string>
     <string name="LlmContextSize">تعداد پیام‌های زمینه</string>
     <string name="DialogsMenuItems">آیتم‌های منو</string>
-    <string name="ReorderMenuInfo">ترتیب آیتم‌های منو را عوض کنید یا مخفی‌شان کنید. با سه‌خط بکشید و جابه‌جا کنید، با سوئیچ مخفی کنید.</string>
+    <string name="ReorderMenuInfo">موارد منو را مرتب یا پنهان کنید. برای جابه‌جایی بکشید، برای پنهان کردن کلید را تغییر دهید.</string>
     <string name="MenuModeText">متن</string>
     <string name="MenuModeIcon">آیکون</string>
     <string name="ReorderPreview">پیش‌نمایش زنده</string>
@@ -464,4 +464,10 @@
     <string name="MainTabsDisplayModeShow">نمایش</string>
     <string name="MainTabsDisplayModeHide">پنهان</string>
     <string name="MainTabsDisplayModeFloating">شناور</string>
+    <string name="ReorderResetDefault">بازنشانی به پیش‌فرض</string>
+    <string name="MenuMoveToQuickRow">انتقال به ردیف کنش‌های سریع</string>
+    <string name="MenuMoveFromQuickRow">بازگشت به منو</string>
+    <string name="MenuInQuickRow">ردیف کنش‌های سریع</string>
+    <string name="ChatMenuOrderInfo">موارد منوی سه‌نقطه گفتگو را مرتب یا پنهان کنید. برای جابه‌جایی بکشید، برای پنهان کردن کلید را تغییر دهید.</string>
+    <string name="MessageMenuOrderInfo">موارد منوی زمینه پیام را مرتب یا پنهان کنید. برای جابه‌جایی بکشید، برای پنهان کردن ضربه بزنید.</string>
 </resources>

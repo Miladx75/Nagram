@@ -443,7 +443,7 @@
     <string name="DialogsMenuEditorHint">Turn items on or off, move them with the arrows, and add gaps between them.</string>
     <string name="LlmContextSize">Context messages</string>
     <string name="DialogsMenuItems">Menu items</string>
-    <string name="ReorderMenuInfo">Reorder or hide menu items. Drag the handle to move, use the switch to hide.</string>
+    <string name="ReorderMenuInfo">Reorder or hide menu items. Drag to move, toggle to hide.</string>
     <string name="MenuModeText">Text</string>
     <string name="MenuModeIcon">Icon</string>
     <string name="ReorderPreview">Live preview</string>
@@ -465,4 +465,10 @@
     <string name="MainTabsDisplayModeShow">Show</string>
     <string name="MainTabsDisplayModeHide">Hide</string>
     <string name="MainTabsDisplayModeFloating">Floating</string>
+    <string name="ReorderResetDefault">Reset to default</string>
+    <string name="MenuMoveToQuickRow">Move to quick actions row</string>
+    <string name="MenuMoveFromQuickRow">Move back to menu</string>
+    <string name="MenuInQuickRow">Quick actions row</string>
+    <string name="ChatMenuOrderInfo">Reorder or hide chat three-dots menu items. Drag to move, toggle to hide.</string>
+    <string name="MessageMenuOrderInfo">Reorder or hide message context menu items. Drag to move, tap to hide.</string>
 </resources>

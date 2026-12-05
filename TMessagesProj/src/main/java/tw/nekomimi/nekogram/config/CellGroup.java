@@ -25,6 +25,8 @@ public class CellGroup {
     public static final int ITEM_TYPE_CHECK2 = 8;
     public static final int ITEM_TYPE_CHECK_BOX = 9;
     public static final int ITEM_TYPE_TEXT_DETAIL_ICON = 10;
+    /** entinyGram sub-page link: TextCell with a grey left icon and a grey chevron (SettingsPageActivity.mkSubPageButton). */
+    public static final int ITEM_TYPE_TEXT_ICON_LINK = 11;
 
     public BaseFragment thisFragment;
     public RecyclerListView listView;

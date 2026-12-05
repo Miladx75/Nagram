@@ -381,6 +381,9 @@ public class BaseNekoXSettingsActivity extends BaseFragment {
                 case CellGroup.ITEM_TYPE_TEXT_SETTINGS_CELL:
                     view = new TextSettingsCell(mContext, getResourceProvider());
                     break;
+                case CellGroup.ITEM_TYPE_TEXT_ICON_LINK:
+                    view = new org.telegram.ui.Cells.TextCell(mContext, getResourceProvider());
+                    break;
                 case CellGroup.ITEM_TYPE_TEXT_CHECK:
                     view = new TextCheckCell(mContext, getResourceProvider());
                     break;
