@@ -1745,7 +1745,7 @@ object NaConfig {
         addConfig(
             "DeletedIconStyle",
             ConfigItem.configTypeInt,
-            0
+            1 // Trash Bin
         )
     val deletedIconColor =
         addConfig(

@@ -69,6 +69,7 @@ public class TimeStringHelper {
         try {
             android.content.SharedPreferences prefs = xyz.nextalone.nagram.NaConfig.INSTANCE.getPreferences();
             if (prefs.getBoolean("DeletedIconStyleXFMigrated", false)) {
+                migrateToTrashBinDefault(prefs);
                 return;
             }
             if (prefs.contains(NaConfig.INSTANCE.getDeletedIconStyle().getKey()) || prefs.contains(NaConfig.INSTANCE.getUseDeletedIcon().getKey())) {
@@ -85,8 +86,27 @@ public class TimeStringHelper {
                 NaConfig.INSTANCE.getDeletedIconStyle().setConfigInt(style);
             }
             prefs.edit().putBoolean("DeletedIconStyleXFMigrated", true).apply();
+            migrateToTrashBinDefault(prefs);
         } catch (Exception ignored) {
         }
+    }
+
+    /**
+     * Trash Bin (style 1) is the default deleted mark. Installs from before this change kept either
+     * the old default (0, text mark) or the value written by the XF migration above (4, classic icon);
+     * the app never recorded whether those were picked by hand, so they move to Trash Bin once.
+     * Cross and eye-crossed (2, 3) could only come from an explicit choice and are kept.
+     */
+    private static void migrateToTrashBinDefault(android.content.SharedPreferences prefs) {
+        if (prefs.getBoolean("DeletedIconStyleTrashBinDefault", false)) {
+            return;
+        }
+        String key = NaConfig.INSTANCE.getDeletedIconStyle().getKey();
+        int current = prefs.contains(key) ? prefs.getInt(key, 1) : 1;
+        if (current != 2 && current != 3 && current != 1) {
+            NaConfig.INSTANCE.getDeletedIconStyle().setConfigInt(1);
+        }
+        prefs.edit().putBoolean("DeletedIconStyleTrashBinDefault", true).apply();
     }
 
     public static int getDeletedIconStyle() {

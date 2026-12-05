@@ -119,6 +119,11 @@ public class BaseNekoXfSettingsActivity extends BaseNekoXSettingsActivity {
         FrameLayout frameLayout = (FrameLayout) fragmentView;
 
         BlurredRecyclerView list = createListView(context);
+        // The glass header manages the list's top/bottom paddings (BaseFragmentSimpleGlass). The
+        // blur overscan of BlurredRecyclerView (topMargin -203dp, set during onMeasure after the
+        // parent already measured the list) shifted the whole list up by 203dp, leaving a bare
+        // grey strip above the navigation bar and cutting off the last rows. XF turns it off too.
+        list.setUseBlurTopPadding(false);
         listView = list;
         listView.setVerticalScrollBarEnabled(false);
         listView.setLayoutManager(layoutManager = new LinearLayoutManager(context, LinearLayoutManager.VERTICAL, false));
