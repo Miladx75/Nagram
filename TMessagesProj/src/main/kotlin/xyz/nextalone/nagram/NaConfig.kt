@@ -1342,6 +1342,37 @@ object NaConfig {
             ConfigItem.configTypeString,
             ""
         )
+    // Nagram XF "Customize Bottom Tabs"
+    val mainTabsOrder =
+        addConfig(
+            "MainTabsOrder",
+            ConfigItem.configTypeString,
+            ""
+        )
+    val mainTabsShowSearchButton =
+        addConfig(
+            "MainTabsShowSearchButton",
+            ConfigItem.configTypeBool,
+            false
+        )
+    val mainTabsForceOpenChats =
+        addConfig(
+            "MainTabsForceOpenChats",
+            ConfigItem.configTypeBool,
+            false
+        )
+    val mainTabsFloating =
+        addConfig(
+            "MainTabsFloating",
+            ConfigItem.configTypeBool,
+            false
+        )
+    val mainTabsHideTitlesWhenShown =
+        addConfig(
+            "MainTabsHideTitlesWhenShown",
+            ConfigItem.configTypeBool,
+            false
+        )
     // drag-to-reorder layouts, see MenuOrderLayouts
     val chatMenuLayout =
         addConfig(

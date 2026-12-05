@@ -1496,4 +1496,19 @@ public class ContactsActivity extends BaseFragment implements FactorAnimator.Tar
         keys.add(Theme.key_actionBarDefault);
         keys.add(Theme.key_windowBackgroundWhite);
     }
+
+    @Override
+    public void onSearchButtonClicked() {
+        if (listView != null) {
+            listView.smoothScrollToPosition(0);
+        }
+        if (simpleActionBar != null) {
+            simpleActionBar.openSearchField("", false);
+        }
+    }
+
+    @Override
+    public boolean hasSearch() {
+        return true;
+    }
 }

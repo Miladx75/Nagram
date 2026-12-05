@@ -11734,6 +11734,10 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
     boolean floatingButtonHidden;
 
     private void hideFloatingButton(boolean hide) {
+        if (mainTabsActivityController != null && MainTabsConfigManager.isFloating()) {
+            // Nagram XF "Floating" bottom bar follows the list scroll like the floating button
+            mainTabsActivityController.setTabsScrollHide(hide || rightSlidingDialogContainer.hasFragment());
+        }
         if (NaConfig.INSTANCE.getDisableDialogsFloatingButton().Bool()) {
             hide = true;
         }
@@ -15174,5 +15178,24 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
         keys.add(Theme.key_dialogButtonSelector);
         keys.add(Theme.key_actionBarDefaultSubmenuItem);
         keys.add(Theme.key_actionBarDefaultSubmenuBackground);
+    }
+
+    @Override
+    public void onSearchButtonClicked() {
+        showSearch(true, false, true);
+        if (fragmentSearchFieldWatcher != null) {
+            fragmentSearchFieldWatcher.toggleSearch(true);
+        }
+        AndroidUtilities.runOnUIThread(() -> {
+            if (fragmentSearchField != null && fragmentSearchField.editText != null) {
+                fragmentSearchField.editText.requestFocus();
+                AndroidUtilities.showKeyboard(fragmentSearchField.editText);
+            }
+        }, 100);
+    }
+
+    @Override
+    public boolean hasSearch() {
+        return true;
     }
 }

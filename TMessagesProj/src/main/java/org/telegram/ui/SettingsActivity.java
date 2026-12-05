@@ -1936,4 +1936,16 @@ public class SettingsActivity extends BaseFragment implements NotificationCenter
         });
         showDialog(builder.create());
     }
+
+    @Override
+    public void onSearchButtonClicked() {
+        if (searchItem != null) {
+            searchItem.openSearch(true);
+        }
+    }
+
+    @Override
+    public boolean hasSearch() {
+        return searchItem != null;
+    }
 }

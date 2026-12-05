@@ -369,6 +369,38 @@ public abstract class ViewPagerActivity extends BaseFragment {
         }
     }
 
+    /**
+     * Nagram (XF bottom tabs): the pages changed order or count. Each kept page moves to its new position with its fragment
+     * and state, the others are destroyed; then the pager shows {@code newCurrentPosition}.
+     * @param newPositionForOld old position -> new position, or -1 to drop that page
+     */
+    protected void remapFragmentPositions(int[] newPositionForOld, int newCurrentPosition) {
+        final ArrayList<Integer> drop = new ArrayList<>();
+        final SparseArray<FragmentState> moved = new SparseArray<>();
+        for (int a = 0, N = fragmentsArr.size(); a < N; a++) {
+            final int key = fragmentsArr.keyAt(a);
+            final int np = key >= 0 && key < newPositionForOld.length ? newPositionForOld[key] : -1;
+            if (np < 0) {
+                drop.add(key);
+            } else {
+                moved.put(np, fragmentsArr.valueAt(a));
+            }
+        }
+        for (int key : drop) {
+            dropFragmentAtPosition(key);
+        }
+        fragmentsArr.clear();
+        for (int a = 0, N = moved.size(); a < N; a++) {
+            fragmentsArr.put(moved.keyAt(a), moved.valueAt(a));
+        }
+        initialFragmentPosition = newCurrentPosition;
+        if (viewPager != null && fragmentView != null) {
+            viewPager.rebuild(false);
+            viewPager.setPosition(newCurrentPosition);
+            checkFragmentsVisibility();
+        }
+    }
+
     protected void dropFragmentAtPosition(int position) {
         final FragmentState state = fragmentsArr.get(position);
         if (state != null) {
