@@ -8,6 +8,7 @@ on:
     branches:
       - anti-delete-port
       - ghost-mode
+      - ayumoments-wip
   workflow_dispatch:
     inputs:
       apk:
@@ -63,7 +64,7 @@ jobs:
 
   apk:
     name: Build APK (artifact only)
-    if: github.event_name == 'push' || github.event.inputs.apk == 'y'
+    if: (github.event_name == 'push' && github.ref != 'refs/heads/ayumoments-wip') || github.event.inputs.apk == 'y'
     runs-on: ubuntu-latest
     env:
       CCACHE_COMPILERCHECK: "%compiler% -dumpmachine; %compiler% -dumpversion"
