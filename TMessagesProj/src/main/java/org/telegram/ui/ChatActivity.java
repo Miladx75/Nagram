@@ -3921,6 +3921,19 @@ public class ChatActivity extends BaseFragment implements
         }
 
         @Override
+        protected boolean canShowAddToFilter() {
+            if (chatActivity == null || !NaConfig.INSTANCE.getRegexFiltersEnabled().Bool()) return false;
+            return !(chatActivity.getDialogId() == chatActivity.getUserConfig().getClientUserId());
+        }
+
+        @Override
+        protected void onAddToFilterClick(String text) {
+            if (chatActivity != null) {
+                chatActivity.presentFragment(new tw.nekomimi.nekogram.filters.RegexFilterEditActivity(chatActivity.getDialogId(), text));
+            }
+        }
+
+        @Override
         protected void onQuoteClick(MessageObject messageObject, int start, int end, CharSequence text) {
             if (messageObject == null) {
                 return;

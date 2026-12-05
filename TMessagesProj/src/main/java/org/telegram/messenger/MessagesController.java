@@ -9635,7 +9635,7 @@ public class MessagesController extends BaseController implements NotificationCe
                 ArrayList<PrintingUser> arr = threadEntry.getValue();
 
                 if (NekoConfig.ignoreBlocked.Bool()) {
-                    arr = arr.stream().filter(it -> getMessagesController().blockePeers.indexOfKey(it.userId) == -1).collect(Collectors.toCollection(ArrayList::new));
+                    arr = arr.stream().filter(it -> getMessagesController().blockePeers.indexOfKey(it.userId) == -1 && !tw.nekomimi.nekogram.filters.AyuFilter.isCustomFilteredPeer(it.userId)).collect(Collectors.toCollection(ArrayList::new));
                 }
                 if (arr.isEmpty()) continue;
 

@@ -1207,6 +1207,9 @@ public class NotificationsController extends BaseController implements Notificat
                 if (NekoConfig.ignoreBlocked.Bool() && getMessagesController().blockePeers.indexOfKey(messageObject.getSenderId()) >= 0) {
                     continue;
                 }
+                if (tw.nekomimi.nekogram.filters.AyuFilter.shouldHideIgnoredBlockedMessages() && tw.nekomimi.nekogram.filters.AyuFilter.isIgnoredBlockedMessage(messageObject)) {
+                    continue;
+                }
 
                 // Ghost Mode (Nagram XF) "Schedule Messages": our own auto-scheduled messages must not notify
                 if (com.radolyn.ayugram.proprietary.AyuMessageUtils.shouldIgnoreNotification(messageObject)) {
@@ -2608,19 +2611,24 @@ public class NotificationsController extends BaseController implements Notificat
             return null;
         }
         String text = messageObject.messageOwner.message;
-        if (text == null || messageObject.messageOwner.entities == null) {
+        if (text == null) {
+            return null;
+        }
+        ArrayList<TLRPC.MessageEntity> entities = tw.nekomimi.nekogram.filters.AyuFilter.addSpoilerEntities(messageObject, messageObject.messageOwner.entities, text);
+        if (entities == null) {
             return null;
         }
         StringBuilder stringBuilder = new StringBuilder(text);
-        if (NekoConfig.showSpoilersDirectly.Bool())
+        if (NekoConfig.showSpoilersDirectly.Bool() && !tw.nekomimi.nekogram.filters.AyuFilter.shouldMaskMessage(messageObject, null))
             return stringBuilder.toString();
-        if (messageObject != null && messageObject.didSpoilLoginCode()) {
+        if (messageObject.didSpoilLoginCode()) {
             return stringBuilder.toString();
         }
-        for (int i = 0; i < messageObject.messageOwner.entities.size(); i++) {
-            if (messageObject.messageOwner.entities.get(i) instanceof TLRPC.TL_messageEntitySpoiler) {
-                TLRPC.TL_messageEntitySpoiler spoiler = (TLRPC.TL_messageEntitySpoiler) messageObject.messageOwner.entities.get(i);
-                for (int j = 0; j < spoiler.length; j++) {
+        for (int i = 0; i < entities.size(); i++) {
+            if (entities.get(i) instanceof TLRPC.TL_messageEntitySpoiler) {
+                TLRPC.TL_messageEntitySpoiler spoiler = (TLRPC.TL_messageEntitySpoiler) entities.get(i);
+                for (int j = 0; j < spoiler.length && spoiler.offset + j < stringBuilder.length(); j++) {
+                    if (spoiler.offset + j < 0) continue;
                     stringBuilder.setCharAt(spoiler.offset + j, spoilerChars[j % spoilerChars.length]);
                 }
             }
@@ -5421,6 +5429,9 @@ public class NotificationsController extends BaseController implements Notificat
                         continue;
                     }
                     if (NekoConfig.ignoreBlocked.Bool() && getMessagesController().blockePeers.indexOfKey(messageObject.getSenderId()) >= 0) {
+                        continue;
+                    }
+                    if (tw.nekomimi.nekogram.filters.AyuFilter.shouldHideIgnoredBlockedMessages() && tw.nekomimi.nekogram.filters.AyuFilter.isIgnoredBlockedMessage(messageObject)) {
                         continue;
                     }
                     String message = getShortStringForMessage(messageObject, senderName, preview);

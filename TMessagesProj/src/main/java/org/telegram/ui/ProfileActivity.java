@@ -674,6 +674,9 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
     private final static int add_to_folder = 105;
     private final static int open_direct = 106;
     private final static int chat_details_json = 107;
+    private final static int block_channel = 120;
+    private final static int shadow_ban = 121;
+    private boolean channelBlocked;
 
     private Rect rect = new Rect();
 
@@ -2293,6 +2296,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
             } else if (chatInfo == null) {
                 chatInfo = getMessagesStorage().loadChatInfo(chatId, false, null, false, false);
             }
+            channelBlocked = tw.nekomimi.nekogram.filters.AyuFilter.isBlockedChannel(-chatId);
 
             updateExceptions();
         } else {
@@ -2673,6 +2677,10 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                         return;
                     }
                     finishFragment();
+                } else if (id == block_channel) {
+                    onBlockChannelClicked();
+                } else if (id == shadow_ban) {
+                    onShadowBanClicked();
                 } else if (id == block_contact) {
                     onBlockContactClicked(false);
                 } else if (id == add_contact) {
@@ -6629,6 +6637,73 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                 VoIPHelper.startCall(currentChat, null, null, false, getParentActivity(), ProfileActivity.this, getAccountInstance());
             }
         }
+    }
+
+    private void onBlockChannelClicked() {
+        TLRPC.Chat chat = getMessagesController().getChat(chatId);
+        if (chat == null) {
+            return;
+        }
+        if (channelBlocked) {
+            tw.nekomimi.nekogram.filters.AyuFilter.unblockPeer(-chatId);
+            channelBlocked = false;
+            if (BulletinFactory.canShowBulletin(ProfileActivity.this)) {
+                BulletinFactory.createBanChannelBulletin(ProfileActivity.this, false).show();
+            }
+            createActionBarMenu(true);
+        } else {
+            AlertDialog.Builder builder = new AlertDialog.Builder(getParentActivity(), resourcesProvider);
+            builder.setTitle(getString(R.string.BlockChannel));
+            builder.setMessage(AndroidUtilities.replaceTags(LocaleController.formatString(R.string.AreYouSureBlockContact2, chat.title)));
+            builder.setPositiveButton(LocaleController.getString(R.string.Block), (dialogInterface, i) -> {
+                tw.nekomimi.nekogram.filters.AyuFilter.blockPeer(-chatId);
+                channelBlocked = true;
+                if (BulletinFactory.canShowBulletin(ProfileActivity.this)) {
+                    BulletinFactory.createBanChannelBulletin(ProfileActivity.this, true).show();
+                }
+                createActionBarMenu(true);
+            });
+            builder.setNegativeButton(LocaleController.getString(R.string.Cancel), null);
+            AlertDialog dialog = builder.create();
+            showDialog(dialog);
+            TextView button = (TextView) dialog.getButton(DialogInterface.BUTTON_POSITIVE);
+            if (button != null) {
+                button.setTextColor(getThemedColor(Theme.key_text_RedBold));
+            }
+        }
+    }
+
+    private void onShadowBanClicked() {
+        if (userId == 0L) {
+            return;
+        }
+        TLRPC.User user = getMessagesController().getUser(userId);
+        if (user == null || UserObject.isUserSelf(user)) {
+            return;
+        }
+        ArrayList<Long> userIds = tw.nekomimi.nekogram.filters.AyuFilter.getCustomFilteredUsersList();
+        boolean added;
+        if (userIds.contains(userId)) {
+            userIds.remove(userId);
+            added = false;
+        } else {
+            userIds.add(userId);
+            added = true;
+        }
+        tw.nekomimi.nekogram.filters.AyuFilter.setCustomFilteredUsers(userIds);
+        if (added) {
+            tw.nekomimi.nekogram.filters.AyuFilter.updateCustomFilteredUserFromLocalUser(user);
+        }
+        if (BulletinFactory.canShowBulletin(this)) {
+            Drawable drawable = ContextCompat.getDrawable(getParentActivity(), added ? R.drawable.msg_block2 : R.drawable.msg_block);
+            if (drawable != null) {
+                drawable = drawable.mutate();
+                drawable.setColorFilter(new PorterDuffColorFilter(getThemedColor(Theme.key_undo_infoColor), PorterDuff.Mode.SRC_IN));
+            }
+            CharSequence text = AndroidUtilities.replaceSingleTag(getString(added ? R.string.ShadowBanAdded : R.string.ShadowBanRemoved), () -> presentFragment(new tw.nekomimi.nekogram.filters.ShadowBanListActivity()));
+            BulletinFactory.of(this).createSimpleBulletin(drawable, text).show();
+        }
+        createActionBarMenu(true);
     }
 
     private void onBlockContactClicked(boolean fromActions) {
@@ -13032,6 +13107,10 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                                 otherItem.addSubItem(block_contact, R.drawable.msg_retry, LocaleController.getString(R.string.BotRestart));
                             }
                         } else {
+                            if (NekoConfig.ignoreBlocked.Bool()) {
+                                boolean customFiltered = tw.nekomimi.nekogram.filters.AyuFilter.getCustomFilteredUsersList().contains(userId);
+                                otherItem.addSubItem(shadow_ban, customFiltered ? R.drawable.msg_block : R.drawable.msg_block2, getString(customFiltered ? R.string.UnshadowBan : R.string.ShadowBan));
+                            }
                             otherItem.addSubItem(block_contact, !userBlocked ? R.drawable.msg_block : R.drawable.msg_block, !userBlocked ? LocaleController.getString(R.string.BlockContact) : LocaleController.getString(R.string.Unblock));
                         }
                     }
@@ -13046,6 +13125,10 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                     createMessageFilterItem();
                     if (!TextUtils.isEmpty(user.phone)) {
                         otherItem.addSubItem(share_contact, R.drawable.msg_share, LocaleController.getString(R.string.ShareContact));
+                    }
+                    if (NekoConfig.ignoreBlocked.Bool()) {
+                        boolean customFiltered = tw.nekomimi.nekogram.filters.AyuFilter.getCustomFilteredUsersList().contains(userId);
+                        otherItem.addSubItem(shadow_ban, customFiltered ? R.drawable.msg_block : R.drawable.msg_block2, getString(customFiltered ? R.string.UnshadowBan : R.string.ShadowBan));
                     }
                     otherItem.addSubItem(block_contact, !userBlocked ? R.drawable.msg_block : R.drawable.msg_block, !userBlocked ? LocaleController.getString(R.string.BlockContact) : LocaleController.getString(R.string.Unblock));
                     otherItem.addSubItem(edit_contact, R.drawable.msg_edit, LocaleController.getString(R.string.EditContact));
@@ -13164,6 +13247,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                     if (NekoConfig.channelAlias.Bool()){
                         otherItem.addSubItem(aliasChannelName, R.drawable.profile_admin, LocaleController.getString( R.string.setChannelAliasName));
                     }
+                    otherItem.addSubItem(block_channel, R.drawable.msg_block, !channelBlocked ? getString(R.string.BlockChannel) : getString(R.string.UnblockChannel));
                     if (!BuildVars.IS_BILLING_UNAVAILABLE && !getMessagesController().premiumPurchaseBlocked()) {
                         StarsController.getInstance(currentAccount).loadStarGifts();
                         otherItem.addSubItem(gift_premium, R.drawable.msg_gift_premium, LocaleController.getString(R.string.ProfileSendAGiftToChannel));

@@ -1595,6 +1595,7 @@ public abstract class TextSelectionHelper<Cell extends TextSelectionHelper.Selec
     }
 
     public static final int HYPEROS_AI = 6;
+    private static final int ADD_TO_FILTER = 7;
     private static final int TRANSLATE = 3;
     private ActionMode.Callback createActionCallback() {
         final ActionMode.Callback callback = new ActionMode.Callback() {
@@ -1606,6 +1607,7 @@ public abstract class TextSelectionHelper<Cell extends TextSelectionHelper.Selec
                 menu.add(Menu.NONE, android.R.id.cut, 3, android.R.string.cut);
                 menu.add(Menu.NONE, android.R.id.paste, 4, android.R.string.paste);
                 menu.add(Menu.NONE, android.R.id.selectAll, 5, android.R.string.selectAll);
+                menu.add(Menu.NONE, ADD_TO_FILTER, 6, LocaleController.getString(R.string.AddToFilter));
                 if (SystemAiServiceHelper.INSTANCE.isSystemAiAvailable(textSelectionOverlay.getContext())) {
                     menu.add(Menu.NONE, HYPEROS_AI, HYPEROS_AI, "AI");
                 }
@@ -1643,6 +1645,10 @@ public abstract class TextSelectionHelper<Cell extends TextSelectionHelper.Selec
                 MenuItem pasteItem = menu.findItem(android.R.id.paste);
                 if (pasteItem != null) {
                     pasteItem.setVisible(canPaste() && clipboardHasContent());
+                }
+                MenuItem addToFilterItem = menu.findItem(ADD_TO_FILTER);
+                if (addToFilterItem != null) {
+                    addToFilterItem.setVisible(canShowAddToFilter());
                 }
                 // NekoX: Merge 8.5.0, remove due to removing LanguageDetector
                 return true;
@@ -1740,6 +1746,9 @@ public abstract class TextSelectionHelper<Cell extends TextSelectionHelper.Selec
                 } else if (itemId == android.R.id.paste) {
                     onPasteAction();
                     hideActions();
+                    return true;
+                } else if (itemId == ADD_TO_FILTER) {
+                    addToFilter();
                     return true;
                 } else {
                     clear();
@@ -1876,6 +1885,26 @@ public abstract class TextSelectionHelper<Cell extends TextSelectionHelper.Selec
         if (str == null) {
             return;
         }
+    }
+
+    protected void addToFilter() {
+        if (!isInSelectionMode()) {
+            return;
+        }
+        CharSequence str = getSelectedText();
+        if (str == null) {
+            return;
+        }
+        onAddToFilterClick(str.toString());
+        hideActions();
+        clear(true);
+    }
+
+    protected boolean canShowAddToFilter() {
+        return false;
+    }
+
+    protected void onAddToFilterClick(String text) {
     }
 
     protected CharSequence getSelectedText() {

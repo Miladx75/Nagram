@@ -17394,6 +17394,9 @@ public class MessagesStorage extends BaseController {
                                                 prefs.setDialogId(dialogId);
                                                 AyuMessagesController.getInstance().onMessageEdited(prefs, message);
                                             }
+                                            if (NaConfig.INSTANCE.getRegexFiltersEnabled().Bool()) {
+                                                tw.nekomimi.nekogram.filters.AyuFilter.onMessageEdited(message.id, dialogId);
+                                            }
                                         }
                                     }
                                     // --- AyuGram hook

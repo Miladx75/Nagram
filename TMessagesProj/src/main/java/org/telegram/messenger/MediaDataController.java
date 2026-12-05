@@ -7038,7 +7038,7 @@ public class MediaDataController extends BaseController {
     }
 
     public static void addTextStyleRuns(MessageObject msg, Spannable text) {
-        addTextStyleRuns(msg.messageOwner.entities, msg.messageText, text, -1);
+        addTextStyleRuns(msg, text, -1);
     }
 
     public static void addTextStyleRuns(TLRPC.DraftMessage msg, Spannable text, int allowedFlags) {
@@ -7046,7 +7046,9 @@ public class MediaDataController extends BaseController {
     }
 
     public static void addTextStyleRuns(MessageObject msg, Spannable text, int allowedFlags) {
-        addTextStyleRuns(msg.messageOwner.entities, msg.messageText, text, allowedFlags);
+        ArrayList<TLRPC.MessageEntity> entities = tw.nekomimi.nekogram.filters.AyuFilter.addSpoilerEntities(msg, msg.messageOwner.entities, msg.messageText);
+        addTextStyleRuns(entities, msg.messageText, text, allowedFlags);
+        tw.nekomimi.nekogram.filters.AyuFilter.syncMaskMarkerSpan(text, msg, null);
     }
 
     public static void addTextStyleRuns(ArrayList<TLRPC.MessageEntity> entities, CharSequence messageText, Spannable text) {

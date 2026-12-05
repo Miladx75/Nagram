@@ -248,5 +248,20 @@
     <string name="RegexFiltersShadowBannedUser">کاربر</string>
     <string name="RegexFiltersSharedHeader">فیلترهای مشترک</string>
     <string name="RegexFiltersTextSelectionAddtoShared">افزودن به فیلترهای مشترک</string>
+    <string name="AddToFilter">افزودن به فیلتر</string>
     <string name="ShadowBan">مسدودسازی پنهان</string>
+    <string name="UnblockChannel">رفع مسدودی کانال</string>
+    <string name="BlockedChannels">کانال‌های مسدود</string>
+    <string name="BlockedChannelsCount_one">%1$d کانال مسدود</string>
+    <string name="BlockedChannelsCount_other">%1$d کانال مسدود</string>
+    <string name="BlockedChannelsInfo">می‌توانید پیام‌های کانال‌های مسدود را در گروه‌ها پنهان کنید. %s</string>
+    <string name="BlockedChannelsEmpty">هنوز کانالی مسدود نشده است</string>
+    <string name="UnblockAllChannelsWarn">آیا مطمئنید می‌خواهید **همه کانال‌ها** را از مسدودی خارج کنید؟</string>
+    <string name="BlockChannelsUnavailable">برخی کانال‌ها موقتاً در دسترس نیستند.</string>
+    <string name="UnshadowBan">لغو مسدودسازی پنهان</string>
+    <string name="ShadowBanAdded">به **فیلترهای کاربر** اضافه شد.</string>
+    <string name="ShadowBanRemoved">از **فیلترهای کاربر** حذف شد.</string>
+    <string name="BlockChannel">مسدود کردن کانال</string>
+    <string name="ChannelBlocked">کانال مسدود شد.</string>
+    <string name="ChannelUnblocked">کانال از مسدودی خارج شد.</string>
 </resources>
