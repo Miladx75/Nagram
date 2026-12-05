@@ -14,6 +14,10 @@ import com.radolyn.ayugram.database.entities.SpyMessageContentsRead;
 import com.radolyn.ayugram.database.entities.SpyMessageRead;
 
 import androidx.room.Database;
+
+import com.radolyn.ayugram.database.dao.RegexFilterDao;
+import com.radolyn.ayugram.database.entities.RegexFilter;
+import com.radolyn.ayugram.database.entities.RegexFilterGlobalExclusion;
 import androidx.room.RoomDatabase;
 
 import com.radolyn.ayugram.database.dao.DeletedDialogDao;
@@ -33,11 +37,13 @@ import com.radolyn.ayugram.database.entities.LastSeenEntity;
         LastSeenEntity.class,
         DeletedDialog.class,
         SpyMessageRead.class,
-        SpyMessageContentsRead.class
+        SpyMessageContentsRead.class,
+        RegexFilter.class,
+        RegexFilterGlobalExclusion.class
 }, version = AyuDatabase.VERSION)
 public abstract class AyuDatabase extends RoomDatabase {
     public static final int MIN_SUPPORTED_VERSION = 21;
-    public static final int VERSION = 28;
+    public static final int VERSION = 29;
     /** Last version whose schema is shared with upstream NagramX/AyuGram builds (safe to replace with). */
     public static final int MAX_SHARED_VERSION = 26;
 
@@ -50,4 +56,6 @@ public abstract class AyuDatabase extends RoomDatabase {
     public abstract DeletedDialogDao deletedDialogDao();
 
     public abstract SpyReadDao spyReadDao();
+
+    public abstract RegexFilterDao regexFilterDao();
 }

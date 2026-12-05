@@ -153,7 +153,7 @@ import java.util.Stack;
 import me.vkryl.android.animator.BoolAnimator;
 import java.util.HashSet;
 
-import tw.nekomimi.nekogram.helpers.AyuFilter;
+import tw.nekomimi.nekogram.filters.AyuFilter;
 import tw.nekomimi.nekogram.ui.MessageHelper;
 import tw.nekomimi.nekogram.NekoConfig;
 import xyz.nextalone.nagram.NaConfig;

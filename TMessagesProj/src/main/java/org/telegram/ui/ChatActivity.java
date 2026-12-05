@@ -414,7 +414,7 @@ import tw.nekomimi.nekogram.BackButtonMenuRecent;
 import tw.nekomimi.nekogram.DialogConfig;
 import tw.nekomimi.nekogram.NekoConfig;
 import tw.nekomimi.nekogram.NekoXConfig;
-import tw.nekomimi.nekogram.helpers.AyuFilter;
+import tw.nekomimi.nekogram.filters.AyuFilter;
 import tw.nekomimi.nekogram.helpers.remote.EmojiHelper;
 import tw.nekomimi.nekogram.helpers.remote.PagePreviewRulesHelper;
 import tw.nekomimi.nekogram.parts.MessageTransKt;
@@ -41638,7 +41638,7 @@ public class ChatActivity extends BaseFragment implements
                     var group = getGroup(msg.getGroupId());
                     var msgToCheck = group == null ? msg : group.findCaptionMessageObject();
 
-                    if (AyuFilter.isFiltered(msgToCheck, group)) {
+                    if (AyuFilter.shouldHideFilteredMessage(msgToCheck, group)) {
                         return -1000;
                     }
                 }
@@ -48008,7 +48008,7 @@ public class ChatActivity extends BaseFragment implements
                     continue;
                 if (MessageHelper.isReplyToBlockedPeer(currentAccount, messages.get(i)))
                     continue;
-                if (NaConfig.INSTANCE.getRegexFiltersEnabled().Bool() && AyuFilter.isFiltered(messages.get(i), null)) {
+                if (AyuFilter.shouldHideFilteredMessage(messages.get(i), null)) {
                     continue;
                 }
                 if (msgId > begin && msgId < end && selectedMessagesIds[0].indexOfKey(msgId) < 0) {

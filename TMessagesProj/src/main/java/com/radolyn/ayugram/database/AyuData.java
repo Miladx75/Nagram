@@ -55,6 +55,7 @@ public class AyuData {
     private static LastSeenDao lastSeenDao;
     private static DeletedDialogDao deletedDialogDao;
     private static com.radolyn.ayugram.database.dao.SpyReadDao spyReadDao;
+    private static com.radolyn.ayugram.database.dao.RegexFilterDao regexFilterDao;
 
     private static final Migration MIGRATION_21_22 = new Migration(21, 22) {
         @Override
@@ -132,8 +133,77 @@ public class AyuData {
         }
     };
 
+    // Nagram XF message filters (regex filters + per-chat exclusions), schema 29
+    private static final Migration MIGRATION_28_29 = new Migration(28, 29) {
+        @Override
+        public void migrate(SupportSQLiteDatabase database) {
+            database.execSQL("CREATE TABLE IF NOT EXISTS `RegexFilter` (`id` TEXT NOT NULL, `text` TEXT, `dialogId` INTEGER, `enabled` INTEGER NOT NULL, `caseInsensitive` INTEGER NOT NULL, `reversed` INTEGER NOT NULL, PRIMARY KEY(`id`))");
+            database.execSQL("CREATE INDEX IF NOT EXISTS `index_RegexFilter_dialogId` ON `RegexFilter` (`dialogId`)");
+            database.execSQL("CREATE INDEX IF NOT EXISTS `index_RegexFilter_enabled` ON `RegexFilter` (`enabled`)");
+            database.execSQL("CREATE TABLE IF NOT EXISTS `RegexFilterGlobalExclusion` (`dialogId` INTEGER NOT NULL, `filterId` TEXT NOT NULL, PRIMARY KEY(`dialogId`, `filterId`))");
+            database.execSQL("CREATE INDEX IF NOT EXISTS `index_RegexFilterGlobalExclusion_dialogId` ON `RegexFilterGlobalExclusion` (`dialogId`)");
+            database.execSQL("CREATE INDEX IF NOT EXISTS `index_RegexFilterGlobalExclusion_filterId` ON `RegexFilterGlobalExclusion` (`filterId`)");
+        }
+    };
+
     static {
         create();
+    }
+
+    private static final String FILTER_SNAPSHOT_PREFS = "ayu_filter_snapshot";
+
+    /** Keeps the message filters when the Ayu database is cleared or replaced by an import. */
+    private static void snapshotFilters() {
+        try {
+            if (regexFilterDao == null) {
+                return;
+            }
+            java.util.List<com.radolyn.ayugram.database.entities.RegexFilter> filters = regexFilterDao.getAll();
+            java.util.List<com.radolyn.ayugram.database.entities.RegexFilterGlobalExclusion> exclusions = regexFilterDao.getAllExclusions();
+            if ((filters == null || filters.isEmpty()) && (exclusions == null || exclusions.isEmpty())) {
+                return;
+            }
+            com.google.gson.Gson gson = new com.google.gson.Gson();
+            ApplicationLoader.applicationContext.getSharedPreferences(FILTER_SNAPSHOT_PREFS, Context.MODE_PRIVATE).edit()
+                    .putString("filters", gson.toJson(filters))
+                    .putString("exclusions", gson.toJson(exclusions))
+                    .commit();
+        } catch (Exception e) {
+            FileLog.e(e);
+        }
+    }
+
+    private static void restoreFiltersSnapshot() {
+        try {
+            android.content.SharedPreferences prefs = ApplicationLoader.applicationContext.getSharedPreferences(FILTER_SNAPSHOT_PREFS, Context.MODE_PRIVATE);
+            String filtersJson = prefs.getString("filters", null);
+            String exclusionsJson = prefs.getString("exclusions", null);
+            if (filtersJson == null && exclusionsJson == null) {
+                return;
+            }
+            if (regexFilterDao.getCount() == 0) {
+                com.google.gson.Gson gson = new com.google.gson.Gson();
+                com.radolyn.ayugram.database.entities.RegexFilter[] filters = filtersJson == null ? null : gson.fromJson(filtersJson, com.radolyn.ayugram.database.entities.RegexFilter[].class);
+                com.radolyn.ayugram.database.entities.RegexFilterGlobalExclusion[] exclusions = exclusionsJson == null ? null : gson.fromJson(exclusionsJson, com.radolyn.ayugram.database.entities.RegexFilterGlobalExclusion[].class);
+                if (filters != null) {
+                    for (int i = filters.length - 1; i >= 0; i--) {
+                        if (filters[i] != null && filters[i].id != null) {
+                            regexFilterDao.insert(filters[i]);
+                        }
+                    }
+                }
+                if (exclusions != null) {
+                    for (com.radolyn.ayugram.database.entities.RegexFilterGlobalExclusion exclusion : exclusions) {
+                        if (exclusion != null && exclusion.filterId != null) {
+                            regexFilterDao.insertExclusion(exclusion);
+                        }
+                    }
+                }
+            }
+            prefs.edit().clear().commit();
+        } catch (Exception e) {
+            FileLog.e(e);
+        }
     }
 
     public static synchronized void create() {
@@ -144,13 +214,16 @@ public class AyuData {
         lastSeenDao = database.lastSeenDao();
         deletedDialogDao = database.deletedDialogDao();
         spyReadDao = database.spyReadDao();
+        regexFilterDao = database.regexFilterDao();
+        restoreFiltersSnapshot();
+        FilterPrefsMigrator.runIfNeeded();
     }
 
     private static AyuDatabase createDatabase(String name) {
         return Room.databaseBuilder(ApplicationLoader.applicationContext, AyuDatabase.class, name)
                 .allowMainThreadQueries()
                 .fallbackToDestructiveMigrationOnDowngrade()
-                .addMigrations(MIGRATION_21_22, MIGRATION_22_23, MIGRATION_23_24, MIGRATION_24_25, MIGRATION_25_26, MIGRATION_26_27, MIGRATION_27_28)
+                .addMigrations(MIGRATION_21_22, MIGRATION_22_23, MIGRATION_23_24, MIGRATION_24_25, MIGRATION_25_26, MIGRATION_26_27, MIGRATION_27_28, MIGRATION_28_29)
                 .build();
     }
 
@@ -174,11 +247,16 @@ public class AyuData {
         return spyReadDao;
     }
 
+    public static com.radolyn.ayugram.database.dao.RegexFilterDao getRegexFilterDao() {
+        return regexFilterDao;
+    }
+
     public static DeletedDialogDao getDeletedDialogDao() {
         return deletedDialogDao;
     }
 
     public static synchronized void clean() {
+        snapshotFilters();
         if (database != null) {
             try {
                 database.close();
@@ -197,6 +275,7 @@ public class AyuData {
         lastSeenDao = null;
         deletedDialogDao = null;
         spyReadDao = null;
+        regexFilterDao = null;
     }
 
     public static void importAyuDatabase(BaseFragment fragment, File importFile) {
@@ -255,6 +334,7 @@ public class AyuData {
             }
 
             checkpointDatabase();
+            snapshotFilters();
             try {
                 database.close();
             } finally {

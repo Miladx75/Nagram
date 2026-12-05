@@ -26,6 +26,7 @@ import tw.nekomimi.nekogram.settings.NekoExperimentalSettingsActivity;
 import tw.nekomimi.nekogram.settings.NekoAyuMomentsSettingsActivity;
 import tw.nekomimi.nekogram.settings.NekoAyuSpySettingsActivity;
 import tw.nekomimi.nekogram.settings.GhostModeActivity;
+import tw.nekomimi.nekogram.filters.RegexFiltersSettingActivity;
 import tw.nekomimi.nekogram.settings.NekoGeneralSettingsActivity;
 import tw.nekomimi.nekogram.settings.NekoPasscodeSettingsActivity;
 import tw.nekomimi.nekogram.settings.NekoSettingsActivity;
@@ -83,6 +84,10 @@ public class SettingsHelper {
                 case "ayuspy":
                 case "spy":
                     fragment = nekox_fragment = new NekoAyuSpySettingsActivity();
+                    break;
+                case "regex_filters":
+                case "filters":
+                    fragment = nekox_fragment = new RegexFiltersSettingActivity();
                     break;
                 case "emoji":
                     fragment = neko_fragment = new NekoEmojiSettingsActivity();

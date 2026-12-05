@@ -401,6 +401,7 @@ public class NotificationCenter {
 
     public static final int updateUserStatus = totalEvents++;
     public static final int updateLoginToken = totalEvents++;
+    public static final int regexFiltersUpdated = totalEvents++; // Nagram XF message filters
 
 
     private final SparseArray<ArrayList<NotificationCenterDelegate>> observers = new SparseArray<>();

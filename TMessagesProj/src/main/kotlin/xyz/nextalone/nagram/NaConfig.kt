@@ -1765,6 +1765,42 @@ object NaConfig {
             ConfigItem.configTypeBool,
             false
         )
+    val regexChatFiltersData =
+        addConfig(
+            "RegexChatFiltersData",
+            ConfigItem.configTypeString,
+            "[]"
+        )
+    val regexFiltersExcludedDialogs =
+        addConfig(
+            "RegexFiltersExcludedDialogs",
+            ConfigItem.configTypeString,
+            "[]"
+        )
+    val regexFiltersExcludedEntriesData =
+        addConfig(
+            "RegexFiltersExcludedEntriesData",
+            ConfigItem.configTypeString,
+            "[]"
+        )
+    val blockedChannelsData =
+        addConfig(
+            "BlockedChannelsData",
+            ConfigItem.configTypeString,
+            "[]"
+        )
+    val customFilteredUsersData =
+        addConfig(
+            "CustomFilteredUsersData",
+            ConfigItem.configTypeString,
+            "[]"
+        )
+    val regexFiltersLastImportLink =
+        addConfig(
+            "RegexFiltersLastImportLink",
+            ConfigItem.configTypeString,
+            ""
+        )
     // "Menu and Buttons" (ported from NagramX): show/hide items of the chat and media viewer menus
     val shortcutsAdministrators =
         addConfig(
