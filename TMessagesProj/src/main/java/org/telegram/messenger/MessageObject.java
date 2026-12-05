@@ -667,8 +667,11 @@ public class MessageObject {
     }
 
     public boolean hasMediaSpoilers() {
-        if (NekoConfig.showSpoilersDirectly.Bool()) return false;
-        return !isRepostPreview && (messageOwner.media != null && messageOwner.media.spoiler || needDrawBluredPreview()) || isHiddenSensitive();
+        // Nagram XF message filters: masked messages keep their media under a spoiler
+        boolean maskMessage = tw.nekomimi.nekogram.filters.AyuFilter.shouldMaskMessage(this, null);
+        boolean hasMaskableMedia = maskMessage && (messageOwner.media != null || needDrawBluredPreview() || isHiddenSensitive());
+        if (NekoConfig.showSpoilersDirectly.Bool() && !hasMaskableMedia) return false;
+        return hasMaskableMedia || !isRepostPreview && (messageOwner.media != null && messageOwner.media.spoiler || needDrawBluredPreview()) || isHiddenSensitive();
     }
 
     public Boolean isSensitiveCached;
@@ -814,7 +817,7 @@ public class MessageObject {
         if (messageOwner.media != null && old.messageOwner.media != null) {
             messageOwner.media.storyItem = old.messageOwner.media.storyItem;
         }
-        if (isSpoilersRevealed && textLayoutBlocks != null) {
+        if (isSpoilersRevealed && !tw.nekomimi.nekogram.filters.AyuFilter.shouldMaskMessage(this, null) && textLayoutBlocks != null) {
             for (TextLayoutBlock block : textLayoutBlocks) {
                 block.spoilers.clear();
             }
@@ -8290,7 +8293,12 @@ public class MessageObject {
             entities.add(entityItalic);
             return addEntitiesToText(text, entities, isOutOwner(), true, photoViewer, useManualParse);
         } else {
-            return addEntitiesToText(text, getEntities(), isOutOwner(), true, photoViewer, useManualParse);
+            ArrayList<TLRPC.MessageEntity> entities = tw.nekomimi.nekogram.filters.AyuFilter.addSpoilerEntities(this, getEntities(), text);
+            boolean added = addEntitiesToText(text, entities, isOutOwner(), true, photoViewer, useManualParse);
+            if (text instanceof Spannable) {
+                tw.nekomimi.nekogram.filters.AyuFilter.syncMaskMarkerSpan((Spannable) text, this, null);
+            }
+            return added;
         }
     }
 
@@ -9509,7 +9517,7 @@ public class MessageObject {
             linesOffset += currentBlockLinesCount;
 
             block.spoilers.clear();
-            if (!isSpoilersRevealed && !spoiledLoginCode) {
+            if ((!isSpoilersRevealed || tw.nekomimi.nekogram.filters.AyuFilter.shouldMaskMessage(this, null)) && !spoiledLoginCode) {
                 int right = linesMaxWidthWithLeft;
                 if (block.quote) {
                     right -= AndroidUtilities.dp(32);
@@ -9967,7 +9975,7 @@ public class MessageObject {
                 }
 
                 linesOffset += currentBlockLinesCount;
-                if (messageObject != null && !messageObject.isSpoilersRevealed && !messageObject.spoiledLoginCode) {
+                if (messageObject != null && (!messageObject.isSpoilersRevealed || tw.nekomimi.nekogram.filters.AyuFilter.shouldMaskMessage(messageObject, null)) && !messageObject.spoiledLoginCode) {
                     int right = linesMaxWidthWithLeft;
                     if (block.quote) {
                         right -= AndroidUtilities.dp(32);

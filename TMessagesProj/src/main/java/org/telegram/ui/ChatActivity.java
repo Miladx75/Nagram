@@ -3255,6 +3255,7 @@ public class ChatActivity extends BaseFragment implements
             .add(NotificationCenter.didLoadSendAsPeers)
             .add(NotificationCenter.closeChatActivity)
             .add(NotificationCenter.messagesDeleted)
+            .add(NotificationCenter.regexFiltersUpdated)
             .add(NotificationCenter.historyCleared)
             .add(NotificationCenter.messageReceivedByServer)
             .add(NotificationCenter.messageReceivedByAck)
@@ -24869,6 +24870,10 @@ public class ChatActivity extends BaseFragment implements
             showMentionDownButton(false, true);
             removeUnreadPlane(true);
             if (updated && chatAdapter != null) {
+                chatAdapter.notifyDataSetChanged(false);
+            }
+        } else if (id == NotificationCenter.regexFiltersUpdated) {
+            if (chatAdapter != null) {
                 chatAdapter.notifyDataSetChanged(false);
             }
         } else if (id == NotificationCenter.messagesDeleted) {

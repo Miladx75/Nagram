@@ -430,8 +430,21 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
         }
     }
 
+    private boolean hasMaskedSpoilers(ArrayList<MessageObject.TextLayoutBlock> textLayoutBlocks) {
+        if (textLayoutBlocks == null) {
+            return false;
+        }
+        for (int i = 0; i < textLayoutBlocks.size(); i++) {
+            MessageObject.TextLayoutBlock block = textLayoutBlocks.get(i);
+            if (block != null && block.textLayout != null && tw.nekomimi.nekogram.filters.AyuFilter.hasMaskedFilterSpan(block.textLayout.getText())) {
+                return true;
+            }
+        }
+        return false;
+    }
+
     public boolean hasSpoilers() {
-        if (NekoConfig.showSpoilersDirectly.Bool()) return false;
+        if (NekoConfig.showSpoilersDirectly.Bool() && !hasMaskedSpoilers(captionLayout != null ? captionLayout.textLayoutBlocks : null) && !hasMaskedSpoilers(getMessageObject() != null ? getMessageObject().textLayoutBlocks : null)) return false;
 
         if (captionLayout != null && captionLayout.textLayoutBlocks != null) {
             for (MessageObject.TextLayoutBlock bl : captionLayout.textLayoutBlocks) {
@@ -6329,6 +6342,10 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
     public MultiLayoutTypingAnimator botDraftTypingAnimator;
 
     private void setMessageContent(MessageObject messageObject, MessageObject.GroupedMessages groupedMessages, boolean bottomNear, boolean topNear, boolean firstInChat, boolean lastInChatList) {
+        tw.nekomimi.nekogram.filters.AyuFilter.syncMaskedSpoilerRevealState(messageObject, groupedMessages);
+        if (messageObject != null && messageObject.replyMessageObject != null) {
+            tw.nekomimi.nekogram.filters.AyuFilter.syncMaskedSpoilerRevealState(messageObject.replyMessageObject, null);
+        }
         if (messageObject.checkLayout() || currentPosition != null && lastHeight != AndroidUtilities.displaySize.y) {
             currentMessageObject = null;
         }

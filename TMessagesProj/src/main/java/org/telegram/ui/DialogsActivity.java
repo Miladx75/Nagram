@@ -2877,6 +2877,7 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
             observersGroup
                 .add(NotificationCenter.dialogsNeedReload)
                 .add(NotificationCenter.dialogFiltersUpdated)
+                .add(NotificationCenter.regexFiltersUpdated)
                 .add(NotificationCenter.dialogFiltersUnreadOnlyChanged)
                 .add(NotificationCenter.dialogsReadKeptReleased)
                 .add(NotificationCenter.updateInterfaces)
@@ -11264,6 +11265,8 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
                     removeSelfFromStack();
                 }
             }
+        } else if (id == NotificationCenter.regexFiltersUpdated) {
+            updateVisibleRows(MessagesController.UPDATE_MASK_CHECK);
         } else if (id == NotificationCenter.dialogFiltersUpdated) {
             updateFilterTabs(true, true);
             updateUnreadOnlyBanner(true);
