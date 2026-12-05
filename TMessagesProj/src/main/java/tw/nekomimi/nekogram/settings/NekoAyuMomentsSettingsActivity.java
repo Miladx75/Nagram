@@ -41,7 +41,7 @@ import tw.nekomimi.nekogram.config.cell.ConfigCellHeader;
 import tw.nekomimi.nekogram.config.cell.ConfigCellTextCheck;
 import tw.nekomimi.nekogram.config.cell.ConfigCellTextCheckIcon;
 import tw.nekomimi.nekogram.config.cell.ConfigCellTextInput;
-import tw.nekomimi.nekogram.filters.RegexFiltersSettingActivity;
+
 import tw.nekomimi.nekogram.helpers.TimeStringHelper;
 import tw.nekomimi.nekogram.ui.cells.DeletedMessagesColorPickerCell;
 import tw.nekomimi.nekogram.ui.cells.DeletedMessagesPreviewCell;
@@ -131,7 +131,7 @@ public class NekoAyuMomentsSettingsActivity extends BaseNekoXfSettingsActivity {
                 NotificationCenter.getGlobalInstance().postNotificationName(NotificationCenter.mainUserInfoChanged);
                 NotificationCenter.getGlobalInstance().postNotificationName(NotificationCenter.reloadInterface);
             } else if (key.equals(NekoConfig.disableAds.getKey())) {
-                tooltip.showWithAction(0, UndoView.ACTION_NEED_RESTART, null, null);
+                tooltip.showWithAction(0, UndoView.ACTION_NEED_RESATRT, null, null);
                 for (int account = 0; account < UserConfig.MAX_ACCOUNT_COUNT; account++) {
                     if (UserConfig.getInstance(account).isClientActivated()) {
                         org.telegram.messenger.MessagesController.getInstance(account).checkPromoInfo(true);

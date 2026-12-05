@@ -23,6 +23,9 @@ import tw.nekomimi.nekogram.settings.NekoAccountSettingsActivity;
 import tw.nekomimi.nekogram.settings.NekoDebugSettingsActivity;
 import tw.nekomimi.nekogram.settings.NekoEmojiSettingsActivity;
 import tw.nekomimi.nekogram.settings.NekoExperimentalSettingsActivity;
+import tw.nekomimi.nekogram.settings.NekoAyuMomentsSettingsActivity;
+import tw.nekomimi.nekogram.settings.NekoAyuSpySettingsActivity;
+import tw.nekomimi.nekogram.settings.GhostModeActivity;
 import tw.nekomimi.nekogram.settings.NekoGeneralSettingsActivity;
 import tw.nekomimi.nekogram.settings.NekoPasscodeSettingsActivity;
 import tw.nekomimi.nekogram.settings.NekoSettingsActivity;
@@ -68,6 +71,18 @@ public class SettingsHelper {
                 case "experimental":
                 case "e":
                     fragment = nekox_fragment = new NekoExperimentalSettingsActivity();
+                    break;
+                case "ayumoments":
+                case "ayu":
+                    fragment = nekox_fragment = new NekoAyuMomentsSettingsActivity();
+                    break;
+                case "ghostmode":
+                case "ghost":
+                    fragment = nekox_fragment = new GhostModeActivity();
+                    break;
+                case "ayuspy":
+                case "spy":
+                    fragment = nekox_fragment = new NekoAyuSpySettingsActivity();
                     break;
                 case "emoji":
                     fragment = neko_fragment = new NekoEmojiSettingsActivity();
@@ -131,6 +146,9 @@ public class SettingsHelper {
         ArrayList<BaseNekoXSettingsActivity> fragments = new ArrayList<>();
         fragments.add(new NekoGeneralSettingsActivity());
         fragments.add(new NekoGeneralSettingsActivity(true));
+        fragments.add(new NekoAyuMomentsSettingsActivity());
+        fragments.add(new NekoAyuSpySettingsActivity());
+        fragments.add(new GhostModeActivity());
         fragments.add(new NekoChatSettingsActivity());
         fragments.add(new NekoExperimentalSettingsActivity());
         fragments.add(new NekoDebugSettingsActivity());
@@ -165,6 +183,12 @@ public class SettingsHelper {
                             f = new NekoChatSettingsActivity();
                         } else if (fragmentClass == NekoExperimentalSettingsActivity.class) {
                             f = new NekoExperimentalSettingsActivity();
+                        } else if (fragmentClass == NekoAyuMomentsSettingsActivity.class) {
+                            f = new NekoAyuMomentsSettingsActivity();
+                        } else if (fragmentClass == NekoAyuSpySettingsActivity.class) {
+                            f = new NekoAyuSpySettingsActivity();
+                        } else if (fragmentClass == GhostModeActivity.class) {
+                            f = new GhostModeActivity();
                         } else if (fragmentClass == NekoDebugSettingsActivity.class) {
                             f = new NekoDebugSettingsActivity();
                         } else {

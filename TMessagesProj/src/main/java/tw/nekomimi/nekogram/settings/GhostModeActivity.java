@@ -548,6 +548,16 @@ public class GhostModeActivity extends BaseNekoXfSettingsActivity {
     }
 
     @Override
+    public int getBaseGuid() {
+        return 15300;
+    }
+
+    @Override
+    public int getDrawable() {
+        return R.drawable.ayu_ghost;
+    }
+
+    @Override
     protected String getSettingsPrefix() {
         return "ghostmode";
     }
