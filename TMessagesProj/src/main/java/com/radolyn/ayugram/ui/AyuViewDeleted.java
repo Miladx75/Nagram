@@ -692,6 +692,8 @@ public class AyuViewDeleted extends NekoDelegateFragment {
 
     @Override
     public void onFragmentDestroy() {
+        cancelBulkTranslate();
+        AndroidUtilities.cancelRunOnUIThread(this::flushTranslatedRefresh);
         super.onFragmentDestroy();
 
         NotificationCenter.getInstance(UserConfig.selectedAccount).removeObserver(this, AyuConstants.MESSAGES_DELETED_NOTIFICATION);
@@ -1467,9 +1469,39 @@ public class AyuViewDeleted extends NekoDelegateFragment {
         }
     }
 
+    /** Translations in flight at the same time (ChatActivity's bulk translate uses the same small bound). */
+    private static final int TRANSLATE_PARALLELISM = 3;
+    /** Bumped to cancel a running bulk translation (dialog cancelled, fragment closed, new run). */
+    private int translateGeneration;
+    private AlertDialog translateProgressDialog;
+    private final ArrayList<MessageObject> translatedPendingRefresh = new ArrayList<>();
+    private boolean translateRefreshScheduled;
+
+    private static final class BulkTranslateState {
+        final int generation;
+        final java.util.ArrayDeque<MessageObject> queue;
+        final java.util.Locale target;
+        final int total;
+        int inFlight;
+        int done;
+        int translated;
+        int same;
+        int failed;
+        String lastError;
+
+        BulkTranslateState(int generation, ArrayList<MessageObject> messages, java.util.Locale target) {
+            this.generation = generation;
+            this.queue = new java.util.ArrayDeque<>(messages);
+            this.target = target;
+            this.total = messages.size();
+        }
+    }
+
     /**
      * Translates every selected message with text in place (same translator as the single Translate);
      * when all of them are already translated, shows the originals again.
+     * Runs as a small bounded queue with a cancelable "done / total" dialog, applies results without blocking
+     * the UI thread, refreshes the list in batches, and reports "already in this language" / failures once.
      */
     private void translateSelected() {
         ArrayList<MessageObject> targets = new ArrayList<>();
@@ -1489,26 +1521,150 @@ public class AyuViewDeleted extends NekoDelegateFragment {
         }
         if (allTranslated) {
             for (MessageObject msg : targets) {
-                if (restoreAyuOriginal(msg)) {
-                    onMessageTextChanged(msg);
+                try {
+                    if (restoreAyuOriginal(msg)) {
+                        queueTranslatedRefresh(msg);
+                    }
+                } catch (Throwable t) {
+                    FileLog.e(t);
                 }
             }
             return;
         }
-        boolean[] failureShown = {false};
+        ArrayList<MessageObject> pending = new ArrayList<>();
         for (MessageObject msg : targets) {
-            if (isAyuTranslated(msg)) {
-                continue;
+            if (!isAyuTranslated(msg)) {
+                pending.add(msg);
             }
-            translateAyuDetached(msg, null, ok -> {
-                if (ok) {
-                    onMessageTextChanged(msg);
-                } else if (!failureShown[0] && !isFinished) {
-                    failureShown[0] = true;
-                    BulletinFactory.of(this).createErrorBulletin(getString(R.string.TranslationFailedAlert2)).show();
-                }
-            });
         }
+        if (pending.isEmpty()) {
+            return;
+        }
+        cancelBulkTranslate();
+        BulkTranslateState state = new BulkTranslateState(++translateGeneration, pending, resolveAyuTargetLocalePublic(null));
+        showTranslateProgress(state);
+        for (int i = 0; i < TRANSLATE_PARALLELISM; i++) {
+            translateNext(state);
+        }
+    }
+
+    private void translateNext(BulkTranslateState state) {
+        if (state.generation != translateGeneration || isFinished) {
+            return;
+        }
+        MessageObject msg = state.queue.poll();
+        if (msg == null) {
+            if (state.inFlight == 0) {
+                finishBulkTranslate(state);
+            }
+            return;
+        }
+        state.inFlight++;
+        translateAyuDetached(msg, state.target, (result, error) -> {
+            state.inFlight--;
+            if (state.generation != translateGeneration || isFinished) {
+                return;
+            }
+            state.done++;
+            if (result == AYU_TRANSLATE_DONE) {
+                state.translated++;
+                queueTranslatedRefresh(msg);
+            } else if (result == AYU_TRANSLATE_SAME) {
+                state.same++;
+            } else if (result == AYU_TRANSLATE_FAILED) {
+                state.failed++;
+                if (error != null) {
+                    state.lastError = error;
+                }
+            }
+            updateTranslateProgress(state);
+            // next one is posted, never chained synchronously, so a run of instant results cannot pile up the stack
+            AndroidUtilities.runOnUIThread(() -> translateNext(state));
+        });
+    }
+
+    private void showTranslateProgress(BulkTranslateState state) {
+        if (getParentActivity() == null || state.total < 2) {
+            return;
+        }
+        AlertDialog.Builder builder = new AlertDialog.Builder(getParentActivity(), getResourceProvider());
+        builder.setTitle(getString(R.string.Translate));
+        builder.setMessage("0 / " + state.total);
+        builder.setNegativeButton(getString(R.string.Cancel), (dialog, which) -> cancelBulkTranslate());
+        AlertDialog dialog = builder.create();
+        dialog.setCanceledOnTouchOutside(false);
+        dialog.setOnCancelListener(d -> cancelBulkTranslate());
+        translateProgressDialog = dialog;
+        showDialog(dialog);
+    }
+
+    private void updateTranslateProgress(BulkTranslateState state) {
+        if (translateProgressDialog != null) {
+            translateProgressDialog.setMessage(state.done + " / " + state.total);
+        }
+    }
+
+    private void dismissTranslateProgress() {
+        AlertDialog dialog = translateProgressDialog;
+        translateProgressDialog = null;
+        if (dialog != null) {
+            try {
+                dialog.dismiss();
+            } catch (Throwable ignore) {
+            }
+        }
+    }
+
+    private void cancelBulkTranslate() {
+        translateGeneration++;
+        dismissTranslateProgress();
+    }
+
+    private void finishBulkTranslate(BulkTranslateState state) {
+        dismissTranslateProgress();
+        flushTranslatedRefresh();
+        if (isFinished) {
+            return;
+        }
+        if (state.failed > 0) {
+            String text = getString(R.string.TranslationFailedAlert2);
+            if (!TextUtils.isEmpty(state.lastError)) {
+                text = text + "\n" + state.lastError;
+            }
+            BulletinFactory.of(this).createErrorBulletin(text).show();
+        } else if (state.same > 0 && state.translated == 0) {
+            showAyuSameLanguageNotice();
+        }
+    }
+
+    /** Collects changed messages and re-binds them together (at most every 150 ms) instead of one layout per result. */
+    private void queueTranslatedRefresh(MessageObject msg) {
+        needsRelayout.add(msg);
+        translatedPendingRefresh.add(msg);
+        if (!translateRefreshScheduled) {
+            translateRefreshScheduled = true;
+            AndroidUtilities.runOnUIThread(this::flushTranslatedRefresh, 150);
+        }
+    }
+
+    private void flushTranslatedRefresh() {
+        translateRefreshScheduled = false;
+        if (translatedPendingRefresh.isEmpty()) {
+            return;
+        }
+        ArrayList<MessageObject> changed = new ArrayList<>(translatedPendingRefresh);
+        translatedPendingRefresh.clear();
+        if (listView == null || listView.getAdapter() == null) {
+            return;
+        }
+        RecyclerView.Adapter<?> adapter = listView.getAdapter();
+        for (MessageObject msg : changed) {
+            int position = messageObjects.indexOf(msg);
+            if (position >= 0 && position < adapter.getItemCount()) {
+                adapter.notifyItemChanged(position);
+            }
+        }
+        listView.post(this::updateVisibleMessageCells);
     }
 
     private void onMessageTextChanged(MessageObject msg) {

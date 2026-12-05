@@ -305,4 +305,5 @@
     <string name="AyuViewDeletedDeleteTitle">حذف از آرشیو</string>
     <string name="AyuViewDeletedDeleteConfirm">%1$d پیام انتخاب‌شده از پیام‌های حذف‌شدهٔ ذخیره‌شده پاک شود؟ فایل‌های ذخیره‌شدهٔ آن‌ها هم حذف می‌شود. این کار برگشت‌پذیر نیست.</string>
     <string name="AyuViewDeletedDeletedCount">%1$d پیام از آرشیو حذف شد</string>
+    <string name="AyuTranslateSameLanguage">این متن از قبل به زبان مقصد است</string>
 </resources>

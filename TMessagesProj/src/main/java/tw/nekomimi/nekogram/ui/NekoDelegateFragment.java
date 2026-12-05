@@ -470,6 +470,12 @@ public abstract class NekoDelegateFragment extends BaseFragment implements Notif
                     messageCell.invalidate();
                     return;
                 }
+                if (isSameAsOriginal(originalText, translation)) {
+                    // the text already is in the target language: nothing to toggle, say so instead
+                    messageCell.invalidate();
+                    showAyuSameLanguageNotice();
+                    return;
+                }
 
                 prepareMessageCellForSnapshot(messageCell);
                 final Bitmap snapshotBefore = shouldCaptureSnapshot(messageCell) ? captureCellSnapshot(messageCell) : null;
@@ -485,13 +491,17 @@ public abstract class NekoDelegateFragment extends BaseFragment implements Notif
 
             @Override
             public void onFailed(boolean unsupported, @NonNull String message) {
-                    if (messageCell.getMessageObject() != messageObject) {
-                    return;
-                }
-                messageCell.invalidate();
-                if (getParentActivity() != null) {
-                    AlertUtil.showTransFailedDialog(getParentActivity(), unsupported, message, () -> toggleOrTranslate(messageCell, messageObject, resolvedTargetLocale));
-                }
+                // Translator reports failures from its IO coroutine: touching the cell there throws
+                // (views may only be changed on the UI thread), so hop to it first
+                AndroidUtilities.runOnUIThread(() -> {
+                    if (isFinished || messageCell.getMessageObject() != messageObject) {
+                        return;
+                    }
+                    messageCell.invalidate();
+                    if (getParentActivity() != null) {
+                        AlertUtil.showTransFailedDialog(getParentActivity(), unsupported, message, () -> toggleOrTranslate(messageCell, messageObject, resolvedTargetLocale));
+                    }
+                });
             }
         });
     }
@@ -522,43 +532,103 @@ public abstract class NekoDelegateFragment extends BaseFragment implements Notif
         return true;
     }
 
+    public static final int AYU_TRANSLATE_DONE = 0;
+    public static final int AYU_TRANSLATE_SAME = 1;
+    public static final int AYU_TRANSLATE_FAILED = 2;
+    public static final int AYU_TRANSLATE_SKIPPED = 3;
+
+    /** The translation is the original text again (source language == target language). */
+    protected static boolean isSameAsOriginal(@Nullable CharSequence original, @Nullable CharSequence translation) {
+        if (original == null || translation == null) {
+            return false;
+        }
+        String a = original.toString().replaceAll("\\s+", " ").trim();
+        String b = translation.toString().replaceAll("\\s+", " ").trim();
+        return a.equalsIgnoreCase(b);
+    }
+
+    protected void showAyuSameLanguageNotice() {
+        if (isFinished || getParentActivity() == null) {
+            return;
+        }
+        BulletinFactory.of(this).createSimpleBulletin(R.raw.info, getString(R.string.AyuTranslateSameLanguage)).show();
+    }
+
+    @NonNull
+    protected static Locale resolveAyuTargetLocalePublic(@Nullable Locale targetLocale) {
+        return resolveAyuTargetLocale(targetLocale);
+    }
+
     /**
      * Translates one message without needing its cell on screen (bulk translate in selection mode).
-     * Same translator and same original-text bookkeeping as {@link #toggleOrTranslate}; onDone runs on the UI thread
-     * with true when the message object now holds the translation.
+     * Same translator and same original-text bookkeeping as {@link #toggleOrTranslate}. onDone always runs exactly
+     * once, on the UI thread, with one of the AYU_TRANSLATE_* results and the provider error (or null).
+     * Only plain-text work happens on the UI thread; nothing here waits for the network.
      */
-    protected void translateAyuDetached(@NonNull MessageObject messageObject, @Nullable Locale targetLocale, @NonNull Utilities.Callback<Boolean> onDone) {
+    protected void translateAyuDetached(@NonNull MessageObject messageObject, @NonNull Locale targetLocale, @NonNull Utilities.Callback2<Integer, String> onDone) {
         if (messageObject.messageOwner == null || ayuOriginalTexts.containsKey(messageObject)) {
-            onDone.run(false);
+            onDone.run(AYU_TRANSLATE_SKIPPED, null);
             return;
         }
         final String originalText = messageObject.messageOwner.message;
         if (TextUtils.isEmpty(originalText)) {
-            onDone.run(false);
+            onDone.run(AYU_TRANSLATE_SKIPPED, null);
             return;
         }
-        Translator.translate(resolveAyuTargetLocale(targetLocale), originalText, new Translator.Companion.TranslateCallBack() {
-            @Override
-            public void onSuccess(@NonNull String translation) {
-                AndroidUtilities.runOnUIThread(() -> {
-                    if (TextUtils.isEmpty(translation) || ayuOriginalTexts.containsKey(messageObject)) {
-                        onDone.run(false);
-                        return;
-                    }
-                    ayuOriginalTexts.put(messageObject, messageObject.messageText != null ? messageObject.messageText : originalText);
-                    messageObject.translated = true;
-                    messageObject.caption = null;
-                    messageObject.applyNewText(translation);
-                    messageObject.generateCaption();
-                    onDone.run(true);
-                });
+        final boolean[] finished = {false};
+        final Utilities.Callback2<Integer, String> once = (result, error) -> {
+            if (finished[0]) {
+                return;
             }
+            finished[0] = true;
+            try {
+                onDone.run(result, error);
+            } catch (Throwable t) {
+                FileLog.e(t);
+            }
+        };
+        try {
+            Translator.translate(targetLocale, originalText, new Translator.Companion.TranslateCallBack() {
+                @Override
+                public void onSuccess(@NonNull String translation) {
+                    AndroidUtilities.runOnUIThread(() -> {
+                        if (TextUtils.isEmpty(translation)) {
+                            once.run(AYU_TRANSLATE_FAILED, null);
+                            return;
+                        }
+                        if (ayuOriginalTexts.containsKey(messageObject)) {
+                            once.run(AYU_TRANSLATE_SKIPPED, null);
+                            return;
+                        }
+                        if (isSameAsOriginal(originalText, translation)) {
+                            once.run(AYU_TRANSLATE_SAME, null);
+                            return;
+                        }
+                        try {
+                            CharSequence before = messageObject.messageText != null ? messageObject.messageText : originalText;
+                            messageObject.translated = true;
+                            messageObject.caption = null;
+                            messageObject.applyNewText(translation);
+                            messageObject.generateCaption();
+                            ayuOriginalTexts.put(messageObject, before);
+                            once.run(AYU_TRANSLATE_DONE, null);
+                        } catch (Throwable t) {
+                            FileLog.e(t);
+                            messageObject.translated = false;
+                            once.run(AYU_TRANSLATE_FAILED, t.getMessage());
+                        }
+                    });
+                }
 
-            @Override
-            public void onFailed(boolean unsupported, @NonNull String message) {
-                AndroidUtilities.runOnUIThread(() -> onDone.run(false));
-            }
-        });
+                @Override
+                public void onFailed(boolean unsupported, @NonNull String message) {
+                    AndroidUtilities.runOnUIThread(() -> once.run(AYU_TRANSLATE_FAILED, message));
+                }
+            });
+        } catch (Throwable t) {
+            FileLog.e(t);
+            once.run(AYU_TRANSLATE_FAILED, t.getMessage());
+        }
     }
 
     protected void updateVisibleChatMessageCells(@NonNull RecyclerView recyclerView) {

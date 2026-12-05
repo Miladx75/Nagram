@@ -305,4 +305,5 @@
     <string name="AyuViewDeletedDeleteTitle">Delete from archive</string>
     <string name="AyuViewDeletedDeleteConfirm">Delete %1$d selected messages from the saved deleted messages? Their saved files are removed too. This cannot be undone.</string>
     <string name="AyuViewDeletedDeletedCount">%1$d messages deleted from the archive</string>
+    <string name="AyuTranslateSameLanguage">This text is already in the translation language</string>
 </resources>
