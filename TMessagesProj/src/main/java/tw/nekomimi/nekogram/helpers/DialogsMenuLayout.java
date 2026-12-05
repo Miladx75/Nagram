@@ -37,17 +37,19 @@ public final class DialogsMenuLayout {
     public static final String FORCE_STOP = "forcestop";
     public static final String PROXY = "proxy";
     public static final String ACCOUNT = "account";
+    public static final String NSETTINGS = "nsettings";
+    public static final String MONEY = "money";
 
     public static final List<String> DEFAULT = Arrays.asList(
             THEME, GAP,
             CONTACTS, CALLS, GAP,
-            RECENT, NEW_GROUP, NEW_MESSAGE, SAVED, GHOST, BOTS, PROFILE, SETTINGS, RESTART, FORCE_STOP, GAP,
+            RECENT, NEW_GROUP, NEW_MESSAGE, SAVED, GHOST, BOTS, PROFILE, SETTINGS, NSETTINGS, MONEY, RESTART, FORCE_STOP, GAP,
             PROXY, GAP,
             ACCOUNT
     );
 
     private static final List<String> ALL_IDS = Arrays.asList(
-            THEME, CONTACTS, CALLS, RECENT, NEW_GROUP, NEW_MESSAGE, SAVED, GHOST, BOTS, PROFILE, SETTINGS, RESTART, FORCE_STOP, PROXY, ACCOUNT
+            THEME, CONTACTS, CALLS, RECENT, NEW_GROUP, NEW_MESSAGE, SAVED, GHOST, BOTS, PROFILE, SETTINGS, NSETTINGS, MONEY, RESTART, FORCE_STOP, PROXY, ACCOUNT
     );
 
     private DialogsMenuLayout() {
@@ -76,7 +78,13 @@ public final class DialogsMenuLayout {
         // items added in a newer version go to the end
         for (String id : ALL_IDS) {
             if (!result.contains(id)) {
-                result.add(id);
+                // XF items new in this version sit with the other shortcuts, not after the accounts
+                int at = NSETTINGS.equals(id) ? result.indexOf(SETTINGS) + 1 : MONEY.equals(id) ? Math.max(result.indexOf(NSETTINGS), result.indexOf(SETTINGS)) + 1 : -1;
+                if (at > 0 && at <= result.size()) {
+                    result.add(at, id);
+                } else {
+                    result.add(id);
+                }
             }
         }
         return result;
@@ -165,18 +173,20 @@ public final class DialogsMenuLayout {
             case THEME: return R.drawable.menu_night_mode_24;
             case CONTACTS: return R.drawable.msg_contacts;
             case CALLS: return R.drawable.msg_calls;
-            case RECENT: return R.drawable.msg2_autodelete;
-            case NEW_GROUP: return R.drawable.outline_groups_24;
+            case RECENT: return R.drawable.msg_recent;
+            case NEW_GROUP: return R.drawable.msg_groups;
             case NEW_MESSAGE: return R.drawable.msg_edit;
-            case SAVED: return R.drawable.outline_saved_24;
+            case SAVED: return R.drawable.msg_saved;
             case GHOST: return R.drawable.ayu_ghost;
             case BOTS: return R.drawable.msg_bots;
-            case PROFILE: return R.drawable.msg_openprofile;
+            case PROFILE: return R.drawable.left_status_profile;
             case SETTINGS: return R.drawable.msg_settings_old;
             case RESTART: return R.drawable.msg_retry;
             case FORCE_STOP: return R.drawable.msg_power_off;
             case PROXY: return R.drawable.outline_shield_check;
             case ACCOUNT: return R.drawable.msg_limit_accounts;
+            case NSETTINGS: return R.drawable.nagramx_outline;
+            case MONEY: return R.drawable.ic_gram;
         }
         return R.drawable.msg_list;
     }
@@ -198,6 +208,8 @@ public final class DialogsMenuLayout {
             case FORCE_STOP: return LocaleController.getString(R.string.MenuForceStop);
             case PROXY: return LocaleController.getString(R.string.MenuProxyTitle);
             case ACCOUNT: return LocaleController.getString(R.string.DialogsMenuAccounts);
+            case NSETTINGS: return LocaleController.getString(R.string.N_Config);
+            case MONEY: return LocaleController.getString(R.string.WalletAttachMoney);
         }
         return id;
     }

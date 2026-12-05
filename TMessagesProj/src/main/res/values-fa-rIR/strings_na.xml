@@ -434,7 +434,7 @@
     <string name="GroupedMessageMenu">نوار دکمه‌های سریع</string>
     <string name="GroupedMessageMenuNotice">نمایش پاسخ، کپی، حذف و فوروارد به صورت آیکون در پایین منوی پیام</string>
     <string name="TranslatorSettingsTitle">مترجم</string>
-    <string name="DialogsMenuBots">کیف پول / مینی‌اپ‌ها</string>
+    <string name="DialogsMenuBots">مینی‌اپ‌ها</string>
     <string name="DialogsMenuAccounts">حساب‌ها</string>
     <string name="DialogsMenuGap">جداکننده</string>
     <string name="DialogsMenuAddGap">افزودن جداکننده</string>

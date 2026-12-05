@@ -14021,8 +14021,8 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
             proxyVisibleNk = proxyVisible;
         }
         final boolean proxyShown = proxyVisibleNk && proxyMenuSubItem != null;
-        boolean botsVisibleNk = getMessagesController().config.walletAvailable.get();
-        if (!botsVisibleNk) {
+        boolean botsVisibleNk = false;
+        if (!getMessagesController().config.walletAvailable.get()) {
             TLRPC.TL_attachMenuBots menuBotsNk = MediaDataController.getInstance(UserConfig.selectedAccount).getAttachMenuBots();
             if (launchActivity != null && menuBotsNk != null && menuBotsNk.bots != null) {
                 for (TLRPC.TL_attachMenuBot b : menuBotsNk.bots) {
@@ -14076,32 +14076,51 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
                 presentFragment(new ThemeActivity(ThemeActivity.THEME_TYPE_NIGHT));
             });
         });
+            // Nagram XF: long-press opens the theme settings
+            final ActionBarMenuSubItem themeItem = io.getLast();
+            if (themeItem != null) {
+                themeItem.setOnLongClickListener(v -> {
+                    io.dismiss();
+                    presentFragment(new ThemeActivity(ThemeActivity.THEME_TYPE_BASIC));
+                    return true;
+                });
+            }
         });
 
         nkMenuVisible.put(DialogsMenuLayout.CONTACTS, DialogsMenuLayout.isEnabled(DialogsMenuLayout.CONTACTS));
         nkMenuAdders.put(DialogsMenuLayout.CONTACTS, () -> io.add(R.drawable.msg_contacts, getString(R.string.Contacts), () -> {
-            presentFragment(new ContactsActivity(null));
+            Bundle args = new Bundle();
+            args.putBoolean("needFinishFragment", false);
+            presentFragment(new ContactsActivity(args));
         }));
         nkMenuVisible.put(DialogsMenuLayout.CALLS, DialogsMenuLayout.isEnabled(DialogsMenuLayout.CALLS));
         nkMenuAdders.put(DialogsMenuLayout.CALLS, () -> io.add(R.drawable.msg_calls, getString(R.string.Calls), () -> {
             presentFragment(new CallLogActivity());
         }));
         nkMenuVisible.put(DialogsMenuLayout.RECENT, DialogsMenuLayout.isEnabled(DialogsMenuLayout.RECENT));
-        nkMenuAdders.put(DialogsMenuLayout.RECENT, () -> io.add(R.drawable.msg2_autodelete, LocaleController.getString(R.string.RecentChats), () -> {
+        nkMenuAdders.put(DialogsMenuLayout.RECENT, () -> io.add(R.drawable.msg_recent, LocaleController.getString(R.string.RecentChats), () -> {
             presentFragment(new tw.nekomimi.nekogram.ChatHistoryActivity());
         }));
         nkMenuVisible.put(DialogsMenuLayout.NEW_GROUP, DialogsMenuLayout.isEnabled(DialogsMenuLayout.NEW_GROUP));
-        nkMenuAdders.put(DialogsMenuLayout.NEW_GROUP, () -> io.add(R.drawable.outline_groups_24, getString(R.string.NewGroup), () -> {
+        nkMenuAdders.put(DialogsMenuLayout.NEW_GROUP, () -> io.add(R.drawable.msg_groups, getString(R.string.NewGroup), () -> {
             Bundle args = new Bundle();
             presentFragment(new GroupCreateActivity(args));
         }));
         nkMenuVisible.put(DialogsMenuLayout.NEW_MESSAGE, DialogsMenuLayout.isEnabled(DialogsMenuLayout.NEW_MESSAGE));
         nkMenuAdders.put(DialogsMenuLayout.NEW_MESSAGE, () -> io.add(R.drawable.outline_groups_24, getString(R.string.NewMessageTitle), this::openWriteContacts));
         nkMenuVisible.put(DialogsMenuLayout.SAVED, DialogsMenuLayout.isEnabled(DialogsMenuLayout.SAVED));
-        nkMenuAdders.put(DialogsMenuLayout.SAVED, () -> io.add(R.drawable.outline_saved_24, getString(R.string.SavedMessages), () -> {
-            Bundle args = new Bundle();
-            args.putLong("user_id", UserConfig.getInstance(currentAccount).getClientUserId());
-            presentFragment(new ChatActivity(args));
+        nkMenuAdders.put(DialogsMenuLayout.SAVED, () -> io.add(R.drawable.msg_saved, getString(R.string.SavedMessages), () -> {
+            if (getMessagesController().savedViewAsChats) {
+                Bundle args = new Bundle();
+                args.putLong("dialog_id", UserConfig.getInstance(currentAccount).getClientUserId());
+                args.putInt("type", MediaActivity.TYPE_MEDIA);
+                args.putInt("start_from", SharedMediaLayout.TAB_SAVED_DIALOGS);
+                presentFragment(new MediaActivity(args, null));
+            } else {
+                Bundle args = new Bundle();
+                args.putLong("user_id", UserConfig.getInstance(currentAccount).getClientUserId());
+                presentFragment(new ChatActivity(args));
+            }
         }));
         nkMenuVisible.put(DialogsMenuLayout.GHOST, DialogsMenuLayout.isEnabled(DialogsMenuLayout.GHOST));
         nkMenuAdders.put(DialogsMenuLayout.GHOST, () -> {
@@ -14131,11 +14150,7 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
         if (ApplicationLoader.applicationLoaderInstance != null) {
             ApplicationLoader.applicationLoaderInstance.addItemOptions(io);
         }
-        if (getMessagesController().config.walletAvailable.get()) {
-            io.add(R.drawable.ic_gram, LocaleController.getString(R.string.WalletAttachMoney), () -> {
-                presentFragment(new WalletActivity());
-            });
-        } else {
+        if (!getMessagesController().config.walletAvailable.get()) {
             TLRPC.TL_attachMenuBots menuBots = MediaDataController.getInstance(UserConfig.selectedAccount).getAttachMenuBots();
             if (launchActivity != null && menuBots != null && menuBots.bots != null && !menuBots.bots.isEmpty()) {
                 for (TLRPC.TL_attachMenuBot attachMenuBot : menuBots.bots) {
@@ -14163,14 +14178,23 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
         }
         });
         nkMenuVisible.put(DialogsMenuLayout.PROFILE, DialogsMenuLayout.isEnabled(DialogsMenuLayout.PROFILE));
-        nkMenuAdders.put(DialogsMenuLayout.PROFILE, () -> io.add(R.drawable.msg_openprofile, getString(R.string.MyProfile), () -> {
+        nkMenuAdders.put(DialogsMenuLayout.PROFILE, () -> io.add(R.drawable.left_status_profile, getString(R.string.MyProfile), () -> {
             Bundle args = new Bundle();
             args.putLong("user_id", getUserConfig().getClientUserId());
+            args.putBoolean("my_profile", true);
             presentFragment(new ProfileActivity(args));
         }));
         nkMenuVisible.put(DialogsMenuLayout.SETTINGS, DialogsMenuLayout.isEnabled(DialogsMenuLayout.SETTINGS) || noMainTabs);
         nkMenuAdders.put(DialogsMenuLayout.SETTINGS, () -> io.add(R.drawable.msg_settings_old, getString(R.string.Settings), () -> {
             presentFragment(new SettingsActivity());
+        }));
+        nkMenuVisible.put(DialogsMenuLayout.NSETTINGS, DialogsMenuLayout.isEnabled(DialogsMenuLayout.NSETTINGS));
+        nkMenuAdders.put(DialogsMenuLayout.NSETTINGS, () -> io.add(R.drawable.nagramx_outline, getString(R.string.N_Config), () -> {
+            presentFragment(new tw.nekomimi.nekogram.settings.NekoSettingsActivity());
+        }));
+        nkMenuVisible.put(DialogsMenuLayout.MONEY, getMessagesController().config.walletAvailable.get() && DialogsMenuLayout.isEnabled(DialogsMenuLayout.MONEY));
+        nkMenuAdders.put(DialogsMenuLayout.MONEY, () -> io.add(R.drawable.ic_gram, LocaleController.getString(R.string.WalletAttachMoney), () -> {
+            presentFragment(new WalletActivity());
         }));
         nkMenuVisible.put(DialogsMenuLayout.RESTART, DialogsMenuLayout.isEnabled(DialogsMenuLayout.RESTART));
         nkMenuAdders.put(DialogsMenuLayout.RESTART, () -> io.add(R.drawable.msg_retry, getString(R.string.MenuRestartApp), () -> {
