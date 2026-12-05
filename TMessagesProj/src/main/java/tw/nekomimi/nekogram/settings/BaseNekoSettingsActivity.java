@@ -160,6 +160,12 @@ public abstract class BaseNekoSettingsActivity extends BaseFragment {
         return listView;
     }
 
+    protected void applyRowBackground(View view) {
+        if (!useSimpleActionBar()) {
+            view.setBackgroundColor(getThemedColor(Theme.key_windowBackgroundWhite));
+        }
+    }
+
     protected String getKey() {
         return null;
     }
@@ -252,6 +258,11 @@ public abstract class BaseNekoSettingsActivity extends BaseFragment {
         }
 
         public void onBindViewHolder(@NonNull RecyclerView.ViewHolder holder, int position, boolean partial, boolean divider) {
+            onBindViewHolder(holder, position, partial);
+        }
+
+        // Nagram XF adapter signature (used by the ported message filter pages)
+        public void onBindViewHolder(@NonNull RecyclerView.ViewHolder holder, int position, boolean partial) {
 
         }
 

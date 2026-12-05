@@ -78,7 +78,7 @@ public class HeaderCell extends LinearLayout {
         this.originalTopMargin = topMargin;
         this.originalBottomMargin = bottomMargin;
         this.hasText2 = text2;
-        boolean separatedHeaders = NaConfig.INSTANCE.getSectionsSeparatedHeaders().Bool();
+        boolean separatedHeaders = false;
         this.padding = separatedHeaders ? 24 : padding;
         this.bottomMargin = separatedHeaders ? 3 : bottomMargin;
         this.animated = animated;
@@ -120,7 +120,7 @@ public class HeaderCell extends LinearLayout {
     }
 
     public void applySeparatedHeadersStyle() {
-        boolean separatedHeaders = NaConfig.INSTANCE.getSectionsSeparatedHeaders().Bool();
+        boolean separatedHeaders = false;
         int newPadding = separatedHeaders ? 24 : originalPadding;
         int newBottomMargin = separatedHeaders ? 3 : originalBottomMargin;
         int newTopMargin = originalTopMargin;
@@ -163,7 +163,7 @@ public class HeaderCell extends LinearLayout {
     }
 
     public void setHeight(int value) {
-        if (NaConfig.INSTANCE.getSectionsSeparatedHeaders().Bool()) {
+        if (false) {
             return;
         }
         int newMinHeight = AndroidUtilities.dp(height = value) - ((LayoutParams) textView.getLayoutParams()).topMargin;
@@ -174,7 +174,7 @@ public class HeaderCell extends LinearLayout {
     }
 
     public void setTopMargin(int topMargin) {
-        if (NaConfig.INSTANCE.getSectionsSeparatedHeaders().Bool()) {
+        if (false) {
             return;
         }
         ((LayoutParams) textView.getLayoutParams()).topMargin = AndroidUtilities.dp(topMargin);
@@ -182,7 +182,7 @@ public class HeaderCell extends LinearLayout {
     }
 
     public void setBottomMargin(int bottomMargin) {
-        if (NaConfig.INSTANCE.getSectionsSeparatedHeaders().Bool()) {
+        if (false) {
             return;
         }
         ((LayoutParams) textView.getLayoutParams()).bottomMargin = AndroidUtilities.dp(bottomMargin);
@@ -265,7 +265,7 @@ public class HeaderCell extends LinearLayout {
 
     @Override
     public void setBackground(Drawable background) {
-        if (NaConfig.INSTANCE.getSectionsSeparatedHeaders().Bool()) {
+        if (false) {
             return;
         }
         super.setBackground(background);

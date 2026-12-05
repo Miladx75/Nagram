@@ -60,12 +60,12 @@ import tw.nekomimi.nekogram.config.cell.ConfigCellCustom;
 import tw.nekomimi.nekogram.config.cell.ConfigCellDivider;
 import tw.nekomimi.nekogram.config.cell.ConfigCellHeader;
 import tw.nekomimi.nekogram.config.cell.ConfigCellTextCheck;
-import tw.nekomimi.nekogram.settings.BaseNekoXSettingsActivity;
+import tw.nekomimi.nekogram.settings.BaseNekoXfSettingsActivity;
 import tw.nekomimi.nekogram.ui.cells.FiltersChatCell;
 import tw.nekomimi.nekogram.utils.HttpClient;
 import xyz.nextalone.nagram.NaConfig;
 
-public class RegexFiltersSettingActivity extends BaseNekoXSettingsActivity {
+public class RegexFiltersSettingActivity extends BaseNekoXfSettingsActivity {
 
     @Override
     protected boolean useSimpleActionBar() {

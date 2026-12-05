@@ -36,7 +36,7 @@ public class FiltersChatCell extends FrameLayout {
         super(context);
 
         imageView = new BackupImageView(context);
-        imageView.setRoundRadius(org.telegram.messenger.AvatarCornerHelper.getAvatarRoundRadius(40.0f));
+        imageView.setRoundRadius(org.telegram.messenger.AndroidUtilities.dp(20));
         addView(imageView, LayoutHelper.createFrame(40, 40, Gravity.LEFT | Gravity.CENTER_VERTICAL, 16, 0, 0, 0));
 
         textView = new TextView(context);
@@ -97,7 +97,7 @@ public class FiltersChatCell extends FrameLayout {
                 title = ContactsController.formatName(user.first_name, user.last_name);
                 AvatarDrawable avatar = new AvatarDrawable();
                 avatar.setInfo(user);
-                imageView.setRoundRadius(org.telegram.messenger.AvatarCornerHelper.getAvatarRoundRadius(40.0f));
+                imageView.setRoundRadius(org.telegram.messenger.AndroidUtilities.dp(20));
                 imageView.setForUserOrChat(user, avatar);
             } else {
                 imageView.setImageDrawable(null);
@@ -108,7 +108,7 @@ public class FiltersChatCell extends FrameLayout {
                 title = chat.title;
                 AvatarDrawable avatar = new AvatarDrawable();
                 avatar.setInfo(chat);
-                imageView.setRoundRadius(org.telegram.messenger.AvatarCornerHelper.getAvatarRoundRadius(40.0f, ChatObject.isForum(chat) || ChatObject.isMonoForum(chat)));
+                imageView.setRoundRadius((ChatObject.isForum(chat) || ChatObject.isMonoForum(chat)) ? org.telegram.messenger.AndroidUtilities.dp(12) : org.telegram.messenger.AndroidUtilities.dp(20));
                 imageView.setForUserOrChat(chat, avatar);
             } else {
                 imageView.setImageDrawable(null);
@@ -123,7 +123,7 @@ public class FiltersChatCell extends FrameLayout {
 
     public void setUserFilter(long userId, String title, String subtitle, boolean divider) {
         needDivider = divider;
-        imageView.setRoundRadius(org.telegram.messenger.AvatarCornerHelper.getAvatarRoundRadius(40.0f));
+        imageView.setRoundRadius(org.telegram.messenger.AndroidUtilities.dp(20));
 
         TLRPC.User user = MessagesController.getInstance(UserConfig.selectedAccount).getUser(userId);
         AvatarDrawable avatar = new AvatarDrawable();
@@ -158,12 +158,12 @@ public class FiltersChatCell extends FrameLayout {
                 }
                 AvatarDrawable avatar = new AvatarDrawable();
                 avatar.setInfo(user);
-                imageView.setRoundRadius(org.telegram.messenger.AvatarCornerHelper.getAvatarRoundRadius(40.0f));
+                imageView.setRoundRadius(org.telegram.messenger.AndroidUtilities.dp(20));
                 imageView.setForUserOrChat(user, avatar);
             } else {
                 AvatarDrawable avatar = new AvatarDrawable();
                 avatar.setAvatarType(AvatarDrawable.AVATAR_TYPE_ANONYMOUS);
-                imageView.setRoundRadius(org.telegram.messenger.AvatarCornerHelper.getAvatarRoundRadius(40.0f));
+                imageView.setRoundRadius(org.telegram.messenger.AndroidUtilities.dp(20));
                 imageView.setImageDrawable(avatar);
             }
         } else {
@@ -174,12 +174,12 @@ public class FiltersChatCell extends FrameLayout {
                 }
                 AvatarDrawable avatar = new AvatarDrawable();
                 avatar.setInfo(chat);
-                imageView.setRoundRadius(org.telegram.messenger.AvatarCornerHelper.getAvatarRoundRadius(40.0f, ChatObject.isForum(chat) || ChatObject.isMonoForum(chat)));
+                imageView.setRoundRadius((ChatObject.isForum(chat) || ChatObject.isMonoForum(chat)) ? org.telegram.messenger.AndroidUtilities.dp(12) : org.telegram.messenger.AndroidUtilities.dp(20));
                 imageView.setForUserOrChat(chat, avatar);
             } else {
                 AvatarDrawable avatar = new AvatarDrawable();
                 avatar.setAvatarType(AvatarDrawable.AVATAR_TYPE_ANONYMOUS);
-                imageView.setRoundRadius(org.telegram.messenger.AvatarCornerHelper.getAvatarRoundRadius(40.0f));
+                imageView.setRoundRadius(org.telegram.messenger.AndroidUtilities.dp(20));
                 imageView.setImageDrawable(avatar);
             }
         }
