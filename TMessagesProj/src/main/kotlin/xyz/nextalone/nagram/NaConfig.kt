@@ -1784,6 +1784,13 @@ object NaConfig {
             ConfigItem.configTypeInt,
             3
         )
+    // entinyGram DELETED_MESSAGES_TTL: 0 never, 1 day, 7 week, 30 month (days)
+    val deletedMessagesTtl =
+        addConfig(
+            "DeletedMessagesTtl",
+            ConfigItem.configTypeInt,
+            0
+        )
     val regexFiltersMaskMessages =
         addConfig(
             "RegexFiltersMaskMessages",

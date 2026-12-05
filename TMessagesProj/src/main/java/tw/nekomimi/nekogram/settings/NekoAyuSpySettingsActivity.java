@@ -27,7 +27,9 @@ import com.radolyn.ayugram.AyuConstants;
 import com.radolyn.ayugram.AyuSaveExclusions;
 import com.radolyn.ayugram.database.AyuData;
 import com.radolyn.ayugram.messages.DeletedDialogService;
+import com.radolyn.ayugram.messages.AyuArchive;
 import com.radolyn.ayugram.messages.AyuMessagesController;
+import com.radolyn.ayugram.ui.AyuArchiveActivity;
 
 import org.telegram.messenger.AndroidUtilities;
 import org.telegram.messenger.ApplicationLoader;
@@ -120,6 +122,9 @@ public class NekoAyuSpySettingsActivity extends BaseNekoXfSettingsActivity {
     private final AbstractConfigCell attachmentLimitInfoRow = cellGroup.appendCell(new ConfigCellCustom("AttachmentFolderSizeLimitInfo", CellGroup.ITEM_TYPE_TEXT, false));
     private final AbstractConfigCell exportDatabaseRow = cellGroup.appendCell(new ConfigCellCustom("ExportDatabaseRow", CellGroup.ITEM_TYPE_TEXT_CHECK_ICON, true, R.string.ExportMessageDatabase));
     private final AbstractConfigCell importDatabaseRow = cellGroup.appendCell(new ConfigCellCustom("ImportDatabaseRow", CellGroup.ITEM_TYPE_TEXT_CHECK_ICON, true, R.string.ImportMessageDatabase));
+    // entinyGram: the "Deleted and edited" archive screen (search, export, selective deletion) and the auto-clear period
+    private final AbstractConfigCell archiveRow = cellGroup.appendCell(new ConfigCellCustom("AyuArchiveTitle", CellGroup.ITEM_TYPE_TEXT_CHECK_ICON, true, R.string.AyuArchiveTitle));
+    private final AbstractConfigCell archiveTtlRow = cellGroup.appendCell(new ConfigCellCustom("AyuArchiveTtl", CellGroup.ITEM_TYPE_TEXT_CHECK_ICON, true, R.string.AyuArchiveTtl));
     private final AbstractConfigCell dividerStats = cellGroup.appendCell(new ConfigCellDivider());
     private final AbstractConfigCell headerStats = cellGroup.appendCell(new ConfigCellHeader(getString(R.string.AyuStatsHeader)));
     private final AbstractConfigCell statsDeletedMessagesRow = cellGroup.appendCell(new ConfigCellCustom("AyuStatsDeletedMessages", CellGroup.ITEM_TYPE_TEXT_SETTINGS_CELL, true));
@@ -231,15 +236,39 @@ public class NekoAyuSpySettingsActivity extends BaseNekoXfSettingsActivity {
             showClearSavedDataDialog();
             return;
         }
-        if (position == cellGroup.rows.indexOf(statsDeletedMessagesRow)
-                || position == cellGroup.rows.indexOf(statsEditedMessagesRow)
-                || position == cellGroup.rows.indexOf(statsDeletedDialogsRow)
+        if (position == cellGroup.rows.indexOf(archiveRow)) {
+            presentFragment(new AyuArchiveActivity());
+            return;
+        }
+        if (position == cellGroup.rows.indexOf(archiveTtlRow)) {
+            showArchiveTtlDialog();
+            return;
+        }
+        // entinyGram: the deleted / edit history rows of its cache page open the archive on that tab
+        if (position == cellGroup.rows.indexOf(statsDeletedMessagesRow)) {
+            presentFragment(new AyuArchiveActivity(AyuArchiveActivity.TAB_DELETED));
+            return;
+        }
+        if (position == cellGroup.rows.indexOf(statsEditedMessagesRow)) {
+            presentFragment(new AyuArchiveActivity(AyuArchiveActivity.TAB_EDITED));
+            return;
+        }
+        if (position == cellGroup.rows.indexOf(statsDeletedDialogsRow)
                 || position == cellGroup.rows.indexOf(statsReadMarksRow)
                 || position == cellGroup.rows.indexOf(statsLastSeenRow)) {
             loadStats();
             return;
         }
         super.onCustomCellClick(view, position, x, y);
+    }
+
+    @Override
+    public void onResume() {
+        super.onResume();
+        // counts change after the archive screen deletes chats' archives
+        if (listView != null) {
+            loadStats();
+        }
     }
 
     @Override
@@ -1049,6 +1078,43 @@ public class NekoAyuSpySettingsActivity extends BaseNekoXfSettingsActivity {
         addRowsToMap(cellGroup);
     }
 
+    /** entinyGram's auto-clear dialog: title, the explanation under it, then Never / 1 day / 1 week / 1 month. */
+    private void showArchiveTtlDialog() {
+        Context context = getParentActivity();
+        if (context == null) {
+            return;
+        }
+        int current = AyuArchive.getTtlDays();
+        LinearLayout layout = new LinearLayout(context);
+        layout.setOrientation(LinearLayout.VERTICAL);
+        TextView subtitle = new TextView(context);
+        subtitle.setText(getString(R.string.AyuArchiveTtlInfo));
+        subtitle.setTextColor(Theme.getColor(Theme.key_dialogTextGray3));
+        subtitle.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 14);
+        subtitle.setPadding(AndroidUtilities.dp(24), 0, AndroidUtilities.dp(24), AndroidUtilities.dp(8));
+        layout.addView(subtitle, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT));
+        AlertDialog.Builder builder = new AlertDialog.Builder(context);
+        builder.setTitle(getString(R.string.AyuArchiveTtl));
+        for (int value : AyuArchive.TTL_VALUES) {
+            org.telegram.ui.Cells.RadioColorCell cell = new org.telegram.ui.Cells.RadioColorCell(context);
+            cell.setPadding(AndroidUtilities.dp(4), 0, AndroidUtilities.dp(4), 0);
+            cell.setCheckColor(Theme.getColor(Theme.key_radioBackground), Theme.getColor(Theme.key_dialogRadioBackgroundChecked));
+            cell.setTextAndValue(AyuArchive.ttlLabel(value), value == current);
+            cell.setOnClickListener(v -> {
+                builder.getDismissRunnable().run();
+                if (value != current) {
+                    AyuArchive.setTtlDays(value);
+                    notifyRowChanged(archiveTtlRow);
+                    AndroidUtilities.runOnUIThread(this::loadStats, 1500);
+                }
+            });
+            layout.addView(cell);
+        }
+        builder.setView(layout);
+        builder.setPositiveButton(getString(R.string.Cancel), null);
+        showDialog(builder.create());
+    }
+
     private class ListAdapter extends BaseListAdapter {
 
         public ListAdapter(Context context) {
@@ -1108,7 +1174,15 @@ public class NekoAyuSpySettingsActivity extends BaseNekoXfSettingsActivity {
                 textCell.setColors(Theme.key_windowBackgroundWhiteGrayIcon, Theme.key_windowBackgroundWhiteBlackText);
             } else if (row == importDatabaseRow) {
                 TextCell textCell = (TextCell) holder.itemView;
-                textCell.setTextAndIcon(getString(R.string.ImportMessageDatabase), R.drawable.msg_archive, false);
+                textCell.setTextAndIcon(getString(R.string.ImportMessageDatabase), R.drawable.msg_archive, true);
+                textCell.setColors(Theme.key_windowBackgroundWhiteGrayIcon, Theme.key_windowBackgroundWhiteBlackText);
+            } else if (row == archiveRow) {
+                TextCell textCell = (TextCell) holder.itemView;
+                textCell.setTextAndIcon(getString(R.string.AyuArchiveTitle), R.drawable.msg_delete, true);
+                textCell.setColors(Theme.key_windowBackgroundWhiteGrayIcon, Theme.key_windowBackgroundWhiteBlackText);
+            } else if (row == archiveTtlRow) {
+                TextCell textCell = (TextCell) holder.itemView;
+                textCell.setTextAndValueAndIcon(getString(R.string.AyuArchiveTtl), AyuArchive.ttlLabel(AyuArchive.getTtlDays()), R.drawable.msg_recent, false);
                 textCell.setColors(Theme.key_windowBackgroundWhiteGrayIcon, Theme.key_windowBackgroundWhiteBlackText);
             } else if (row == clearDataRow) {
                 TextCell textCell = (TextCell) holder.itemView;

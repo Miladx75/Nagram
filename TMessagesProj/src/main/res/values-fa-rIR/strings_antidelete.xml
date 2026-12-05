@@ -264,4 +264,25 @@
     <string name="BlockChannel">مسدود کردن کانال</string>
     <string name="ChannelBlocked">کانال مسدود شد.</string>
     <string name="ChannelUnblocked">کانال از مسدودی خارج شد.</string>
+    <!-- entinyGram archive: auto-clear, Deleted and edited screen, search, export -->
+    <string name="AyuArchiveTtl">پاک کردن خودکار حافظه نهان پیام</string>
+    <string name="AyuArchiveTtlInfo">پیام‌های حذف‌شده/ویرایش‌شده ذخیره‌شده‌ای را که از بازه انتخابی قدیمی‌ترند خودکار حذف می‌کند</string>
+    <string name="AyuArchiveTtlNever">هرگز (برای همیشه نگه دار)</string>
+    <string name="AyuArchiveTtlDay">قدیمی‌تر از ۱ روز</string>
+    <string name="AyuArchiveTtlWeek">قدیمی‌تر از ۱ هفته</string>
+    <string name="AyuArchiveTtlMonth">قدیمی‌تر از ۱ ماه</string>
+    <string name="AyuArchiveTitle">حذف‌شده و ویرایش‌شده</string>
+    <string name="AyuArchiveAll">همه</string>
+    <string name="AyuArchiveDeletedCategory">پیام‌های حذف‌شده</string>
+    <string name="AyuArchiveEditsCategory">تاریخچه ویرایش</string>
+    <string name="AyuArchiveExport">صادر کردن آرشیو</string>
+    <string name="AyuArchiveExportEmpty">چیزی برای صادر کردن نیست</string>
+    <string name="AyuArchiveClearAll">پاک کردن حافظه نهان…</string>
+    <string name="AyuArchiveClearAllDone">حافظه نهان انتخاب‌شده پاک شد</string>
+    <string name="AyuArchiveCalculating">در حال محاسبه…</string>
+    <string name="AyuArchiveEntriesShort">%1$d رکورد</string>
+    <string name="AyuArchiveSearch">جستجو در آرشیو</string>
+    <string name="AyuArchiveSearchHint">جستجو در پیام‌های حذف‌شده و ویرایش‌شده ذخیره‌شده</string>
+    <string name="AyuArchiveSearchEmpty">موردی پیدا نشد.</string>
+    <string name="AyuArchiveSearchDeletedTag">ذخیره پیام‌های حذف‌شده</string>
 </resources>

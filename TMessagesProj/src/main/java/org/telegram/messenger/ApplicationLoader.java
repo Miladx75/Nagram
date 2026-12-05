@@ -235,6 +235,8 @@ public class ApplicationLoader extends Application {
         UserConfig.getInstance(0).loadConfig();
         // AyuMoments: carry the old anti-delete size limits over once (needs the accounts loaded)
         com.radolyn.ayugram.messages.AyuMessagesController.migrateLimitSettings();
+        // entinyGram: 20 s after start, auto-clear old saved deleted/edited messages and apply the archive size limit
+        com.radolyn.ayugram.messages.AyuArchive.scheduleStartup();
 
         try {
             connectivityManager = (ConnectivityManager) ApplicationLoader.applicationContext.getSystemService(Context.CONNECTIVITY_SERVICE);
