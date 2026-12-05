@@ -42,6 +42,7 @@ import org.telegram.messenger.NotificationCenter;
 import org.telegram.messenger.R;
 import org.telegram.messenger.SharedConfig;
 import org.telegram.messenger.TranslateController;
+import org.telegram.messenger.Utilities;
 import org.telegram.messenger.browser.Browser;
 import org.telegram.messenger.utils.tlutils.TLKeyboardHelper;
 import org.telegram.tgnet.TLRPC;
@@ -455,13 +456,7 @@ public abstract class NekoDelegateFragment extends BaseFragment implements Notif
             return;
         }
 
-        final Locale resolvedTargetLocale;
-        if (targetLocale == null) {
-            String lang = NekoConfig.translateToLang.String();
-            resolvedTargetLocale = TextUtils.isEmpty(lang) ? LocaleController.getInstance().getCurrentLocale() : TranslatorKt.getCode2Locale(lang);
-        } else {
-            resolvedTargetLocale = targetLocale;
-        }
+        final Locale resolvedTargetLocale = resolveAyuTargetLocale(targetLocale);
 
         messageCell.invalidate();
 
@@ -497,6 +492,71 @@ public abstract class NekoDelegateFragment extends BaseFragment implements Notif
                 if (getParentActivity() != null) {
                     AlertUtil.showTransFailedDialog(getParentActivity(), unsupported, message, () -> toggleOrTranslate(messageCell, messageObject, resolvedTargetLocale));
                 }
+            }
+        });
+    }
+
+    private static Locale resolveAyuTargetLocale(@Nullable Locale targetLocale) {
+        if (targetLocale != null) {
+            return targetLocale;
+        }
+        String lang = NekoConfig.translateToLang.String();
+        return TextUtils.isEmpty(lang) ? LocaleController.getInstance().getCurrentLocale() : TranslatorKt.getCode2Locale(lang);
+    }
+
+    /** True when the viewer shows this message translated (same state the single-message Translate toggles). */
+    protected boolean isAyuTranslated(@NonNull MessageObject messageObject) {
+        return ayuOriginalTexts.containsKey(messageObject);
+    }
+
+    /** Puts the original text back without needing a bound cell (bulk "Hide translation"). Returns true if it changed. */
+    protected boolean restoreAyuOriginal(@NonNull MessageObject messageObject) {
+        CharSequence original = ayuOriginalTexts.remove(messageObject);
+        if (original == null) {
+            return false;
+        }
+        messageObject.translated = false;
+        messageObject.caption = null;
+        messageObject.applyNewText(original);
+        messageObject.generateCaption();
+        return true;
+    }
+
+    /**
+     * Translates one message without needing its cell on screen (bulk translate in selection mode).
+     * Same translator and same original-text bookkeeping as {@link #toggleOrTranslate}; onDone runs on the UI thread
+     * with true when the message object now holds the translation.
+     */
+    protected void translateAyuDetached(@NonNull MessageObject messageObject, @Nullable Locale targetLocale, @NonNull Utilities.Callback<Boolean> onDone) {
+        if (messageObject.messageOwner == null || ayuOriginalTexts.containsKey(messageObject)) {
+            onDone.run(false);
+            return;
+        }
+        final String originalText = messageObject.messageOwner.message;
+        if (TextUtils.isEmpty(originalText)) {
+            onDone.run(false);
+            return;
+        }
+        Translator.translate(resolveAyuTargetLocale(targetLocale), originalText, new Translator.Companion.TranslateCallBack() {
+            @Override
+            public void onSuccess(@NonNull String translation) {
+                AndroidUtilities.runOnUIThread(() -> {
+                    if (TextUtils.isEmpty(translation) || ayuOriginalTexts.containsKey(messageObject)) {
+                        onDone.run(false);
+                        return;
+                    }
+                    ayuOriginalTexts.put(messageObject, messageObject.messageText != null ? messageObject.messageText : originalText);
+                    messageObject.translated = true;
+                    messageObject.caption = null;
+                    messageObject.applyNewText(translation);
+                    messageObject.generateCaption();
+                    onDone.run(true);
+                });
+            }
+
+            @Override
+            public void onFailed(boolean unsupported, @NonNull String message) {
+                AndroidUtilities.runOnUIThread(() -> onDone.run(false));
             }
         });
     }

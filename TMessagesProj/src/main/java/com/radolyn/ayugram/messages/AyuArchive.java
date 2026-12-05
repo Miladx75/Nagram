@@ -51,7 +51,9 @@ public final class AyuArchive {
     public static final int TTL_ONE_DAY = 1;
     public static final int TTL_ONE_WEEK = 7;
     public static final int TTL_ONE_MONTH = 30;
-    public static final int[] TTL_VALUES = {TTL_NEVER, TTL_ONE_DAY, TTL_ONE_WEEK, TTL_ONE_MONTH};
+    public static final int TTL_THREE_MONTHS = 90;
+    public static final int TTL_SIX_MONTHS = 180;
+    public static final int[] TTL_VALUES = {TTL_NEVER, TTL_ONE_DAY, TTL_ONE_WEEK, TTL_ONE_MONTH, TTL_THREE_MONTHS, TTL_SIX_MONTHS};
 
     /** entinyGram STARTUP_DELAY_MS: archive work starts 20 s after launch. */
     private static final long STARTUP_DELAY_MS = 20_000L;
@@ -94,6 +96,10 @@ public final class AyuArchive {
                 return LocaleController.getString(R.string.AyuArchiveTtlWeek);
             case TTL_ONE_MONTH:
                 return LocaleController.getString(R.string.AyuArchiveTtlMonth);
+            case TTL_THREE_MONTHS:
+                return LocaleController.getString(R.string.AyuArchiveTtlThreeMonths);
+            case TTL_SIX_MONTHS:
+                return LocaleController.getString(R.string.AyuArchiveTtlSixMonths);
             default:
                 return LocaleController.getString(R.string.AyuArchiveTtlNever);
         }
@@ -109,7 +115,7 @@ public final class AyuArchive {
     /** Deletes saved deleted messages and edit history caught before the chosen period, with their saved files. */
     private static synchronized void pruneNow() {
         int days = getTtlDays();
-        if (days == TTL_NEVER) {
+        if (days <= TTL_NEVER) {
             return;
         }
         try {

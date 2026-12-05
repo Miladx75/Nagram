@@ -13,6 +13,8 @@ import android.graphics.Canvas;
 import android.graphics.Color;
 import android.graphics.Paint;
 import android.os.Bundle;
+import android.os.SystemClock;
+import android.text.SpannableStringBuilder;
 import android.text.TextUtils;
 import android.util.SparseArray;
 import android.util.TypedValue;
@@ -38,9 +40,11 @@ import com.radolyn.ayugram.messages.AyuMessagesController;
 import com.radolyn.ayugram.proprietary.AyuMessageUtils;
 
 import org.telegram.messenger.AndroidUtilities;
+import org.telegram.messenger.ContactsController;
 import org.telegram.messenger.DialogObject;
 import org.telegram.messenger.FileLoader;
 import org.telegram.messenger.FileLog;
+import org.telegram.messenger.LocaleController;
 import org.telegram.messenger.MediaController;
 import org.telegram.messenger.MessageObject;
 import org.telegram.messenger.MessagesController;
@@ -54,13 +58,18 @@ import org.telegram.ui.ActionBar.ActionBarMenu;
 import org.telegram.ui.ActionBar.ActionBarMenuItem;
 import org.telegram.ui.ActionBar.ActionBarMenuSubItem;
 import org.telegram.ui.ActionBar.ActionBarPopupWindow;
+import org.telegram.ui.ActionBar.AlertDialog;
+import org.telegram.ui.ActionBar.BackDrawable;
+import org.telegram.ui.ActionBar.ThemeBind;
 import org.telegram.ui.ActionBar.Theme;
 import org.telegram.ui.Cells.ChatActionCell;
 import org.telegram.ui.Cells.ChatMessageCell;
 import org.telegram.ui.ChatActivity;
 import org.telegram.ui.Components.Bulletin;
 import org.telegram.ui.Components.BulletinFactory;
+import org.telegram.ui.Components.AnimatedTextView;
 import org.telegram.ui.Components.ChatScrimPopupContainerLayout;
+import org.telegram.ui.Components.MessageBackgroundDrawable;
 import org.telegram.ui.Components.LayoutHelper;
 import org.telegram.ui.Components.RecyclerListView;
 import org.telegram.ui.Components.SizeNotifierFrameLayout;
@@ -73,6 +82,8 @@ import org.telegram.ui.Components.inset.WindowInsetsStateHolder;
 import java.io.File;
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.HashSet;
+import java.util.LinkedHashSet;
 import java.util.List;
 
 import kotlin.Unit;
@@ -92,6 +103,12 @@ public class AyuViewDeleted extends NekoDelegateFragment {
     private static final int OPTION_SAVE_TO_GALLERY = 7;
     private static final int OPTION_SAVE_TO_DOWNLOADS = 8;
     private static final int OPTION_TRANSLATE = 9;
+    // multi-select action mode (ids of the action mode menu; the normal menu only uses 0 for search)
+    private static final int ACTION_COPY = 101;
+    private static final int ACTION_DELETE = 102;
+    private static final int ACTION_OTHER = 103;
+    private static final int ACTION_SELECT_ALL = 104;
+    private static final int ACTION_TRANSLATE = 105;
     private final long dialogId;
     private final boolean isEncrypted;
     private final ArrayList<DeletedMessageFull> deletedMessages = new ArrayList<>();
@@ -117,6 +134,16 @@ public class AyuViewDeleted extends NekoDelegateFragment {
     private AnimatorSet floatingDateAnimation;
     private boolean scrollingFloatingDate;
     private final Runnable updateFloatingDateRunnable = this::updateFloatingDateView;
+    /** Selected deleted messages, by message id (stable across inserts/removals while the list changes). */
+    private final LinkedHashSet<Integer> selectedIds = new LinkedHashSet<>();
+    private boolean selecting;
+    private AnimatedTextView selectedCountTextView;
+    private ActionBar selectionActionBar;
+    private org.telegram.ui.ActionBar.ActionBarMenuSubItem translateSubItem;
+    /** Message objects whose text changed (bulk translate) and must be re-laid out on the next bind. */
+    private final HashSet<MessageObject> needsRelayout = new HashSet<>();
+    private int lastLongPressMessageId;
+    private long lastLongPressTime;
     private final WindowInsetsStateHolder windowInsetsStateHolder = new WindowInsetsStateHolder(this::checkInsets);
 
     public AyuViewDeleted(long dialogId) {
@@ -332,6 +359,9 @@ public class AyuViewDeleted extends NekoDelegateFragment {
                     }
                 }
                 updateEmptyView();
+                if (selecting) {
+                    updateSelectionUi(false);
+                }
                 if (wasAtBottom && rowCount > 0) {
                     listView.scrollToPosition(rowCount - 1);
                 }
@@ -370,7 +400,9 @@ public class AyuViewDeleted extends NekoDelegateFragment {
             name = getString(R.string.ViewDeleted);
         }
 
-        actionBar.setBackButtonImage(R.drawable.ic_ab_back);
+        // BackDrawable (not the ic_ab_back bitmap) so the action bar turns it into the X of the selection mode,
+        // tinted with the action mode icon color the theme binds (a color filter would not tint a BackDrawable)
+        actionBar.setBackButtonDrawable(new BackDrawable(false));
         actionBar.setAllowOverlayTitle(true);
         actionBar.setTitle(name);
         updateActionBarCount();
@@ -378,7 +410,19 @@ public class AyuViewDeleted extends NekoDelegateFragment {
             @Override
             public void onItemClick(int id) {
                 if (id == -1) {
-                    finishFragment();
+                    if (selecting) {
+                        clearSelection();
+                    } else {
+                        finishFragment();
+                    }
+                } else if (id == ACTION_COPY) {
+                    copySelected();
+                } else if (id == ACTION_DELETE) {
+                    confirmDeleteSelected();
+                } else if (id == ACTION_SELECT_ALL) {
+                    selectAll();
+                } else if (id == ACTION_TRANSLATE) {
+                    translateSelected();
                 }
             }
         });
@@ -416,6 +460,8 @@ public class AyuViewDeleted extends NekoDelegateFragment {
             }
         });
 
+        createSelectionActionMode();
+
         SizeNotifierFrameLayout frameLayout = new ScrimFrameLayout(context) {
             @Override
             protected boolean isActionBarVisible() {
@@ -442,7 +488,31 @@ public class AyuViewDeleted extends NekoDelegateFragment {
         });
         int actionBarOffset = getGlassActionBarOffset();
 
-        listView = new RecyclerListView(context);
+        listView = new RecyclerListView(context) {
+            @Override
+            protected void dispatchDraw(Canvas canvas) {
+                drawSelectionBackgrounds(this, canvas);
+                super.dispatchDraw(canvas);
+            }
+
+            @Override
+            public boolean drawChild(Canvas canvas, View child, long drawingTime) {
+                boolean result = super.drawChild(canvas, child, drawingTime);
+                // same as ChatActivity's chat list: the selection check circle is drawn by the list, left of the bubble
+                if (child instanceof ChatMessageCell) {
+                    ChatMessageCell cell = (ChatMessageCell) child;
+                    if (child.getTranslationY() != 0) {
+                        canvas.save();
+                        canvas.translate(0, child.getTranslationY());
+                    }
+                    cell.drawCheckBox(canvas);
+                    if (child.getTranslationY() != 0) {
+                        canvas.restore();
+                    }
+                }
+                return result;
+            }
+        };
         listView.setLayoutAnimation(null);
 
         layoutManager = new LinearLayoutManager(context, LinearLayoutManager.VERTICAL, false);
@@ -458,10 +528,17 @@ public class AyuViewDeleted extends NekoDelegateFragment {
         frameLayout.addView(listView, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.MATCH_PARENT, Gravity.TOP | Gravity.LEFT));
 
         listView.setOnItemClickListener((view, position, x, y) -> {
-            if (view instanceof NekoMessageCell) {
+            if (!(view instanceof NekoMessageCell)) {
+                return;
+            }
+            if (selecting) {
+                toggleSelection(position);
+            } else {
                 createMenu(view, x, y, position);
             }
         });
+        // long press = Telegram's message selection (the cell reports it too, see onMessageLongPress; handleLongPress dedupes)
+        listView.setOnItemLongClickListener((view, position) -> view instanceof NekoMessageCell && handleLongPress(position));
         listView.addOnScrollListener(listScrollListener);
 
         floatingDateView = new ChatActionCell(context) {
@@ -987,6 +1064,463 @@ public class AyuViewDeleted extends NekoDelegateFragment {
         dimBehindView(v, true);
     }
 
+    // ------------------------------------------------------------------ multi-select (Telegram-style)
+
+    @Override
+    public boolean onBackPressed(boolean invoked) {
+        if (selecting) {
+            if (invoked) {
+                clearSelection();
+            }
+            return false;
+        }
+        return super.onBackPressed(invoked);
+    }
+
+    @Override
+    public boolean canPerformMessageActions() {
+        return !selecting;
+    }
+
+    @Override
+    public boolean onMessageLongPress(ChatMessageCell cell, float x, float y) {
+        if (listView == null || scrimPopupWindow != null) {
+            return false;
+        }
+        int position = listView.getChildAdapterPosition(cell);
+        if (position == RecyclerView.NO_POSITION || position >= filteredMessages.size()) {
+            return false;
+        }
+        if (handleLongPress(position)) {
+            try {
+                cell.performHapticFeedback(android.view.HapticFeedbackConstants.LONG_PRESS);
+            } catch (Exception ignore) {
+            }
+        }
+        return true;
+    }
+
+    /**
+     * Long press from the list or from the cell. Both can report the same press, so a second report for the same
+     * message within 600 ms is ignored (a real second long press takes longer than that).
+     * Returns true when the press changed the selection.
+     */
+    private boolean handleLongPress(int position) {
+        if (position < 0 || position >= filteredMessages.size()) {
+            return false;
+        }
+        DeletedMessageFull full = filteredMessages.get(position);
+        if (full == null || full.message == null) {
+            return false;
+        }
+        int messageId = full.message.messageId;
+        long now = SystemClock.elapsedRealtime();
+        if (messageId == lastLongPressMessageId && now - lastLongPressTime < 600) {
+            return false;
+        }
+        lastLongPressMessageId = messageId;
+        lastLongPressTime = now;
+        if (!selecting) {
+            if (scrimPopupWindow != null) {
+                scrimPopupWindow.dismiss();
+            }
+            selectedIds.clear();
+            selectedIds.add(messageId);
+            setSelecting(true);
+        } else {
+            toggleSelection(position);
+        }
+        return true;
+    }
+
+    private void toggleSelection(int position) {
+        if (position < 0 || position >= filteredMessages.size()) {
+            return;
+        }
+        DeletedMessageFull full = filteredMessages.get(position);
+        if (full == null || full.message == null) {
+            return;
+        }
+        int messageId = full.message.messageId;
+        if (!selectedIds.remove(messageId)) {
+            selectedIds.add(messageId);
+        }
+        if (selectedIds.isEmpty()) {
+            // like Telegram: unchecking the last message leaves selection mode
+            setSelecting(false);
+        } else {
+            updateSelectionUi(true);
+        }
+    }
+
+    private void selectAll() {
+        boolean allSelected = !filteredMessages.isEmpty();
+        for (DeletedMessageFull full : filteredMessages) {
+            if (full.message != null && !selectedIds.contains(full.message.messageId)) {
+                allSelected = false;
+                break;
+            }
+        }
+        if (allSelected) {
+            // second tap on Select all unselects everything, as on the archive screen
+            clearSelection();
+            return;
+        }
+        for (DeletedMessageFull full : filteredMessages) {
+            if (full.message != null) {
+                selectedIds.add(full.message.messageId);
+            }
+        }
+        updateSelectionUi(true);
+    }
+
+    private void clearSelection() {
+        selectedIds.clear();
+        setSelecting(false);
+    }
+
+    private void setSelecting(boolean value) {
+        if (actionBar == null) {
+            selecting = value;
+            return;
+        }
+        if (value) {
+            createSelectionActionMode();
+            selecting = true;
+            updateSelectionUi(false);
+            if (!actionBar.isActionModeShowed()) {
+                actionBar.showActionMode(true);
+            }
+        } else {
+            selecting = false;
+            selectedIds.clear();
+            if (actionBar.isActionModeShowed()) {
+                actionBar.hideActionMode();
+            }
+            updateVisibleSelection(true);
+        }
+    }
+
+    private void createSelectionActionMode() {
+        if (actionBar == null || selectedCountTextView != null && selectionActionBar == actionBar) {
+            return;
+        }
+        selectionActionBar = actionBar;
+        ActionBarMenu actionMode = actionBar.createActionMode();
+        selectedCountTextView = new AnimatedTextView(actionMode.getContext(), true, true, true);
+        selectedCountTextView.setTextSize(dp(18));
+        selectedCountTextView.setTypeface(AndroidUtilities.bold());
+        ThemeBind.textColor(selectedCountTextView, Theme.key_actionBarActionModeDefaultIcon, getResourceProvider());
+        selectedCountTextView.setOnTouchListener((v, event) -> true);
+        selectedCountTextView.setEllipsizeByGradient(true);
+        selectedCountTextView.setRightPadding(dp(8));
+        actionMode.addView(selectedCountTextView, LayoutHelper.createLinear(0, LayoutHelper.MATCH_PARENT, 1.0f, 72, 0, 5, 0));
+        actionMode.addItemWithWidth(ACTION_COPY, R.drawable.msg_copy, dp(54), getString(R.string.Copy));
+        actionMode.addItemWithWidth(ACTION_DELETE, R.drawable.msg_delete, dp(54), getString(R.string.Delete));
+        ActionBarMenuItem other = actionMode.addItemWithWidth(ACTION_OTHER, R.drawable.ic_ab_other, dp(54), getString(R.string.AccDescrMoreOptions));
+        other.addSubItem(ACTION_SELECT_ALL, R.drawable.msg_select, getString(R.string.SelectAll));
+        translateSubItem = other.addSubItem(ACTION_TRANSLATE, R.drawable.ic_translate, getString(R.string.Translate));
+    }
+
+    /** Drops ids that are no longer in the list (removed by a notification or a delete). */
+    private void pruneSelection() {
+        if (selectedIds.isEmpty()) {
+            return;
+        }
+        HashSet<Integer> present = new HashSet<>();
+        for (DeletedMessageFull full : filteredMessages) {
+            if (full.message != null) {
+                present.add(full.message.messageId);
+            }
+        }
+        selectedIds.retainAll(present);
+    }
+
+    private ArrayList<Integer> selectedPositions() {
+        ArrayList<Integer> positions = new ArrayList<>();
+        for (int i = 0; i < filteredMessages.size(); i++) {
+            DeletedMessageFull full = filteredMessages.get(i);
+            if (full.message != null && selectedIds.contains(full.message.messageId)) {
+                positions.add(i);
+            }
+        }
+        return positions;
+    }
+
+    private MessageObject messageObjectAt(int position) {
+        if (position < 0 || position >= filteredMessages.size()) {
+            return null;
+        }
+        MessageObject msg = position < messageObjects.size() ? messageObjects.get(position) : null;
+        if (msg == null) {
+            msg = createMessageObject(filteredMessages.get(position), true);
+            if (position < messageObjects.size()) {
+                messageObjects.set(position, msg);
+            }
+        }
+        return msg;
+    }
+
+    private static boolean hasText(MessageObject msg) {
+        return msg != null && msg.messageOwner != null && !TextUtils.isEmpty(msg.messageOwner.message);
+    }
+
+    private void updateSelectionUi(boolean animated) {
+        if (!selecting) {
+            return;
+        }
+        pruneSelection();
+        if (selectedIds.isEmpty()) {
+            setSelecting(false);
+            return;
+        }
+        if (selectedCountTextView != null) {
+            selectedCountTextView.setText(LocaleController.formatPluralString("MessagesSelected", selectedIds.size()), animated);
+        }
+        boolean anyText = false;
+        boolean allTranslated = true;
+        for (int position : selectedPositions()) {
+            MessageObject msg = messageObjectAt(position);
+            if (hasText(msg)) {
+                anyText = true;
+                if (!isAyuTranslated(msg)) {
+                    allTranslated = false;
+                }
+            }
+        }
+        if (actionBar != null) {
+            ActionBarMenu actionMode = actionBar.createActionMode();
+            actionMode.setItemVisibility(ACTION_COPY, anyText ? View.VISIBLE : View.GONE);
+            ActionBarMenuItem other = actionMode.getItem(ACTION_OTHER);
+            if (other != null) {
+                other.setSubItemVisibility(ACTION_TRANSLATE, anyText);
+            }
+        }
+        if (translateSubItem != null) {
+            translateSubItem.setTextAndIcon(getString(anyText && allTranslated ? R.string.HideTranslation : R.string.Translate), R.drawable.ic_translate);
+        }
+        updateVisibleSelection(animated);
+    }
+
+    private void applySelectionState(ChatMessageCell cell, DeletedMessageFull full, boolean animated) {
+        boolean checked = selecting && full != null && full.message != null && selectedIds.contains(full.message.messageId);
+        cell.setCheckBoxVisible(selecting, animated);
+        cell.setDrawSelectionBackground(checked);
+        cell.setChecked(checked, checked, animated);
+        cell.setCheckPressed(!selecting, selecting && checked);
+    }
+
+    private void updateVisibleSelection(boolean animated) {
+        if (listView == null) {
+            return;
+        }
+        for (int i = 0, count = listView.getChildCount(); i < count; i++) {
+            View child = listView.getChildAt(i);
+            if (!(child instanceof ChatMessageCell)) {
+                continue;
+            }
+            int position = listView.getChildAdapterPosition(child);
+            DeletedMessageFull full = position >= 0 && position < filteredMessages.size() ? filteredMessages.get(position) : null;
+            applySelectionState((ChatMessageCell) child, full, animated);
+        }
+        listView.invalidate();
+    }
+
+    /** ChatActivity's selected-message highlight: full-width band behind a checked bubble (with its ripple). */
+    private void drawSelectionBackgrounds(RecyclerListView list, Canvas canvas) {
+        int width = list.getMeasuredWidth();
+        for (int i = 0, count = list.getChildCount(); i < count; i++) {
+            View child = list.getChildAt(i);
+            if (!(child instanceof ChatMessageCell)) {
+                continue;
+            }
+            ChatMessageCell cell = (ChatMessageCell) child;
+            MessageBackgroundDrawable backgroundDrawable = cell.getBackgroundDrawable();
+            if (backgroundDrawable == null || !(backgroundDrawable.isAnimationInProgress() || cell.isDrawingSelectionBackground())) {
+                continue;
+            }
+            int y = (int) cell.getY();
+            int height = cell.getMeasuredHeight();
+            canvas.save();
+            canvas.clipRect(0, y, width, y + height);
+            backgroundDrawable.setCustomPaint(null);
+            backgroundDrawable.setColor(getThemedColor(Theme.key_chat_selectedBackground));
+            backgroundDrawable.setBounds(0, y, width, y + height);
+            backgroundDrawable.draw(canvas);
+            canvas.restore();
+        }
+    }
+
+    /** Telegram's multi-copy, with the time added: "Name, [date time]:" before each message when more than one is copied. */
+    private void copySelected() {
+        ArrayList<Integer> positions = selectedPositions();
+        SpannableStringBuilder text = new SpannableStringBuilder();
+        boolean withHeaders = positions.size() > 1;
+        for (int position : positions) {
+            MessageObject msg = messageObjectAt(position);
+            if (!hasText(msg)) {
+                continue;
+            }
+            if (text.length() != 0) {
+                text.append("\n\n");
+            }
+            if (withHeaders) {
+                String sender = senderName(msg);
+                long ms = (long) msg.messageOwner.date * 1000L;
+                String when = LocaleController.getInstance().getFormatterYear().format(ms) + " " + LocaleController.getInstance().getFormatterDay().format(ms);
+                if (!TextUtils.isEmpty(sender)) {
+                    text.append(sender).append(", ");
+                }
+                text.append("[").append(when).append("]:\n");
+            }
+            text.append(msg.messageOwner.message);
+        }
+        if (text.length() != 0) {
+            AndroidUtilities.addToClipboard(text);
+            BulletinFactory.of(this).createCopyBulletin(getString(R.string.TextCopied)).show();
+        }
+        clearSelection();
+    }
+
+    private String senderName(MessageObject msg) {
+        long fromId = msg.getFromChatId();
+        if (fromId > 0) {
+            TLRPC.User user = getMessagesController().getUser(fromId);
+            if (user != null) {
+                return ContactsController.formatName(user.first_name, user.last_name);
+            }
+        } else if (fromId < 0) {
+            TLRPC.Chat chat = getMessagesController().getChat(-fromId);
+            if (chat != null) {
+                return chat.title;
+            }
+        }
+        return null;
+    }
+
+    private void confirmDeleteSelected() {
+        if (getParentActivity() == null || selectedIds.isEmpty()) {
+            return;
+        }
+        int count = selectedIds.size();
+        AlertDialog.Builder builder = new AlertDialog.Builder(getParentActivity(), getResourceProvider());
+        builder.setTitle(getString(R.string.AyuViewDeletedDeleteTitle));
+        builder.setMessage(LocaleController.formatString(R.string.AyuViewDeletedDeleteConfirm, count));
+        builder.setPositiveButton(getString(R.string.Delete), (dialog, which) -> deleteSelected());
+        builder.setNegativeButton(getString(R.string.Cancel), null);
+        AlertDialog dialog = builder.create();
+        showDialog(dialog);
+        android.widget.TextView button = (android.widget.TextView) dialog.getButton(android.content.DialogInterface.BUTTON_POSITIVE);
+        if (button != null) {
+            button.setTextColor(getThemedColor(Theme.key_text_RedBold));
+        }
+    }
+
+    /** Removes the selected messages from the Ayu archive (rows + saved files, same helper as the single Delete). */
+    private void deleteSelected() {
+        ArrayList<Integer> positions = selectedPositions();
+        if (positions.isEmpty()) {
+            clearSelection();
+            return;
+        }
+        long userId = getUserConfig().getClientUserId();
+        ArrayList<Integer> ids = new ArrayList<>(positions.size());
+        RecyclerView.Adapter<?> adapter = listView == null ? null : listView.getAdapter();
+        for (int i = positions.size() - 1; i >= 0; i--) {
+            int position = positions.get(i);
+            DeletedMessageFull removed = filteredMessages.remove(position);
+            if (position < messageObjects.size()) {
+                messageObjects.remove(position);
+            }
+            deletedMessages.remove(removed);
+            if (removed != null && removed.message != null) {
+                ids.add(removed.message.messageId);
+                messageIdMap.remove(removed.message.messageId);
+            }
+            rowCount = filteredMessages.size();
+            if (adapter != null) {
+                adapter.notifyItemRemoved(position);
+            }
+        }
+        Utilities.globalQueue.postRunnable(() -> {
+            for (int messageId : ids) {
+                AyuMessagesController.getInstance().delete(userId, dialogId, messageId);
+            }
+            AndroidUtilities.runOnUIThread(this::updateActionBarCount);
+        });
+        for (int messageId : ids) {
+            invalidateCachedReplyReferences(messageId);
+        }
+        if (!deletedMessages.isEmpty() && deletedMessages.get(0).message != null) {
+            oldestId = deletedMessages.get(0).message.messageId;
+        } else {
+            oldestId = Integer.MAX_VALUE;
+        }
+        clearSelection();
+        updateEmptyView(rowCount == 0);
+        BulletinFactory.of(this).createSimpleBulletin(R.raw.ic_delete, LocaleController.formatString(R.string.AyuViewDeletedDeletedCount, ids.size())).show();
+        if (listView != null) {
+            listView.post(() -> {
+                updatePagedownButtonVisibility(false);
+                updateVisibleMessageCells();
+            });
+        }
+    }
+
+    /**
+     * Translates every selected message with text in place (same translator as the single Translate);
+     * when all of them are already translated, shows the originals again.
+     */
+    private void translateSelected() {
+        ArrayList<MessageObject> targets = new ArrayList<>();
+        boolean allTranslated = true;
+        for (int position : selectedPositions()) {
+            MessageObject msg = messageObjectAt(position);
+            if (hasText(msg)) {
+                targets.add(msg);
+                if (!isAyuTranslated(msg)) {
+                    allTranslated = false;
+                }
+            }
+        }
+        clearSelection();
+        if (targets.isEmpty()) {
+            return;
+        }
+        if (allTranslated) {
+            for (MessageObject msg : targets) {
+                if (restoreAyuOriginal(msg)) {
+                    onMessageTextChanged(msg);
+                }
+            }
+            return;
+        }
+        boolean[] failureShown = {false};
+        for (MessageObject msg : targets) {
+            if (isAyuTranslated(msg)) {
+                continue;
+            }
+            translateAyuDetached(msg, null, ok -> {
+                if (ok) {
+                    onMessageTextChanged(msg);
+                } else if (!failureShown[0] && !isFinished) {
+                    failureShown[0] = true;
+                    BulletinFactory.of(this).createErrorBulletin(getString(R.string.TranslationFailedAlert2)).show();
+                }
+            });
+        }
+    }
+
+    private void onMessageTextChanged(MessageObject msg) {
+        int position = messageObjects.indexOf(msg);
+        if (position < 0 || listView == null || listView.getAdapter() == null) {
+            return;
+        }
+        needsRelayout.add(msg);
+        listView.getAdapter().notifyItemChanged(position);
+        listView.post(this::updateVisibleMessageCells);
+    }
+
     private void updateActionBarCount() {
         if (actionBar == null) {
             return;
@@ -1221,7 +1755,15 @@ public class AyuViewDeleted extends NekoDelegateFragment {
                 }
                 msg.forceAvatar = !msg.isOutOwner();
                 cell.setAyuDelegate(AyuViewDeleted.this);
+                applySelectionState(cell, deleted, false);
+                boolean relayout = needsRelayout.remove(msg);
+                if (relayout) {
+                    msg.forceUpdate = true;
+                }
                 cell.setMessageObject(msg, null, false, false, false);
+                if (relayout) {
+                    msg.forceUpdate = false;
+                }
                 cell.setAlpha(1f);
                 cell.setId(position);
             }

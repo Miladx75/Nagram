@@ -109,6 +109,13 @@ public class AyuArchiveActivity extends BaseFragment {
     private List<Merged> stats = new ArrayList<>();
     private ChipsRow chips;
     private boolean loading = true;
+    /** True once the first load finished: later reloads (returning from a chat) keep the rows on screen instead of blanking the list. */
+    private boolean loadedOnce;
+    /** Scroll anchor kept by chat id, so the list returns to the same chat even when a reload reorders or recounts rows. */
+    private long anchorDialogId;
+    private int anchorOffset;
+    private int anchorTab = -1;
+    private LinearLayoutManager layoutManager;
     private boolean clearing;
     private boolean selecting;
     private final LinkedHashSet<Long> selected = new LinkedHashSet<>();
@@ -156,15 +163,58 @@ public class AyuArchiveActivity extends BaseFragment {
                     LocaleController.getString(R.string.AyuArchiveDeletedCategory) + " (" + withDeleted + ")",
                     LocaleController.getString(R.string.AyuArchiveEditsCategory) + " (" + withEdits + ")"
             ), tab, index -> {
+                if (index == tab) {
+                    return;
+                }
                 tab = index;
+                anchorTab = -1;
                 cancelSelection();
                 if (actionBar != null) {
                     actionBar.setTitle(categoryTitle());
                 }
                 applyTab();
                 refreshRows();
+                if (listView != null) {
+                    listView.scrollToPosition(0);
+                }
             });
         }
+    }
+
+    /** Remembers the first visible chat and its pixel offset for the current tab. */
+    private void saveAnchor() {
+        if (layoutManager == null || listView == null || stats.isEmpty()) {
+            return;
+        }
+        int first = layoutManager.findFirstVisibleItemPosition();
+        if (first == RecyclerView.NO_POSITION || first >= stats.size()) {
+            return;
+        }
+        View view = layoutManager.findViewByPosition(first);
+        anchorDialogId = stats.get(first).dialogId;
+        anchorOffset = view != null ? view.getTop() - listView.getPaddingTop() : 0;
+        anchorTab = tab;
+    }
+
+    /** Scrolls back to the saved chat (or the row now at its old place if it disappeared). */
+    private void restoreAnchor(int fallbackPosition) {
+        if (layoutManager == null || anchorTab != tab || stats.isEmpty()) {
+            return;
+        }
+        int position = -1;
+        for (int i = 0; i < stats.size(); i++) {
+            if (stats.get(i).dialogId == anchorDialogId) {
+                position = i;
+                break;
+            }
+        }
+        if (position < 0) {
+            if (fallbackPosition < 0) {
+                return;
+            }
+            position = Math.min(fallbackPosition, stats.size() - 1);
+        }
+        layoutManager.scrollToPositionWithOffset(position, anchorOffset);
     }
 
     private String dialogTitle(long id) {
@@ -235,7 +285,7 @@ public class AyuArchiveActivity extends BaseFragment {
         FrameLayout root = new FrameLayout(context);
         root.setBackgroundColor(Theme.getColor(Theme.key_windowBackgroundWhite));
         listView = new RecyclerListView(context);
-        listView.setLayoutManager(new LinearLayoutManager(context));
+        listView.setLayoutManager(layoutManager = new LinearLayoutManager(context));
         listView.setVerticalScrollBarEnabled(false);
         listView.setClipToPadding(false);
         adapter = new ArchiveAdapter(context);
@@ -276,12 +326,31 @@ public class AyuArchiveActivity extends BaseFragment {
         root.addView(emptyView, LayoutHelper.createFrame(LayoutHelper.WRAP_CONTENT, LayoutHelper.WRAP_CONTENT, Gravity.CENTER));
         fragmentView = root;
         refreshRows();
+        if (loadedOnce) {
+            // view rebuilt (theme change / activity recreation): data is kept, put the list back where it was
+            restoreAnchor(-1);
+        }
         return root;
     }
 
+    @Override
+    public void onPause() {
+        super.onPause();
+        saveAnchor();
+    }
+
+    @Override
+    public void clearViews() {
+        saveAnchor();
+        super.clearViews();
+        layoutManager = null;
+    }
+
     private void refreshStats() {
-        loading = true;
-        refreshRows();
+        if (!loadedOnce) {
+            loading = true;
+            refreshRows();
+        }
         long userId = getUserConfig().getClientUserId();
         Utilities.globalQueue.postRunnable(() -> {
             List<AyuArchive.DialogStat> deleted = null;
@@ -300,6 +369,8 @@ public class AyuArchiveActivity extends BaseFragment {
                 if (isFinished) {
                     return;
                 }
+                saveAnchor();
+                int oldFirst = layoutManager != null && anchorTab == tab ? layoutManager.findFirstVisibleItemPosition() : -1;
                 if (finalFailed) {
                     BulletinFactory.of(this).createErrorBulletin(LocaleController.getString(R.string.ErrorOccurred)).show();
                 } else {
@@ -325,7 +396,9 @@ public class AyuArchiveActivity extends BaseFragment {
                 }
                 selected.retainAll(visible);
                 loading = false;
+                loadedOnce = true;
                 refreshRows();
+                restoreAnchor(oldFirst);
             });
         });
     }

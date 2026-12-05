@@ -271,6 +271,8 @@
     <string name="AyuArchiveTtlDay">Older than 1 day</string>
     <string name="AyuArchiveTtlWeek">Older than 1 week</string>
     <string name="AyuArchiveTtlMonth">Older than 1 month</string>
+    <string name="AyuArchiveTtlThreeMonths">Older than 3 months</string>
+    <string name="AyuArchiveTtlSixMonths">Older than 6 months</string>
     <string name="AyuArchiveTitle">Deleted and edited</string>
     <string name="AyuArchiveAll">All</string>
     <string name="AyuArchiveDeletedCategory">Deleted messages</string>
@@ -285,4 +287,7 @@
     <string name="AyuArchiveSearchHint">Search saved deleted and edited messages</string>
     <string name="AyuArchiveSearchEmpty">No matches found.</string>
     <string name="AyuArchiveSearchDeletedTag">Save deleted messages</string>
+    <string name="AyuViewDeletedDeleteTitle">Delete from archive</string>
+    <string name="AyuViewDeletedDeleteConfirm">Delete %1$d selected messages from the saved deleted messages? Their saved files are removed too. This cannot be undone.</string>
+    <string name="AyuViewDeletedDeletedCount">%1$d messages deleted from the archive</string>
 </resources>

@@ -271,6 +271,8 @@
     <string name="AyuArchiveTtlDay">قدیمی‌تر از ۱ روز</string>
     <string name="AyuArchiveTtlWeek">قدیمی‌تر از ۱ هفته</string>
     <string name="AyuArchiveTtlMonth">قدیمی‌تر از ۱ ماه</string>
+    <string name="AyuArchiveTtlThreeMonths">قدیمی‌تر از ۳ ماه</string>
+    <string name="AyuArchiveTtlSixMonths">قدیمی‌تر از ۶ ماه</string>
     <string name="AyuArchiveTitle">حذف‌شده و ویرایش‌شده</string>
     <string name="AyuArchiveAll">همه</string>
     <string name="AyuArchiveDeletedCategory">پیام‌های حذف‌شده</string>
@@ -285,4 +287,7 @@
     <string name="AyuArchiveSearchHint">جستجو در پیام‌های حذف‌شده و ویرایش‌شده ذخیره‌شده</string>
     <string name="AyuArchiveSearchEmpty">موردی پیدا نشد.</string>
     <string name="AyuArchiveSearchDeletedTag">ذخیره پیام‌های حذف‌شده</string>
+    <string name="AyuViewDeletedDeleteTitle">حذف از آرشیو</string>
+    <string name="AyuViewDeletedDeleteConfirm">%1$d پیام انتخاب‌شده از پیام‌های حذف‌شدهٔ ذخیره‌شده پاک شود؟ فایل‌های ذخیره‌شدهٔ آن‌ها هم حذف می‌شود. این کار برگشت‌پذیر نیست.</string>
+    <string name="AyuViewDeletedDeletedCount">%1$d پیام از آرشیو حذف شد</string>
 </resources>

@@ -58,7 +58,8 @@ public class NekoMessageCell extends ChatMessageCell {
         setDelegate(new ChatMessageCell.ChatMessageCellDelegate() {
             @Override
             public boolean canPerformActions() {
-                return true;
+                // false while the page is in multi-select mode: taps then go to the list (toggle) instead of links/media
+                return ayuDelegate == null || ayuDelegate.canPerformMessageActions();
             }
 
             @Override
@@ -143,6 +144,9 @@ public class NekoMessageCell extends ChatMessageCell {
 
             @Override
             public void didLongPress(ChatMessageCell cell, float x, float y) {
+                if (ayuDelegate != null && ayuDelegate.onMessageLongPress(cell, x, y)) {
+                    return;
+                }
                 boolean hasText = (editedMessage != null && !TextUtils.isEmpty(editedMessage.text)) || (getMessageObject() != null && getMessageObject().messageOwner != null && !TextUtils.isEmpty(getMessageObject().messageOwner.message));
                 if (hasText && isInMessageBubble(x, y) && !isInImageArea(x, y)) {
                     copyText();
@@ -229,7 +233,7 @@ public class NekoMessageCell extends ChatMessageCell {
                 urlLongPressHandled = false;
                 downX = event.getX();
                 downY = event.getY();
-                if (isInAvatarArea(downX, downY)) {
+                if ((ayuDelegate == null || ayuDelegate.canPerformMessageActions()) && isInAvatarArea(downX, downY)) {
                     avatarPressedDown = true;
                     return true;
                 }
@@ -362,5 +366,15 @@ public class NekoMessageCell extends ChatMessageCell {
         boolean didLongPressBotButton(ChatMessageCell cell, TL_keyboard.KeyboardButtonProto button);
 
         boolean needPlayMessage(ChatMessageCell cell, MessageObject messageObject, boolean muted);
+
+        /** False while the page is selecting messages: the cell then ignores link/media/avatar presses. */
+        default boolean canPerformMessageActions() {
+            return true;
+        }
+
+        /** Long press on the bubble; return true when the page handled it (e.g. started selection) so text is not copied. */
+        default boolean onMessageLongPress(ChatMessageCell cell, float x, float y) {
+            return false;
+        }
     }
 }
