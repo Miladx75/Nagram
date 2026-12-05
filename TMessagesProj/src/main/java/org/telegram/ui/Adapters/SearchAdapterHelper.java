@@ -97,6 +97,11 @@ public class SearchAdapterHelper {
         public CharSequence name;
     }
 
+    public SearchAdapterHelper(boolean allAsGlobal, int account) {
+        this(allAsGlobal);
+        currentAccount = account;
+    }
+
     public SearchAdapterHelper(boolean allAsGlobal) {
         allResultsAreGlobal = allAsGlobal;
     }

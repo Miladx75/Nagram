@@ -56,6 +56,10 @@ public class GroupCreateSpan extends View implements Theme.Colorable {
     private ImageReceiver imageReceiver;
     private StaticLayout nameLayout;
     private AvatarDrawable avatarDrawable;
+
+    public AvatarDrawable getAvatarDrawable() {
+        return avatarDrawable;
+    }
     private ContactsController.Contact currentContact;
     private int textWidth;
     private float textX;
