@@ -738,6 +738,8 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
     private final static int remove_from_folder = 110;
     private final static int community_ungroup = 111;
     private final static int select_all_chats = 112;
+    private final static int forward_picker_other = 113;
+    private final static int forward_picker_select_all = 114;
 
     private final static int ARCHIVE_ITEM_STATE_PINNED = 0;
     private final static int ARCHIVE_ITEM_STATE_SHOWED = 1;
@@ -3263,6 +3265,14 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
         }
         searchItem.setVisibility(View.GONE);
 
+        // na: "Forward to..." picker ⋮ > Select all chats (the chats loaded in the current folder tab; again = deselect)
+        forwardPickerSelectAllItem = null;
+        if (onlySelect && initialDialogsType == DIALOGS_TYPE_FORWARD) {
+            ActionBarMenuItem forwardOtherItem = menu.addItem(forward_picker_other, R.drawable.ic_ab_other);
+            forwardOtherItem.setContentDescription(getString(R.string.AccDescrMoreOptions));
+            forwardPickerSelectAllItem = forwardOtherItem.addSubItem(forward_picker_select_all, R.drawable.msg_select, getString(R.string.SelectAllChats));
+        }
+
         if (!onlySelect && searchString == null && folderId == 0 && communityId == 0) {
             doneItem = new ActionBarMenuItem(context, null, getThemedColor(Theme.key_actionBarDefaultSelector), getThemedColor(Theme.key_actionBarDefaultIcon), true);
             doneItem.setText(LocaleController.getString(R.string.Done).toUpperCase());
@@ -3966,9 +3976,19 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
 
         actionBar.setActionBarMenuOnItemClick(new ActionBar.ActionBarMenuOnItemClick() {
             @Override
+            public boolean canOpenMenu() {
+                updateForwardPickerSelectAllItem();
+                return true;
+            }
+
+            @Override
             public void onItemClick(int id) {
                 if ((id == SearchViewPager.forwardItemId || id == SearchViewPager.gotoItemId || id == SearchViewPager.deleteItemId || id == SearchViewPager.speedItemId) && searchViewPager != null) {
                     searchViewPager.onActionBarItemClick(id);
+                    return;
+                }
+                if (id == forward_picker_select_all) {
+                    toggleForwardPickerSelectAll();
                     return;
                 }
                 if (id == -1) {
@@ -7678,6 +7698,126 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
     // Select every chat of the current list/tab (like "Select all chats" in other clients)
     private boolean selectAllLoading;
     private AlertDialog selectAllProgressDialog;
+    private ActionBarMenuSubItem forwardPickerSelectAllItem;
+
+    /** Chats of the forward picker's current tab that a tap could select, checked silently (no alerts). */
+    private ArrayList<Long> getForwardPickerSelectableDialogs() {
+        ArrayList<Long> result = new ArrayList<>();
+        if (viewPages == null || viewPages[0] == null) {
+            return result;
+        }
+        ArrayList<TLRPC.Dialog> dialogs = getDialogsArray(currentAccount, viewPages[0].dialogsType, folderId, dialogsListFrozen);
+        if (dialogs == null) {
+            return result;
+        }
+        final MessagesController mc = getMessagesController();
+        for (int i = 0; i < dialogs.size(); i++) {
+            TLRPC.Dialog dialog = dialogs.get(i);
+            if (dialog == null || dialog instanceof DialogsHeader || dialog instanceof TLRPC.TL_dialogFolder || dialog.id == 0 || DialogObject.isFolderDialogId(dialog.id)) {
+                continue;
+            }
+            final long did = dialog.id;
+            // forums and communities open a topic picker on tap, they are never multi-selected
+            if ((mc.isForum(did) || mc.isCommunity(did)) && !isBotForumWithEmptyTopics(did)) {
+                continue;
+            }
+            if (!canWriteSilently(did) || !passesSlowModeSilently(did)) {
+                continue;
+            }
+            if (!result.contains(did)) {
+                result.add(did);
+            }
+        }
+        return result;
+    }
+
+    /** Same rules as checkCanWrite, without the alert. */
+    private boolean canWriteSilently(long dialogId) {
+        if (addToGroupAlertString == null && checkCanWrite) {
+            if (DialogObject.isChatDialog(dialogId)) {
+                TLRPC.Chat chat = getMessagesController().getChat(-dialogId);
+                if (ChatObject.isChannel(chat) && !chat.megagroup && ((cantSendToChannels || !ChatObject.isCanWriteToChannel(-dialogId, currentAccount)) || hasPoll == 2 || hasPoll == 3)) {
+                    return false;
+                }
+            } else if (DialogObject.isEncryptedDialog(dialogId) && (hasPoll != 0 || hasInvoice)) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    /** Same rule as validateSlowModeDialog, without the alert. */
+    private boolean passesSlowModeSilently(long dialogId) {
+        if (messagesCount <= 1 && (commentView == null || commentView.getVisibility() != View.VISIBLE || TextUtils.isEmpty(commentView.getFieldText()))) {
+            return true;
+        }
+        if (!DialogObject.isChatDialog(dialogId)) {
+            return true;
+        }
+        TLRPC.Chat chat = getMessagesController().getChat(-dialogId);
+        return !(chat != null && !ChatObject.hasAdminRights(chat) && chat.slowmode_enabled);
+    }
+
+    private void toggleForwardPickerSelectAll() {
+        if (selectedDialogs == null) {
+            return;
+        }
+        ArrayList<Long> selectable = getForwardPickerSelectableDialogs();
+        if (selectable.isEmpty()) {
+            return;
+        }
+        boolean allSelected = true;
+        for (int i = 0; i < selectable.size(); i++) {
+            if (!selectedDialogs.contains(selectable.get(i))) {
+                allSelected = false;
+                break;
+            }
+        }
+        if (allSelected) {
+            selectedDialogs.removeAll(selectable);
+        } else {
+            for (int i = 0; i < selectable.size(); i++) {
+                long did = selectable.get(i);
+                if (!selectedDialogs.contains(did)) {
+                    selectedDialogs.add(did);
+                }
+            }
+        }
+        if (viewPages != null) {
+            for (int p = 0; p < viewPages.length; p++) {
+                if (viewPages[p] == null || viewPages[p].listView == null) {
+                    continue;
+                }
+                RecyclerListView list = viewPages[p].listView;
+                for (int a = 0, N = list.getChildCount(); a < N; a++) {
+                    View child = list.getChildAt(a);
+                    if (child instanceof DialogCell) {
+                        DialogCell cell = (DialogCell) child;
+                        cell.setChecked(selectedDialogs.contains(cell.getDialogId()), true);
+                    }
+                }
+            }
+        }
+        updateSelectedCount();
+    }
+
+    private void updateForwardPickerSelectAllItem() {
+        if (forwardPickerSelectAllItem == null || selectedDialogs == null) {
+            return;
+        }
+        boolean allSelected = false;
+        if (!selectedDialogs.isEmpty()) {
+            ArrayList<Long> selectable = getForwardPickerSelectableDialogs();
+            allSelected = !selectable.isEmpty();
+            for (int i = 0; i < selectable.size(); i++) {
+                if (!selectedDialogs.contains(selectable.get(i))) {
+                    allSelected = false;
+                    break;
+                }
+            }
+        }
+        forwardPickerSelectAllItem.setTextAndIcon(getString(allSelected ? R.string.DeselectAll : R.string.SelectAllChats), R.drawable.msg_select);
+    }
 
     // "Select all chats": selects every chat of the list, also the ones that were not loaded yet
     // (like Plus Messenger). Missing pages are loaded first (cache, then server).
@@ -10804,6 +10944,7 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
 
     private boolean wasSelectedDialogsEmpty;
     private void updateSelectedCount() {
+        updateForwardPickerSelectAllItem();
         if (commentView != null) {
             animatorForwardButtonVisible.setValue(!selectedDialogs.isEmpty(), true);
             updateShareTopViewRecipients();
