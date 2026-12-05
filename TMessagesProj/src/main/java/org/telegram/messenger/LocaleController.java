@@ -3139,10 +3139,44 @@ public class LocaleController {
                 } else if (user.status.expires == -102 || user.status.expires == -1002) {
                     return com.radolyn.ayugram.utils.LastSeenHelper.getFormattedLastSeenOrDefault(user, madeShorter, getString("WithinAMonth", R.string.WithinAMonth));
                 } else {
-                    return formatDateOnline(user.status.expires, madeShorter);
+                    int savedLastSeen = com.radolyn.ayugram.utils.LastSeenHelper.getLastSeen(user.id);
+                    int effectiveLastSeen = Math.max(user.status.expires, savedLastSeen);
+                    if (xyz.nextalone.nagram.NaConfig.INSTANCE.getRelativeLastSeen().Bool()) {
+                        String relative = formatRelativeLastSeen(effectiveLastSeen);
+                        if (relative != null) {
+                            return relative;
+                        }
+                    }
+                    return formatDateOnline(effectiveLastSeen, madeShorter);
                 }
             }
         }
+    }
+
+    /** AyuMoments (Nagram XF): "5 minutes ago" text for a last-seen timestamp; null falls back to the date. */
+    private static String formatRelativeLastSeen(int timestamp) {
+        final int now = ConnectionsManager.getInstance(UserConfig.selectedAccount).getCurrentTime();
+        if (timestamp <= 0 || now <= 0 || timestamp > now + 60) {
+            return null;
+        }
+        final int delta = now - timestamp;
+        final String unit;
+        if (delta < 60) {
+            unit = formatPluralString("Seconds", Math.max(1, delta));
+        } else if (delta < 3600) {
+            unit = formatPluralString("Minutes", delta / 60);
+        } else if (delta < 86400) {
+            unit = formatPluralString("Hours", delta / 3600);
+        } else if (delta < 604800) {
+            unit = formatPluralString("Days", delta / 86400);
+        } else if (delta < 2592000) {
+            unit = formatPluralString("Weeks", delta / 604800);
+        } else if (delta < 31536000) {
+            unit = formatPluralString("Months", delta / 2592000);
+        } else {
+            unit = formatPluralString("Years", delta / 31536000);
+        }
+        return formatString(R.string.AyuLastSeenAgo, unit);
     }
 
     private String escapeString(String str) {

@@ -197,6 +197,7 @@ public static VideoAds make(
     private boolean loading, loaded;
     private void load() {
         if (loading || loaded) return;
+        if (tw.nekomimi.nekogram.NekoConfig.disableAds.Bool()) return; // AyuMoments: Disable ads
 
         if (UserConfig.getInstance(currentAccount).isPremium() && MessagesController.getInstance(currentAccount).isSponsoredDisabled()) {
             return;

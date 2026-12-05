@@ -14487,6 +14487,10 @@ public class ChatActivity extends BaseFragment implements
         openScheduledMessages(0, false);
     }
     private void openScheduledMessages(int fromMessageId, boolean showConvertToast) {
+        // Ghost Mode (Nagram XF) "Schedule Messages": an auto-scheduled send must not jump to the scheduled view
+        if (com.radolyn.ayugram.utils.AyuState.getAutomaticallyScheduled()) {
+            return;
+        }
         if (parentLayout == null || parentLayout.getLastFragment() != this) {
             return;
         }
@@ -34116,7 +34120,7 @@ public class ChatActivity extends BaseFragment implements
             }
             // Ghost mode: "Read message" — send a read receipt for this one message while read packets are blocked
             if (message != null && !isAyuDeleted) {
-                if (!NekoConfig.sendReadMessagePackets
+                if (!com.radolyn.ayugram.AyuGhostConfig.forAccount(currentAccount).sendReadMessagePackets
                         && message.messageOwner.from_id != null
                         && message.messageOwner.from_id.user_id != getAccountInstance().getUserConfig().getClientUserId()
                         && !AyuGhostPreferences.getGhostModeReadExclusion(getDialogId())

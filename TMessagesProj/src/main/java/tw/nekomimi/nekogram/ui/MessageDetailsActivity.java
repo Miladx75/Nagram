@@ -770,6 +770,24 @@ public class MessageDetailsActivity extends BaseFragment implements Notification
             if (messageObject.messageOwner.edit_date != 0) {
                 items.add(new MessageDetailItem("Edited", format.format(new Date(messageObject.messageOwner.edit_date * 1000L)), true, ActionType.NONE));
             }
+
+            // AyuMoments Spy (Nagram XF): when the other side read this outgoing message
+            if (messageObject.isOutOwner() && com.radolyn.ayugram.controllers.AyuSpyController.isEnabled()) {
+                int readTs = 0;
+                try {
+                    long readDialogId = messageObject.getDialogId();
+                    int readMsgId = messageObject.getId();
+                    com.radolyn.ayugram.database.entities.SpyMessageRead read = com.radolyn.ayugram.controllers.AyuSpyController.getMessageRead(currentAccount, readDialogId, readMsgId);
+                    com.radolyn.ayugram.database.entities.SpyMessageContentsRead contentsRead = com.radolyn.ayugram.controllers.AyuSpyController.getMessageContentsRead(currentAccount, readDialogId, readMsgId);
+                    if (read != null) {
+                        readTs = read.entityCreateDate;
+                    } else if (contentsRead != null) {
+                        readTs = contentsRead.entityCreateDate;
+                    }
+                } catch (Exception ignore) {
+                }
+                items.add(new MessageDetailItem(org.telegram.messenger.LocaleController.getString(R.string.AyuReadDate), readTs > 0 ? format.format(new Date(readTs * 1000L)) : org.telegram.messenger.LocaleController.getString(R.string.AyuReadDateUnknown), true, ActionType.NONE));
+            }
             
             if (messageObject.isForwarded() && fwdBuilder != null) {
                 items.add(new MessageDetailItem("Forward from", fwdBuilder.toString(), true, ActionType.NONE));

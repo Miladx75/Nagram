@@ -1208,6 +1208,10 @@ public class NotificationsController extends BaseController implements Notificat
                     continue;
                 }
 
+                // Ghost Mode (Nagram XF) "Schedule Messages": our own auto-scheduled messages must not notify
+                if (com.radolyn.ayugram.proprietary.AyuMessageUtils.shouldIgnoreNotification(messageObject)) {
+                    continue;
+                }
                 if (messageObject.isStoryPush) {
                     long date = messageObject.messageOwner == null ? System.currentTimeMillis() : messageObject.messageOwner.date * 1000L;
                     long dialogId = messageObject.getDialogId();

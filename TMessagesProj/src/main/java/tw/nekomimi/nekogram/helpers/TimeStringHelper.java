@@ -8,6 +8,12 @@ import android.text.TextUtils;
 
 import androidx.core.content.ContextCompat;
 
+import android.graphics.PorterDuff;
+import android.graphics.PorterDuffColorFilter;
+
+import org.telegram.messenger.AndroidUtilities;
+import org.telegram.ui.ActionBar.Theme;
+
 import org.telegram.messenger.ApplicationLoader;
 import org.telegram.messenger.R;
 import org.telegram.ui.Components.ColoredImageSpan;
@@ -37,7 +43,10 @@ public class TimeStringHelper {
         return channelDrawable;
     }
 
-    // Deleted mark style/color (ported from Nagram XF): style 0 = default trash (this fork's original icon)
+    // Deleted mark (ported from Nagram XF): style 0 = text mark ("Nothing"), 1 = trash bin, 2 = cross,
+    // 3 = eye crossed, 4 = this fork's original solar trash icon (kept as an extra choice).
+    // -1 (XF default) follows the legacy UseDeletedIcon switch.
+    public static final int DELETED_STYLE_CLASSIC = 4;
     public static final int[] DELETED_COLORS = {
             0xFFFF0000,
             0xFFDC2626,
@@ -49,17 +58,62 @@ public class TimeStringHelper {
     };
     private static int cachedDeletedStyle = Integer.MIN_VALUE;
     private static int cachedDeletedColor = Integer.MIN_VALUE;
+    private static boolean styleMigrated;
 
-    public static int getDeletedIconRes(int style) {
+    /** One-time move from the fork's old pair (UseDeletedIcon + style 0..3, 0 = solar trash) to XF's single style. */
+    private static void migrateStyle() {
+        if (styleMigrated) {
+            return;
+        }
+        styleMigrated = true;
+        try {
+            android.content.SharedPreferences prefs = xyz.nextalone.nagram.NaConfig.INSTANCE.getPreferences();
+            if (prefs.getBoolean("DeletedIconStyleXFMigrated", false)) {
+                return;
+            }
+            if (prefs.contains(NaConfig.INSTANCE.getDeletedIconStyle().getKey()) || prefs.contains(NaConfig.INSTANCE.getUseDeletedIcon().getKey())) {
+                int old = prefs.getInt(NaConfig.INSTANCE.getDeletedIconStyle().getKey(), 0);
+                boolean useIcon = prefs.getBoolean(NaConfig.INSTANCE.getUseDeletedIcon().getKey(), true);
+                int style;
+                if (!useIcon) {
+                    style = 0;
+                } else if (old >= 1 && old <= 3) {
+                    style = old;
+                } else {
+                    style = DELETED_STYLE_CLASSIC;
+                }
+                NaConfig.INSTANCE.getDeletedIconStyle().setConfigInt(style);
+            }
+            prefs.edit().putBoolean("DeletedIconStyleXFMigrated", true).apply();
+        } catch (Exception ignored) {
+        }
+    }
+
+    public static int getDeletedIconStyle() {
+        migrateStyle();
+        int style = NaConfig.INSTANCE.getDeletedIconStyle().Int();
+        if (style >= 0 && style <= DELETED_STYLE_CLASSIC) {
+            return style;
+        }
+        return NaConfig.INSTANCE.getUseDeletedIcon().Bool() ? 1 : 0;
+    }
+
+    public static boolean isDeletedIconEnabled() {
+        return getDeletedIconStyle() != 0;
+    }
+
+    public static int getDeletedIconRes(int style, boolean preview) {
         switch (style) {
             case 1:
-                return R.drawable.ayu_trash_bin;
+                return preview ? R.drawable.ayu_trash_bin_preview : R.drawable.ayu_trash_bin;
             case 2:
-                return R.drawable.ayu_cross;
+                return preview ? R.drawable.ayu_cross_preview : R.drawable.ayu_cross;
             case 3:
-                return R.drawable.ayu_eye_crossed;
-            default:
+                return preview ? R.drawable.ayu_eye_crossed_preview : R.drawable.ayu_eye_crossed;
+            case DELETED_STYLE_CLASSIC:
                 return R.drawable.msg_delete_solar;
+            default:
+                return 0;
         }
     }
 
@@ -77,8 +131,30 @@ public class TimeStringHelper {
         cachedDeletedColor = Integer.MIN_VALUE;
     }
 
+    private static Drawable createDeletedDrawable(boolean preview) {
+        int resId = getDeletedIconRes(getDeletedIconStyle(), preview);
+        if (resId == 0) {
+            return null;
+        }
+        Drawable drawable = Objects.requireNonNull(ContextCompat.getDrawable(ApplicationLoader.applicationContext, resId)).mutate();
+        int tint = getDeletedColor(NaConfig.INSTANCE.getDeletedIconColor().Int());
+        if (tint == 0 && preview) {
+            tint = Theme.getColor(Theme.key_chat_inTimeText);
+        }
+        if (tint != 0) {
+            drawable.setColorFilter(new PorterDuffColorFilter(tint, PorterDuff.Mode.SRC_IN));
+        }
+        return drawable;
+    }
+
+    /** The mark drawn in the settings row (tinted with the time color when no color is picked). */
+    public static Drawable getDeletedPreviewDrawable() {
+        return createDeletedDrawable(true);
+    }
+
+    /** Null when the style is "Nothing" (text mark). */
     public static SpannableStringBuilder getDeletedSpan() {
-        int style = NaConfig.INSTANCE.getDeletedIconStyle().Int();
+        int style = getDeletedIconStyle();
         int colorId = NaConfig.INSTANCE.getDeletedIconColor().Int();
         if (style != cachedDeletedStyle || colorId != cachedDeletedColor) {
             deletedDrawable = null;
@@ -86,16 +162,23 @@ public class TimeStringHelper {
             cachedDeletedStyle = style;
             cachedDeletedColor = colorId;
         }
+        if (style == 0) {
+            return null;
+        }
         if (deletedDrawable == null) {
-            deletedDrawable = Objects.requireNonNull(ContextCompat.getDrawable(ApplicationLoader.applicationContext, getDeletedIconRes(style))).mutate();
+            deletedDrawable = createDeletedDrawable(false);
+        }
+        if (deletedDrawable == null) {
+            return null;
         }
         if (deletedSpan == null) {
             deletedSpan = new SpannableStringBuilder("\u200B");
             ColoredImageSpan span = new ColoredImageSpan(deletedDrawable);
-            int color = getDeletedColor(colorId);
-            if (color != 0) {
-                deletedDrawable.setColorFilter(new android.graphics.PorterDuffColorFilter(color, android.graphics.PorterDuff.Mode.SRC_IN));
+            if (getDeletedColor(colorId) != 0) {
                 span.recolorDrawable = false;
+            }
+            if (style == 3) {
+                span.setTranslateX(AndroidUtilities.dp(-1));
             }
             deletedSpan.setSpan(span, 0, 1, 0);
         }

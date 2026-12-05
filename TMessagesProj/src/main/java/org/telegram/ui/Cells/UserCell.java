@@ -752,7 +752,7 @@ public class UserCell extends FrameLayout implements NotificationCenter.Notifica
                 if (currentUser.id == UserConfig.getInstance(currentAccount).getClientUserId() || currentUser.status != null && currentUser.status.expires > ConnectionsManager.getInstance(currentAccount).getCurrentTime() || MessagesController.getInstance(currentAccount).onlinePrivacy.containsKey(currentUser.id)) {
                     statusTextView.setTextColor(statusOnlineColor);
                     statusTextView.setText(getString(R.string.Online));
-                    if (currentUser.id == UserConfig.getInstance(currentAccount).getClientUserId() && (!tw.nekomimi.nekogram.NekoConfig.sendOnlinePackets || tw.nekomimi.nekogram.NekoConfig.sendOfflineAfterOnline)) {
+                    if (currentUser.id == UserConfig.getInstance(currentAccount).getClientUserId() && (!com.radolyn.ayugram.AyuGhostConfig.forAccount(currentAccount).sendOnlinePackets || com.radolyn.ayugram.AyuGhostConfig.forAccount(currentAccount).sendOfflinePacketAfterOnline)) {
                         statusTextView.setTextColor(statusColor);
                         statusTextView.setText(getString(R.string.VoipOfflineTitle));
                     }

@@ -2252,6 +2252,29 @@ public class SendMessagesHelper extends BaseController implements NotificationCe
         long monoForumPeerId,
         MessageSuggestionParams suggestionParams
     ) {
+        // Ghost Mode (Nagram XF) "Schedule Messages": forwards go out as scheduled (~12s) so we never look online
+        int effectiveScheduleDate = scheduleDate;
+        if (effectiveScheduleDate == 0 && !DialogObject.isEncryptedDialog(peer) && com.radolyn.ayugram.AyuGhostConfig.isUseScheduledMessages(currentAccount)) {
+            effectiveScheduleDate = getConnectionsManager().getCurrentTime() + 12;
+            com.radolyn.ayugram.utils.AyuState.setAutomaticallyScheduled(true, 1);
+        }
+        return sendMessageForwardInternal(messages, peer, forwardFromMyName, hideCaption, notify, effectiveScheduleDate, scheduleRepeatPeriod, replyToTopMsg, video_timestamp, payStars, monoForumPeerId, suggestionParams);
+    }
+
+    private int sendMessageForwardInternal(
+        ArrayList<MessageObject> messages,
+        final long peer,
+        boolean forwardFromMyName,
+        boolean hideCaption,
+        boolean notify,
+        int scheduleDate,
+        int scheduleRepeatPeriod,
+        MessageObject replyToTopMsg,
+        int video_timestamp,
+        long payStars,
+        long monoForumPeerId,
+        MessageSuggestionParams suggestionParams
+    ) {
         if (messages == null || messages.isEmpty()) {
             return 0;
         }
@@ -4061,7 +4084,7 @@ public class SendMessagesHelper extends BaseController implements NotificationCe
             req.big = true;
         }
         // --- Ghost Mode: reacting counts as "reading" when read-after-send is on ---
-        if (req.msg_id != 0 && tw.nekomimi.nekogram.NekoConfig.markReadAfterSend && !tw.nekomimi.nekogram.NekoConfig.sendReadMessagePackets) {
+        if (req.msg_id != 0 && com.radolyn.ayugram.AyuGhostConfig.forAccount(currentAccount).markReadAfterSend && !com.radolyn.ayugram.AyuGhostConfig.forAccount(currentAccount).sendReadMessagePackets) {
             if (!com.radolyn.ayugram.utils.AyuGhostPreferences.getGhostModeReadExclusion(com.radolyn.ayugram.utils.AyuGhostUtils.getDialogId(req.peer))) {
                 com.radolyn.ayugram.utils.AyuGhostUtils.markReadOnServer(req.msg_id, req.peer, false);
             }
@@ -4501,6 +4524,12 @@ public class SendMessagesHelper extends BaseController implements NotificationCe
         TLRPC.ReplyMarkup replyMarkup = sendMessageParams.replyMarkup;
         HashMap<String, String> params = sendMessageParams.params;
         boolean notify = sendMessageParams.notify;
+        // Ghost Mode (Nagram XF) "Schedule Messages": outgoing messages go out as scheduled (~12s+) so we never look online
+        if (sendMessageParams.scheduleDate == 0 && retryMessageObject == null && sendMessageParams.quick_reply_shortcut == null
+                && !DialogObject.isEncryptedDialog(peer) && com.radolyn.ayugram.AyuGhostConfig.isUseScheduledMessages(currentAccount)) {
+            sendMessageParams.scheduleDate = getConnectionsManager().getCurrentTime() + com.radolyn.ayugram.proprietary.AyuMessageUtils.getScheduleTime(photo, document);
+            com.radolyn.ayugram.utils.AyuState.setAutomaticallyScheduled(true, 1);
+        }
         int scheduleDate = sendMessageParams.scheduleDate;
         int scheduleRepeatPeriod = sendMessageParams.scheduleRepeatPeriod;
         int ttl = sendMessageParams.ttl;

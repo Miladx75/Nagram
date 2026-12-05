@@ -54,6 +54,7 @@ public class AyuData {
     private static DeletedMessageDao deletedMessageDao;
     private static LastSeenDao lastSeenDao;
     private static DeletedDialogDao deletedDialogDao;
+    private static com.radolyn.ayugram.database.dao.SpyReadDao spyReadDao;
 
     private static final Migration MIGRATION_21_22 = new Migration(21, 22) {
         @Override
@@ -119,6 +120,18 @@ public class AyuData {
         }
     };
 
+    private static final Migration MIGRATION_27_28 = new Migration(27, 28) {
+        @Override
+        public void migrate(SupportSQLiteDatabase database) {
+            database.execSQL("CREATE TABLE IF NOT EXISTS `SpyMessageRead` (`fakeId` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `userId` INTEGER NOT NULL, `dialogId` INTEGER NOT NULL, `messageId` INTEGER NOT NULL, `entityCreateDate` INTEGER NOT NULL)");
+            database.execSQL("CREATE INDEX IF NOT EXISTS `index_SpyMessageRead_userId_dialogId_messageId` ON `SpyMessageRead` (`userId`, `dialogId`, `messageId`)");
+            database.execSQL("CREATE INDEX IF NOT EXISTS `index_SpyMessageRead_userId_entityCreateDate` ON `SpyMessageRead` (`userId`, `entityCreateDate`)");
+            database.execSQL("CREATE TABLE IF NOT EXISTS `SpyMessageContentsRead` (`fakeId` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `userId` INTEGER NOT NULL, `dialogId` INTEGER NOT NULL, `messageId` INTEGER NOT NULL, `entityCreateDate` INTEGER NOT NULL)");
+            database.execSQL("CREATE INDEX IF NOT EXISTS `index_SpyMessageContentsRead_userId_dialogId_messageId` ON `SpyMessageContentsRead` (`userId`, `dialogId`, `messageId`)");
+            database.execSQL("CREATE INDEX IF NOT EXISTS `index_SpyMessageContentsRead_userId_entityCreateDate` ON `SpyMessageContentsRead` (`userId`, `entityCreateDate`)");
+        }
+    };
+
     static {
         create();
     }
@@ -130,13 +143,14 @@ public class AyuData {
         deletedMessageDao = database.deletedMessageDao();
         lastSeenDao = database.lastSeenDao();
         deletedDialogDao = database.deletedDialogDao();
+        spyReadDao = database.spyReadDao();
     }
 
     private static AyuDatabase createDatabase(String name) {
         return Room.databaseBuilder(ApplicationLoader.applicationContext, AyuDatabase.class, name)
                 .allowMainThreadQueries()
                 .fallbackToDestructiveMigrationOnDowngrade()
-                .addMigrations(MIGRATION_21_22, MIGRATION_22_23, MIGRATION_23_24, MIGRATION_24_25, MIGRATION_25_26, MIGRATION_26_27)
+                .addMigrations(MIGRATION_21_22, MIGRATION_22_23, MIGRATION_23_24, MIGRATION_24_25, MIGRATION_25_26, MIGRATION_26_27, MIGRATION_27_28)
                 .build();
     }
 
@@ -154,6 +168,10 @@ public class AyuData {
 
     public static LastSeenDao getLastSeenDao() {
         return lastSeenDao;
+    }
+
+    public static com.radolyn.ayugram.database.dao.SpyReadDao getSpyReadDao() {
+        return spyReadDao;
     }
 
     public static DeletedDialogDao getDeletedDialogDao() {
@@ -178,6 +196,7 @@ public class AyuData {
         deletedMessageDao = null;
         lastSeenDao = null;
         deletedDialogDao = null;
+        spyReadDao = null;
     }
 
     public static void importAyuDatabase(BaseFragment fragment, File importFile) {
@@ -279,7 +298,7 @@ public class AyuData {
     public static boolean canReplaceWith(File file) {
         try (SQLiteDatabase imported = SQLiteDatabase.openDatabase(file.getAbsolutePath(), null, SQLiteDatabase.OPEN_READONLY)) {
             int version = imported.getVersion();
-            if (version >= AyuDatabase.MIN_SUPPORTED_VERSION && version <= AyuDatabase.MAX_SHARED_VERSION) {
+            if (version >= AyuDatabase.MIN_SUPPORTED_VERSION && version <= AyuDatabase.MAX_SHARED_VERSION || version == 27 && isOwnV27(imported)) { // this fork before AyuMoments, migrates to 28
                 return true;
             }
             if (version != AyuDatabase.VERSION) {
@@ -293,6 +312,19 @@ public class AyuData {
             return importedHash != null && importedHash.equals(currentHash);
         } catch (Exception e) {
             FileLog.e("canReplaceWith", e);
+            return false;
+        }
+    }
+
+    /** This fork's schema 27 (LastSeenEntity + DeletedDialog), not Nagram XF's own 27. */
+    private static boolean isOwnV27(SQLiteDatabase db) {
+        return hasTable(db, "LastSeenEntity") && hasTable(db, "DeletedDialog") && !hasTable(db, "SpyLastSeen");
+    }
+
+    private static boolean hasTable(SQLiteDatabase db, String name) {
+        try (Cursor cursor = db.rawQuery("SELECT name FROM sqlite_master WHERE type = 'table' AND name = ?", new String[]{name})) {
+            return cursor.moveToFirst();
+        } catch (Exception e) {
             return false;
         }
     }

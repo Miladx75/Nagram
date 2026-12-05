@@ -14,7 +14,6 @@ import org.telegram.tgnet.TLRPC;
 import org.telegram.tgnet.tl.TL_account;
 import org.telegram.tgnet.tl.TL_stories;
 
-import tw.nekomimi.nekogram.NekoConfig;
 
 public class AyuGhostUtils {
 
@@ -78,7 +77,7 @@ public class AyuGhostUtils {
                 }
                 if (internal) FileLog.d("GhostMode: Read-after-send request completed.");
                 // Go offline after sending
-                if (NekoConfig.sendOfflineAfterOnline && !internal) {
+                if (com.radolyn.ayugram.AyuGhostConfig.cur().sendOfflinePacketAfterOnline && !internal) {
                     Utilities.globalQueue.postRunnable(() -> performStatusRequest(true), OFFLINE_DELAY_MS);
                 }
             }
@@ -130,7 +129,7 @@ public class AyuGhostUtils {
                 }
                 if (internal) FileLog.d("GhostMode: Read-after-send request completed.");
                 // Go offline after sending
-                if (NekoConfig.sendOfflineAfterOnline && !internal) {
+                if (com.radolyn.ayugram.AyuGhostConfig.cur().sendOfflinePacketAfterOnline && !internal) {
                     Utilities.globalQueue.postRunnable(() -> performStatusRequest(true), OFFLINE_DELAY_MS);
                 }
             }
@@ -138,15 +137,61 @@ public class AyuGhostUtils {
     }
 
     public static void performStatusRequest(Boolean offline) {
+        performStatusRequest(UserConfig.selectedAccount, offline);
+    }
+
+    public static void performStatusRequest(int account, Boolean offline) {
         TL_account.updateStatus offlineRequest = new TL_account.updateStatus();
         offlineRequest.offline = offline;
 
-        getConnectionsManager().sendRequest(offlineRequest, (response, error) -> FileLog.d("GhostMode: Status request completed."));
+        ConnectionsManager.getInstance(account).sendRequest(offlineRequest, (response, error) -> FileLog.d("GhostMode: Status request completed."));
+    }
+
+    /** Nagram XF: before opening unread stories while ghost mode is off, offer to turn it on. */
+    public static boolean maybeSuggestGhostBeforeStory(android.content.Context context, int account, long dialogId, Runnable onProceed) {
+        if (!com.radolyn.ayugram.AyuGhostConfig.isSuggestGhostModeBeforeViewingStory(account)) {
+            return false;
+        }
+        if (com.radolyn.ayugram.AyuGhostConfig.isGhostModeActive(account)) {
+            return false;
+        }
+        long selfUserId = UserConfig.getInstance(account).getClientUserId();
+        if (dialogId == selfUserId || dialogId == 0) {
+            return false;
+        }
+        org.telegram.ui.Stories.StoriesController storiesController = MessagesController.getInstance(account).getStoriesController();
+        if (storiesController == null || !storiesController.hasUnreadStories(dialogId)) {
+            return false;
+        }
+        if (context == null) {
+            return false;
+        }
+        org.telegram.ui.ActionBar.AlertDialog dlg = new org.telegram.ui.ActionBar.AlertDialog(context, 0);
+        dlg.setTitle(org.telegram.messenger.LocaleController.getString(org.telegram.messenger.R.string.SuggestGhostModeBeforeStoryTitle));
+        dlg.setMessage(org.telegram.messenger.LocaleController.getString(org.telegram.messenger.R.string.SuggestGhostModeBeforeStoryMessage));
+        dlg.setPositiveButton(org.telegram.messenger.LocaleController.getString(org.telegram.messenger.R.string.SuggestGhostModeBeforeStoryEnable), (d, w) -> {
+            com.radolyn.ayugram.AyuGhostConfig.setGhostMode(account, true);
+            if (onProceed != null) {
+                onProceed.run();
+            }
+        });
+        dlg.setNegativeButton(org.telegram.messenger.LocaleController.getString(org.telegram.messenger.R.string.SuggestGhostModeBeforeStorySkip), (d, w) -> {
+            if (onProceed != null) {
+                onProceed.run();
+            }
+        });
+        dlg.show();
+        return true;
     }
 
     public static InterceptResult interceptRequest(TLObject object, RequestDelegate onCompleteOrig) {
-        // Send without sound (NagramX ghost screen option): mark every outgoing message silent
-        if (xyz.nextalone.nagram.NaConfig.INSTANCE.getSilentMessageByDefault().Bool()) {
+        return interceptRequest(UserConfig.selectedAccount, object, onCompleteOrig);
+    }
+
+    public static InterceptResult interceptRequest(int account, TLObject object, RequestDelegate onCompleteOrig) {
+        com.radolyn.ayugram.AyuGhostConfig.GhostModeSettings ghost = com.radolyn.ayugram.AyuGhostConfig.forAccount(account);
+        // Send without sound (Never / In ghost mode / Always): mark every outgoing message silent
+        if (com.radolyn.ayugram.AyuGhostConfig.isSendWithoutSound(account)) {
             applySilent(object);
         }
         Long dialogId = extractDialogId(object);
@@ -154,7 +199,7 @@ public class AyuGhostUtils {
         boolean typingExcluded = dialogId != null && AyuGhostPreferences.getGhostModeTypingExclusion(dialogId);
 
         // Block typing if disabled
-        if (!NekoConfig.sendUploadProgress && (object instanceof TLRPC.TL_messages_setTyping || object instanceof TLRPC.TL_messages_setEncryptedTyping)) {
+        if (!ghost.sendUploadProgress && (object instanceof TLRPC.TL_messages_setTyping || object instanceof TLRPC.TL_messages_setEncryptedTyping)) {
             if (!typingExcluded) {
                 FileLog.d("GhostMode: Blocking typing status request.");
                 return InterceptResult.Blocked(onCompleteOrig);
@@ -162,14 +207,14 @@ public class AyuGhostUtils {
         }
 
         // Block read receipts if disabled
-        if (!NekoConfig.sendReadMessagePackets && (isReadMessageRequest(object))) {
+        if (!ghost.sendReadMessagePackets && (isReadMessageRequest(object))) {
             if (!AyuState.getAllowReadPacket() && !readExcluded) {
                 FileLog.d("GhostMode: Blocking read status request and sending fake response.");
                 sendFakeReadResponse(onCompleteOrig);
                 return InterceptResult.Blocked(onCompleteOrig);
             }
         }
-        if (!NekoConfig.sendReadStoryPackets && isReadStoriesRequest(object)) {
+        if (!ghost.sendReadStoryPackets && isReadStoriesRequest(object)) {
             if (!readExcluded) {
                 FileLog.d("GhostMode: Blocking story read request.");
                 return InterceptResult.Blocked(onCompleteOrig);
@@ -177,22 +222,22 @@ public class AyuGhostUtils {
         }
 
         // Force offline if online status sending disabled
-        if (!NekoConfig.sendOnlinePackets && object instanceof TL_account.updateStatus updateStatus) {
+        if (!ghost.sendOnlinePackets && object instanceof TL_account.updateStatus updateStatus) {
             FileLog.d("GhostMode: Forcing offline status in updateStatus request.");
             updateStatus.offline = true;
         }
 
         // Handle Mark read after sending
-        handleReadAfterSend(object);
+        handleReadAfterSend(ghost, object);
 
         // Go offline after sending
-        RequestDelegate effectiveOnComplete = handleOfflineAfterSend(object, onCompleteOrig);
+        RequestDelegate effectiveOnComplete = handleOfflineAfterSend(account, ghost, object, onCompleteOrig);
 
         return InterceptResult.Proceed(effectiveOnComplete);
     }
 
-    private static void handleReadAfterSend(TLObject object) {
-        if (NekoConfig.markReadAfterSend && !NekoConfig.sendReadMessagePackets) {
+    private static void handleReadAfterSend(com.radolyn.ayugram.AyuGhostConfig.GhostModeSettings ghost, TLObject object) {
+        if (ghost.markReadAfterSend && !ghost.sendReadMessagePackets) {
             TLRPC.InputPeer peer = extractPeerFromSendObject(object);
 
             if (peer != null) {
@@ -209,8 +254,8 @@ public class AyuGhostUtils {
         }
     }
 
-    private static RequestDelegate handleOfflineAfterSend(TLObject object, RequestDelegate onCompleteOrig) {
-        if (NekoConfig.sendOfflineAfterOnline && isMessageSendRequest(object)) {
+    private static RequestDelegate handleOfflineAfterSend(int account, com.radolyn.ayugram.AyuGhostConfig.GhostModeSettings ghost, TLObject object, RequestDelegate onCompleteOrig) {
+        if (ghost.sendOfflinePacketAfterOnline && isMessageSendRequest(object)) {
             TLRPC.InputPeer peer = extractPeerFromSendObject(object);
             if (peer != null && AyuGhostPreferences.getGhostModeTypingExclusion(getDialogId(peer))) {
                 return onCompleteOrig;
@@ -223,7 +268,7 @@ public class AyuGhostUtils {
                 }
 
                 FileLog.d("GhostMode: Scheduling delayed offline status update.");
-                Utilities.globalQueue.postRunnable(() -> performStatusRequest(true), OFFLINE_DELAY_MS);
+                Utilities.globalQueue.postRunnable(() -> performStatusRequest(account, true), OFFLINE_DELAY_MS);
             };
         }
         return onCompleteOrig;

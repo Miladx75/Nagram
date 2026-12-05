@@ -13,12 +13,12 @@ import android.util.LongSparseArray;
 
 import java.util.ArrayList;
 
-import tw.nekomimi.nekogram.NekoConfig;
 
 
 public class AyuState {
     private static final AyuStateVariable allowReadPacket = new AyuStateVariable();
     private static final AyuStateVariable hideSelection = new AyuStateVariable();
+    private static final AyuStateVariable automaticallyScheduled = new AyuStateVariable();
     private static final LongSparseArray<ArrayList<Integer>> deletePermitted = new LongSparseArray<>();
 
     public static void setAllowReadPacket(boolean val, int resetAfter) {
@@ -27,7 +27,21 @@ public class AyuState {
     }
 
     public static boolean getAllowReadPacket() {
-        return NekoConfig.sendReadMessagePackets || allowReadPacket.process();
+        return com.radolyn.ayugram.AyuGhostConfig.cur().sendReadMessagePackets || allowReadPacket.process();
+    }
+
+    public static void setAutomaticallyScheduled(boolean val, int resetAfter) {
+        automaticallyScheduled.val = val;
+        automaticallyScheduled.resetAfter = resetAfter;
+    }
+
+    /** Ghost mode toggled: drop one-shot state such as a pending "automatically scheduled" send. */
+    public static void resetGhostMode() {
+        setAutomaticallyScheduled(false, -1);
+    }
+
+    public static boolean getAutomaticallyScheduled() {
+        return automaticallyScheduled.process();
     }
 
     public static void setHideSelection(boolean val, int resetAfter) {

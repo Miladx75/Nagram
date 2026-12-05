@@ -1722,6 +1722,49 @@ object NaConfig {
             ConfigItem.configTypeInt,
             0
         )
+    // AyuMoments (ported from Nagram XF)
+    val relativeLastSeen =
+        addConfig(
+            "RelativeLastSeen",
+            ConfigItem.configTypeBool,
+            false
+        )
+    val saveReadDate =
+        addConfig(
+            "SaveReadDate",
+            ConfigItem.configTypeBool,
+            false
+        )
+    val saveMediaOnCellularDataLimitBytes =
+        addConfig(
+            "SaveMediaOnCellularDataLimitBytes",
+            ConfigItem.configTypeLong,
+            16L * 1024L * 1024L
+        )
+    val saveMediaOnWiFiLimitBytes =
+        addConfig(
+            "SaveMediaOnWiFiLimitBytes",
+            ConfigItem.configTypeLong,
+            64L * 1024L * 1024L
+        )
+    val attachmentFolderSizeLimitPreset =
+        addConfig(
+            "AttachmentFolderSizeLimitPreset",
+            ConfigItem.configTypeInt,
+            3
+        )
+    val regexFiltersMaskMessages =
+        addConfig(
+            "RegexFiltersMaskMessages",
+            ConfigItem.configTypeBool,
+            false
+        )
+    val regexFiltersHideOnlyMatched =
+        addConfig(
+            "RegexFiltersHideOnlyMatched",
+            ConfigItem.configTypeBool,
+            false
+        )
     // "Menu and Buttons" (ported from NagramX): show/hide items of the chat and media viewer menus
     val shortcutsAdministrators =
         addConfig(

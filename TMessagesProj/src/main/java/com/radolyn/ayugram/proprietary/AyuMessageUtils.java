@@ -918,4 +918,48 @@ public abstract class AyuMessageUtils {
         return messagesController.getPeer(peerId);
     }
 
+
+    /**
+     * Ghost mode "Schedule Messages" delay in seconds (Nagram XF): text, stickers and GIFs ~12s,
+     * photos and files 12s plus ceil(sizeMB * 4.5s), at least 6s extra.
+     */
+    public static int getScheduleTime(TLRPC.TL_photo photo, TLRPC.TL_document document) {
+        final float baseTime = 12.0f;
+        if (document != null && document.access_hash != 0) {
+            if (MessageObject.isStickerDocument(document) || MessageObject.isAnimatedStickerDocument(document, true)) {
+                return (int) Math.ceil(baseTime);
+            }
+            if (MessageObject.isGifDocument(document)) {
+                return (int) Math.ceil(baseTime);
+            }
+        }
+        long photoSize = 0L;
+        if (photo != null) {
+            TLRPC.PhotoSize closest = FileLoader.getClosestPhotoSizeWithSize(photo.sizes, org.telegram.messenger.AndroidUtilities.getPhotoSize(true));
+            photoSize = closest == null ? 0L : closest.size;
+        }
+        long docSize = document != null ? document.size : 0L;
+        long size = photoSize != 0L ? photoSize : docSize;
+        if (size != 0L) {
+            float sizeBased = (size / 1024f / 1024f) * 4.5f;
+            int sizeBasedInt = Math.max(6, (int) Math.ceil(sizeBased));
+            return (int) baseTime + sizeBasedInt;
+        }
+        return (int) baseTime;
+    }
+
+    /** Our own messages delivered by the "Schedule Messages" trick do not notify (Saved Messages excepted). */
+    public static boolean shouldIgnoreNotification(MessageObject messageObject) {
+        if (messageObject == null || messageObject.messageOwner == null) {
+            return false;
+        }
+        if (!com.radolyn.ayugram.AyuGhostConfig.isUseScheduledMessages(messageObject.currentAccount)) {
+            return false;
+        }
+        if (!messageObject.messageOwner.from_scheduled) {
+            return false;
+        }
+        long currentUserId = UserConfig.getInstance(messageObject.currentAccount).getClientUserId();
+        return currentUserId != messageObject.getDialogId();
+    }
 }

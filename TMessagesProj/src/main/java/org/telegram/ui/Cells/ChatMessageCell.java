@@ -15937,7 +15937,7 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
         boolean drawAyuDeletedIcon = false;
         CharSequence timeStringWithMark = timeString;
         if (showAyuDeletedMark) {
-            if (NaConfig.INSTANCE.getUseDeletedIcon().Bool() && TimeStringHelper.getDeletedSpan() != null) {
+            if (TimeStringHelper.isDeletedIconEnabled() && TimeStringHelper.getDeletedSpan() != null) {
                 drawAyuDeletedIcon = true;
                 timeStringWithMark = TextUtils.concat(TimeStringHelper.getDeletedSpan(), " ", timeString);
             } else {

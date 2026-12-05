@@ -12287,7 +12287,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                 } else {
                     if (userInfo != null && userInfo.stars_rating != null && userInfo.stars_rating.stars < 0) {
                         newString2 = getString(R.string.StarRatingLevelNegative).toLowerCase(Locale.ROOT);
-                    } else if (!NekoConfig.sendOnlinePackets || NekoConfig.sendOfflineAfterOnline) {
+                    } else if (!com.radolyn.ayugram.AyuGhostConfig.forAccount(currentAccount).sendOnlinePackets || com.radolyn.ayugram.AyuGhostConfig.forAccount(currentAccount).sendOfflinePacketAfterOnline) {
                         // ghost mode: we don't look online to others, so don't show "online" for ourselves
                         newString2 = getString(R.string.VoipOfflineTitle);
                     } else {
@@ -12446,7 +12446,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                     // the status is hidden over the fallback photo, which the description explains
                     if (userInfo != null && userInfo.stars_rating != null && userInfo.stars_rating.stars < 0) {
                         newString2 = getString(R.string.StarRatingLevelNegative).toLowerCase(Locale.ROOT);
-                    } else if (!NekoConfig.sendOnlinePackets || NekoConfig.sendOfflineAfterOnline) {
+                    } else if (!com.radolyn.ayugram.AyuGhostConfig.forAccount(currentAccount).sendOnlinePackets || com.radolyn.ayugram.AyuGhostConfig.forAccount(currentAccount).sendOfflinePacketAfterOnline) {
                         // ghost mode: we don't look online to others, so don't show "online" for ourselves
                         newString2 = getString(R.string.VoipOfflineTitle);
                     } else {
@@ -13365,7 +13365,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
     }
 
     private void createGhostModeExclusionItem(long chatId) {
-        boolean ghostInUse = NekoConfig.showGhostToggleInDrawer || !NekoConfig.sendReadMessagePackets || !NekoConfig.sendUploadProgress || !NekoConfig.sendReadStoryPackets;
+        boolean ghostInUse = NekoConfig.showGhostToggleInDrawer || !com.radolyn.ayugram.AyuGhostConfig.forAccount(currentAccount).sendReadMessagePackets || !com.radolyn.ayugram.AyuGhostConfig.forAccount(currentAccount).sendUploadProgress || !com.radolyn.ayugram.AyuGhostConfig.forAccount(currentAccount).sendReadStoryPackets;
         if (!ghostInUse || ChatObject.isChannelAndNotMegaGroup(currentChat)) {
             return;
         }

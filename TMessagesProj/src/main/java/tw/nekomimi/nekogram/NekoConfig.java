@@ -27,21 +27,10 @@ public class NekoConfig {
 
     public static final SharedPreferences preferences = NkmrConfig.preferences;
     public static final Object sync = new Object();
-    public static boolean sendReadMessagePackets;
-    public static boolean sendOnlinePackets;
-    public static boolean sendOfflineAfterOnline;
-    public static boolean sendUploadProgress;
-    public static boolean sendReadStoryPackets;
-    public static boolean markReadAfterSend;
+    // Ghost mode options live per account in com.radolyn.ayugram.AyuGhostConfig (Nagram XF port).
     public static boolean showGhostToggleInDrawer;
     // Ghost mode (NagramX port): show ghost icon next to the title while active
     public static boolean showGhostModeStatus;
-    // Ghost mode: options "locked" (long-press in Ghost Mode settings) are kept as-is by the master toggle
-    public static boolean sendReadMessagePacketsLocked;
-    public static boolean sendReadStoryPacketsLocked;
-    public static boolean sendOnlinePacketsLocked;
-    public static boolean sendUploadProgressLocked;
-    public static boolean sendOfflineAfterOnlineLocked;
     public static final String channelAliasPrefix = "channelAliasPrefix_";
 
     private static boolean configLoaded = false;
@@ -186,6 +175,7 @@ public class NekoConfig {
     public static ConfigItem hideGroupSticker = addConfig("hideGroupSticker", configTypeBool, false);
     public static ConfigItem disablePremiumStickerAnimation = addConfig("disablePremiumStickerAnimation", configTypeBool, false);
     public static ConfigItem hideSponsoredMessage = addConfig("hideSponsoredMessage", configTypeBool, false);
+    public static ConfigItem disableAds = addConfig("DisableAds", configTypeBool, false); // AyuMoments (Nagram XF)
     public static ConfigItem rememberAllBackMessages = addConfig("rememberAllBackMessages", configTypeBool, false);
     public static ConfigItem hideSendAsChannel = addConfig("hideSendAsChannel", configTypeBool, false);
     public static ConfigItem showSpoilersDirectly = addConfig("showSpoilersDirectly", configTypeBool, false);
@@ -286,50 +276,18 @@ public class NekoConfig {
                 datacenterInfos.add(new DatacenterInfo(a));
             }
             // ~ Ghost essentials
-            sendReadMessagePackets = preferences.getBoolean("sendReadMessagePackets", true);
-            sendOnlinePackets = preferences.getBoolean("sendOnlinePackets", true);
-            sendUploadProgress = preferences.getBoolean("sendUploadProgress", true);
-            sendReadStoryPackets = preferences.getBoolean("sendReadStoryPackets", true);
-            sendOfflineAfterOnline = preferences.getBoolean("sendOfflineAfterOnline", false);
-            markReadAfterSend = preferences.getBoolean("markReadAfterSend", true);
             // ~ Ghost other options
             showGhostToggleInDrawer = preferences.getBoolean("showGhostToggleInDrawer", false);
             showGhostModeStatus = preferences.getBoolean("showGhostModeStatus", false);
-            sendReadMessagePacketsLocked = preferences.getBoolean("sendReadMessagePacketsLocked", false);
-            sendReadStoryPacketsLocked = preferences.getBoolean("sendReadStoryPacketsLocked", false);
-            sendOnlinePacketsLocked = preferences.getBoolean("sendOnlinePacketsLocked", false);
-            sendUploadProgressLocked = preferences.getBoolean("sendUploadProgressLocked", false);
-            sendOfflineAfterOnlineLocked = preferences.getBoolean("sendOfflineAfterOnlineLocked", false);
 
             NkmrConfig.compact();
             configLoaded = true;
         }
     }
 
-    // --- Ghost Mode (merged Nagram + NagramX) ---
+    // --- Ghost Mode: delegates to the account in use (AyuGhostConfig, per account or global) ---
     public static void setGhostMode(boolean enabled) {
-        SharedPreferences.Editor editor = preferences.edit();
-        if (!sendReadMessagePacketsLocked) {
-            sendReadMessagePackets = !enabled;
-            editor.putBoolean("sendReadMessagePackets", sendReadMessagePackets);
-        }
-        if (!sendOnlinePacketsLocked) {
-            sendOnlinePackets = !enabled;
-            editor.putBoolean("sendOnlinePackets", sendOnlinePackets);
-        }
-        if (!sendUploadProgressLocked) {
-            sendUploadProgress = !enabled;
-            editor.putBoolean("sendUploadProgress", sendUploadProgress);
-        }
-        if (!sendReadStoryPacketsLocked) {
-            sendReadStoryPackets = !enabled;
-            editor.putBoolean("sendReadStoryPackets", sendReadStoryPackets);
-        }
-        if (!sendOfflineAfterOnlineLocked) {
-            sendOfflineAfterOnline = enabled;
-            editor.putBoolean("sendOfflineAfterOnline", sendOfflineAfterOnline);
-        }
-        editor.apply();
+        com.radolyn.ayugram.AyuGhostConfig.setGhostMode(org.telegram.messenger.UserConfig.selectedAccount, enabled);
     }
 
     public static void putBoolean(String key, boolean value) {
@@ -337,20 +295,11 @@ public class NekoConfig {
     }
 
     public static void toggleGhostMode() {
-        boolean newState = !isGhostModeActive();
-        setGhostMode(newState);
-        // NagramX: tell the server our real status right away (offline when enabling, online when disabling)
-        boolean sendOnlineNow = !newState && !sendOfflineAfterOnlineLocked && sendOfflineAfterOnline;
-        com.radolyn.ayugram.utils.AyuGhostUtils.performStatusRequest(sendOnlineNow);
+        com.radolyn.ayugram.AyuGhostConfig.toggleGhostMode(org.telegram.messenger.UserConfig.selectedAccount);
     }
 
     public static boolean isGhostModeActive() {
-        if (!sendReadMessagePacketsLocked && sendReadMessagePackets) return false;
-        if (!sendOnlinePacketsLocked && sendOnlinePackets) return false;
-        if (!sendUploadProgressLocked && sendUploadProgress) return false;
-        if (!sendReadStoryPacketsLocked && sendReadStoryPackets) return false;
-        if (!sendOfflineAfterOnlineLocked && !sendOfflineAfterOnline) return false;
-        return true;
+        return com.radolyn.ayugram.AyuGhostConfig.isGhostModeActive(org.telegram.messenger.UserConfig.selectedAccount);
     }
 
     public static SharedPreferences getPreferences() {

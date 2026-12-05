@@ -419,6 +419,7 @@ public class MessageObject {
     public boolean isRepostVideoPreview;
     public boolean business;
     public boolean forceAvatar;
+    public boolean skipAyuFiltering; // XF: settings previews never run through the message filters
     public Drawable customAvatarDrawable;
     public boolean isSaved;
     public boolean isSavedFiltered;
