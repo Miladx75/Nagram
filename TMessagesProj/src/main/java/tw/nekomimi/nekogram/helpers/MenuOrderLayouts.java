@@ -473,6 +473,11 @@ public final class MenuOrderLayouts {
                 Entry x = find(list, key);
                 if (x != null && x.ids.length > 0) MessageMenuCompact.setCompact(x.ids, value);
             }
+
+            @Override public int compactOrder(String key) {
+                Entry x = find(list, key);
+                return x != null && x.ids.length > 0 ? MessageMenuCompact.barOrder(x.ids[0]) : 0;
+            }
         };
     }
 

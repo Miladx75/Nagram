@@ -4,6 +4,7 @@ import android.annotation.SuppressLint;
 import android.content.Context;
 import android.graphics.PorterDuff;
 import android.graphics.PorterDuffColorFilter;
+import android.graphics.drawable.GradientDrawable;
 import android.text.TextUtils;
 import android.util.TypedValue;
 import android.view.Gravity;
@@ -16,6 +17,7 @@ import android.widget.LinearLayout;
 import android.widget.TextView;
 
 import androidx.annotation.NonNull;
+import androidx.core.graphics.ColorUtils;
 import androidx.recyclerview.widget.ItemTouchHelper;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
@@ -30,6 +32,7 @@ import org.telegram.ui.Cells.HeaderCell;
 import org.telegram.ui.Cells.ShadowSectionCell;
 import org.telegram.ui.Cells.TextCell;
 import org.telegram.ui.Cells.TextInfoPrivacyCell;
+import org.telegram.ui.Components.CheckBoxSquare;
 import org.telegram.ui.Components.ItemOptions;
 import org.telegram.ui.Components.LayoutHelper;
 import org.telegram.ui.Components.RLottieImageView;
@@ -68,9 +71,12 @@ public class ReorderMenuActivity extends BaseFragment {
         default void setCompact(String key, boolean compact) {}
         /** false = a plain switch page with the same cards (no drag, no dividers). */
         default boolean reorderable() { return true; }
-        /** Kept for the specs; the entinyGram design has no live preview. */
+        /** Live preview: 0 = popup menu, 1 = selection action bar, 2 = delete dialog with checkboxes. */
         default int previewStyle() { return 0; }
+        /** Whether the item appears in the live preview (defaults to its switch). */
         default boolean previewVisible(String key) { return isShown(key); }
+        /** Sort key of an item in the message menu's quick actions row (MessageMenuCompact.barOrder), ties keep the list order. */
+        default int compactOrder(String key) { return 0; }
     }
 
     private final Spec spec;
@@ -84,6 +90,10 @@ public class ReorderMenuActivity extends BaseFragment {
     private static final int TYPE_SHADOW = 2;
     private static final int TYPE_INFO = 3;
     private static final int TYPE_HEADER = 4;
+    private static final int TYPE_PREVIEW = 5;
+
+    private static final int PREVIEW_MARGIN = 12;
+    private static final int CARD_RADIUS = 18;
 
     /** entinyGram MenuOrderRow main height. */
     private static final int ROW_HEIGHT_DP = 50;
@@ -93,12 +103,13 @@ public class ReorderMenuActivity extends BaseFragment {
     private ListAdapter adapter;
     private ItemTouchHelper itemTouchHelper;
 
-    // info, header, entries..., [add divider], shadow, reset, shadow
-    private int rInfo, rHeader, rFirstEntry, rAddGap, rResetShadow, rReset, rEndShadow, rCount;
+    // info, [live preview], header, entries..., [add divider], shadow, reset, shadow
+    private int rInfo, rPreview, rHeader, rFirstEntry, rAddGap, rResetShadow, rReset, rEndShadow, rCount;
 
     private void updateRows() {
         int r = 0;
         rInfo = r++;
+        rPreview = (spec.reorderable() || spec.previewStyle() != 0) ? r++ : -1;
         rHeader = r++;
         rFirstEntry = r;
         r += entries.size();
@@ -122,6 +133,23 @@ public class ReorderMenuActivity extends BaseFragment {
 
     private void save() {
         spec.save(entries);
+    }
+
+    private int accent() {
+        return Theme.getColor(Theme.key_windowBackgroundWhiteBlueHeader);
+    }
+
+    /** Rebuilds the live preview from the current order and switches. */
+    private void refreshPreview() {
+        if (listView == null || rPreview < 0) return;
+        for (int i = 0; i < listView.getChildCount(); i++) {
+            View child = listView.getChildAt(i);
+            if (child instanceof PreviewCell) {
+                ((PreviewCell) child).rebuild();
+                return;
+            }
+        }
+        if (adapter != null) adapter.notifyItemChanged(rPreview);
     }
 
     @Override
@@ -192,6 +220,8 @@ public class ReorderMenuActivity extends BaseFragment {
                 boolean now = !spec.isShown(entry);
                 spec.setShown(entry, now);
                 row.setChecked(spec.isShown(entry));
+                row.bindSubtitle(entry);
+                refreshPreview();
             } else if (position == rAddGap) {
                 // appended after the last row, like entinyGram's drawer menu dividers
                 entries.add(GAP);
@@ -200,6 +230,7 @@ public class ReorderMenuActivity extends BaseFragment {
                 int at = rFirstEntry + entries.size() - 1;
                 adapter.notifyItemInserted(at);
                 if (at > rFirstEntry) adapter.notifyItemChanged(at - 1);
+                refreshPreview();
                 listView.smoothScrollToPosition(Math.min(rCount - 1, at + 1));
             } else if (position == rReset) {
                 // entinyGram resets right away (no confirmation)
@@ -221,6 +252,7 @@ public class ReorderMenuActivity extends BaseFragment {
                     .add(R.drawable.msg_go_down, LocaleController.getString(R.string.MenuMoveToQuickRow), () -> {
                         spec.setCompact(entry, true);
                         adapter.notifyItemChanged(position);
+                        refreshPreview();
                     })
                     .show();
             return true;
@@ -238,7 +270,289 @@ public class ReorderMenuActivity extends BaseFragment {
         updateRows();
         adapter.notifyItemRemoved(pos);
         if (pos - 1 >= rFirstEntry) adapter.notifyItemChanged(pos - 1);
+        refreshPreview();
     }
+
+    /** Live miniature of the menu as it will open, built from the current order. */
+    private class PreviewCell extends FrameLayout {
+        private final LinearLayout popup;
+        private final LinearLayout iconBar;
+        private final LinearLayout rows;
+        private final View quickGap;
+        private final LinearLayout quickGrid;
+        private final TextView label;
+
+        PreviewCell(Context context) {
+            super(context);
+            int a = accent();
+            GradientDrawable bg = new GradientDrawable(GradientDrawable.Orientation.TL_BR, new int[]{
+                    ColorUtils.setAlphaComponent(a, 0x40), ColorUtils.setAlphaComponent(a, 0x12)});
+            bg.setCornerRadius(dp(CARD_RADIUS + 4));
+            setBackground(bg);
+
+            label = new TextView(context);
+            label.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 13);
+            label.setTypeface(AndroidUtilities.bold());
+            label.setTextColor(a);
+            label.setText(LocaleController.getString(R.string.ReorderPreview));
+            label.setCompoundDrawablePadding(dp(6));
+            addView(label, LayoutHelper.createFrame(LayoutHelper.WRAP_CONTENT, LayoutHelper.WRAP_CONTENT,
+                    (LocaleController.isRTL ? Gravity.RIGHT : Gravity.LEFT) | Gravity.TOP, 18, 14, 18, 0));
+
+            popup = new LinearLayout(context);
+            popup.setOrientation(LinearLayout.VERTICAL);
+            GradientDrawable pbg = new GradientDrawable();
+            pbg.setColor(Theme.getColor(Theme.key_windowBackgroundWhite));
+            pbg.setCornerRadius(dp(14));
+            popup.setBackground(pbg);
+            popup.setElevation(dp(6));
+            popup.setPadding(0, dp(6), 0, dp(6));
+            addView(popup, LayoutHelper.createFrame(230, LayoutHelper.WRAP_CONTENT,
+                    (LocaleController.isRTL ? Gravity.LEFT : Gravity.RIGHT) | Gravity.TOP, 18, 42, 18, 18));
+
+            iconBar = new LinearLayout(context);
+            iconBar.setOrientation(LinearLayout.HORIZONTAL);
+            iconBar.setGravity(Gravity.CENTER);
+            popup.addView(iconBar, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, 40));
+
+            rows = new LinearLayout(context);
+            rows.setOrientation(LinearLayout.VERTICAL);
+            popup.addView(rows, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT));
+
+            // message menu quick actions row: like ChatActivity, under the text items after an 8dp GapView
+            quickGap = new View(context);
+            quickGap.setBackgroundColor(Theme.getColor(Theme.key_actionBarDefaultSubmenuSeparator));
+            popup.addView(quickGap, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, 8));
+            quickGrid = new LinearLayout(context);
+            quickGrid.setOrientation(LinearLayout.VERTICAL);
+            popup.addView(quickGrid, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT));
+            rebuild();
+        }
+
+        private void setPopupWidth(int widthDp) {
+            FrameLayout.LayoutParams lp = (FrameLayout.LayoutParams) popup.getLayoutParams();
+            if (lp == null) return;
+            int w = widthDp < 0 ? LayoutHelper.MATCH_PARENT : dp(widthDp);
+            if (lp.width != w) {
+                lp.width = w;
+                popup.setLayoutParams(lp);
+            }
+        }
+
+        /** The bar that shows on top of a chat when a message is selected. */
+        private void rebuildActionBar(Context context) {
+            setPopupWidth(-1);
+            popup.setPadding(0, 0, 0, 0);
+            rows.setVisibility(GONE);
+            quickGap.setVisibility(GONE);
+            quickGrid.setVisibility(GONE);
+            iconBar.setVisibility(VISIBLE);
+            iconBar.setGravity(Gravity.CENTER_VERTICAL);
+            iconBar.setPadding(dp(4), 0, dp(4), 0);
+            ViewGroup.LayoutParams barLp = iconBar.getLayoutParams();
+            if (barLp != null && barLp.height != dp(52)) { barLp.height = dp(52); iconBar.setLayoutParams(barLp); }
+            int iconColor = Theme.getColor(Theme.key_windowBackgroundWhiteGrayIcon);
+            ImageView close = new ImageView(context);
+            close.setScaleType(ImageView.ScaleType.CENTER);
+            close.setImageResource(R.drawable.msg_close);
+            close.setColorFilter(new PorterDuffColorFilter(iconColor, PorterDuff.Mode.MULTIPLY));
+            iconBar.addView(close, LayoutHelper.createLinear(44, 44));
+            TextView count = new TextView(context);
+            count.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 18);
+            count.setTypeface(AndroidUtilities.bold());
+            count.setTextColor(Theme.getColor(Theme.key_windowBackgroundWhiteBlackText));
+            count.setText("1");
+            count.setGravity(Gravity.CENTER_VERTICAL);
+            iconBar.addView(count, LayoutHelper.createLinear(0, 44, 1f, 8, 0, 0, 0));
+            for (String e : entries) {
+                if (GAP.equals(e) || !spec.previewVisible(e)) continue;
+                ImageView iv = new ImageView(context);
+                iv.setScaleType(ImageView.ScaleType.CENTER);
+                int res = spec.icon(e);
+                if (res != 0) iv.setImageResource(res);
+                iv.setColorFilter(new PorterDuffColorFilter(iconColor, PorterDuff.Mode.MULTIPLY));
+                iconBar.addView(iv, LayoutHelper.createLinear(42, 44));
+            }
+            ImageView more = new ImageView(context);
+            more.setScaleType(ImageView.ScaleType.CENTER);
+            more.setImageResource(R.drawable.ic_ab_other);
+            more.setColorFilter(new PorterDuffColorFilter(iconColor, PorterDuff.Mode.MULTIPLY));
+            iconBar.addView(more, LayoutHelper.createLinear(40, 44));
+        }
+
+        /** The "Delete message" dialog, with each option's default tick. */
+        private void rebuildDeleteDialog(Context context) {
+            setPopupWidth(260);
+            popup.setPadding(0, dp(14), 0, dp(10));
+            iconBar.setVisibility(GONE);
+            quickGap.setVisibility(GONE);
+            quickGrid.setVisibility(GONE);
+            rows.setVisibility(VISIBLE);
+            int textColor = Theme.getColor(Theme.key_windowBackgroundWhiteBlackText);
+            TextView title = new TextView(context);
+            title.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 16);
+            title.setTypeface(AndroidUtilities.bold());
+            title.setTextColor(textColor);
+            title.setText(LocaleController.getString(R.string.DeleteSingleMessagesTitle));
+            title.setGravity(LocaleController.isRTL ? Gravity.RIGHT : Gravity.LEFT);
+            rows.addView(title, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, 18, 0, 18, 8));
+            for (String e : entries) {
+                if (GAP.equals(e)) continue;
+                LinearLayout row = new LinearLayout(context);
+                row.setOrientation(LinearLayout.HORIZONTAL);
+                row.setGravity(Gravity.CENTER_VERTICAL);
+                row.setPadding(dp(16), 0, dp(16), 0);
+                CheckBoxSquare box = new CheckBoxSquare(context, true);
+                box.setChecked(spec.previewVisible(e), false);
+                TextView tv = new TextView(context);
+                tv.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 13);
+                tv.setTextColor(textColor);
+                tv.setSingleLine(true);
+                tv.setEllipsize(TextUtils.TruncateAt.END);
+                tv.setText(spec.label(e));
+                if (LocaleController.isRTL) {
+                    tv.setGravity(Gravity.RIGHT);
+                    row.addView(tv, LayoutHelper.createLinear(0, LayoutHelper.WRAP_CONTENT, 1f, Gravity.CENTER_VERTICAL, 0, 0, 12, 0));
+                    row.addView(box, LayoutHelper.createLinear(18, 18));
+                } else {
+                    row.addView(box, LayoutHelper.createLinear(18, 18));
+                    row.addView(tv, LayoutHelper.createLinear(0, LayoutHelper.WRAP_CONTENT, 1f, Gravity.CENTER_VERTICAL, 12, 0, 0, 0));
+                }
+                rows.addView(row, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, 34));
+            }
+            LinearLayout buttons = new LinearLayout(context);
+            buttons.setOrientation(LinearLayout.HORIZONTAL);
+            buttons.setGravity((LocaleController.isRTL ? Gravity.LEFT : Gravity.RIGHT) | Gravity.CENTER_VERTICAL);
+            TextView cancel = new TextView(context);
+            cancel.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 13);
+            cancel.setTypeface(AndroidUtilities.bold());
+            cancel.setTextColor(accent());
+            cancel.setText(LocaleController.getString(R.string.Cancel));
+            TextView del = new TextView(context);
+            del.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 13);
+            del.setTypeface(AndroidUtilities.bold());
+            del.setTextColor(Theme.getColor(Theme.key_text_RedBold));
+            del.setText(LocaleController.getString(R.string.Delete));
+            buttons.addView(cancel, LayoutHelper.createLinear(LayoutHelper.WRAP_CONTENT, LayoutHelper.WRAP_CONTENT, 0, 0, 18, 0));
+            buttons.addView(del, LayoutHelper.createLinear(LayoutHelper.WRAP_CONTENT, LayoutHelper.WRAP_CONTENT));
+            rows.addView(buttons, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, 36, 18, 8, 18, 0));
+        }
+
+        void rebuild() {
+            Context context = getContext();
+            iconBar.removeAllViews();
+            rows.removeAllViews();
+            int style = spec.previewStyle();
+            if (style == 1) {
+                rebuildActionBar(context);
+                return;
+            } else if (style == 2) {
+                rebuildDeleteDialog(context);
+                return;
+            }
+            int iconColor = Theme.getColor(Theme.key_windowBackgroundWhiteGrayIcon);
+            int textColor = Theme.getColor(Theme.key_windowBackgroundWhiteBlackText);
+            int shown = 0;
+            boolean lastWasGap = true;
+            iconBar.setVisibility(GONE);
+            rows.setVisibility(VISIBLE);
+            quickGrid.removeAllViews();
+            ArrayList<String> compact = new ArrayList<>();
+            for (String e : entries) {
+                if (GAP.equals(e) || !spec.isShown(e) || !spec.canCompact(e) || !spec.isCompact(e)) continue;
+                compact.add(e);
+            }
+            // ChatActivity sorts the bar by MessageMenuCompact.barOrder, ties keep the menu order
+            ArrayList<String> menuOrder = new ArrayList<>(entries);
+            Collections.sort(compact, (k1, k2) -> {
+                int c = Integer.compare(spec.compactOrder(k1), spec.compactOrder(k2));
+                return c != 0 ? c : Integer.compare(menuOrder.indexOf(k1), menuOrder.indexOf(k2));
+            });
+            int more = 0;
+            for (String e : entries) {
+                if (GAP.equals(e)) {
+                    if (!lastWasGap && shown < 7) {
+                        View gap = new View(context);
+                        gap.setBackgroundColor(Theme.getColor(Theme.key_windowBackgroundGray));
+                        rows.addView(gap, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, 6, 0, 3, 0, 3));
+                        lastWasGap = true;
+                    }
+                    continue;
+                }
+                if (!spec.isShown(e)) continue;
+                if (spec.canCompact(e) && spec.isCompact(e)) continue;
+                if (shown >= 7) {
+                    more++;
+                    continue;
+                }
+                LinearLayout row = new LinearLayout(context);
+                row.setOrientation(LinearLayout.HORIZONTAL);
+                row.setGravity(Gravity.CENTER_VERTICAL);
+                row.setPadding(dp(14), 0, dp(14), 0);
+                ImageView iv = new ImageView(context);
+                iv.setScaleType(ImageView.ScaleType.CENTER_INSIDE);
+                int res = spec.icon(e);
+                if (res != 0) iv.setImageResource(res);
+                iv.setColorFilter(new PorterDuffColorFilter(iconColor, PorterDuff.Mode.MULTIPLY));
+                TextView tv = new TextView(context);
+                tv.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 13);
+                tv.setTextColor(textColor);
+                tv.setSingleLine(true);
+                tv.setEllipsize(TextUtils.TruncateAt.END);
+                tv.setText(spec.label(e));
+                if (LocaleController.isRTL) {
+                    row.addView(tv, LayoutHelper.createLinear(0, LayoutHelper.WRAP_CONTENT, 1f, Gravity.CENTER_VERTICAL, 0, 0, 12, 0));
+                    row.addView(iv, LayoutHelper.createLinear(20, 20));
+                    tv.setGravity(Gravity.RIGHT);
+                } else {
+                    row.addView(iv, LayoutHelper.createLinear(20, 20));
+                    row.addView(tv, LayoutHelper.createLinear(0, LayoutHelper.WRAP_CONTENT, 1f, Gravity.CENTER_VERTICAL, 12, 0, 0, 0));
+                }
+                rows.addView(row, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, 36));
+                shown++;
+                lastWasGap = false;
+            }
+            if (more > 0) {
+                TextView tv = new TextView(context);
+                tv.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 12);
+                tv.setTextColor(Theme.getColor(Theme.key_windowBackgroundWhiteGrayText2));
+                tv.setGravity(Gravity.CENTER);
+                tv.setText("+" + more);
+                rows.addView(tv, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, 24));
+            }
+            boolean hasText = rows.getChildCount() > 0;
+            rows.setVisibility(hasText ? VISIBLE : GONE);
+            quickGap.setVisibility(!compact.isEmpty() && hasText ? VISIBLE : GONE);
+            quickGrid.setVisibility(compact.isEmpty() ? GONE : VISIBLE);
+            if (!compact.isEmpty()) {
+                // GridLayout of ChatActivity: pickCols (n <= 4 ? n : 4) equal columns, 44dp cells, icon with 10dp padding;
+                // a shorter last row keeps the column width (the app is LTR-only, so is the grid)
+                int cols = Math.min(4, compact.size());
+                LinearLayout line = null;
+                for (int i = 0; i < compact.size(); i++) {
+                    if (i % cols == 0) {
+                        line = new LinearLayout(context);
+                        line.setOrientation(LinearLayout.HORIZONTAL);
+                        quickGrid.addView(line, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, 44));
+                    }
+                    ImageView iv = new ImageView(context);
+                    iv.setScaleType(ImageView.ScaleType.CENTER_INSIDE);
+                    iv.setPadding(dp(10), dp(10), dp(10), dp(10));
+                    int res = spec.icon(compact.get(i));
+                    if (res != 0) iv.setImageResource(res);
+                    iv.setColorFilter(new PorterDuffColorFilter(iconColor, PorterDuff.Mode.MULTIPLY));
+                    line.addView(iv, LayoutHelper.createLinear(0, 44, 1f));
+                }
+                int rest = compact.size() % cols;
+                if (rest != 0 && line != null) {
+                    for (int i = rest; i < cols; i++) {
+                        line.addView(new View(context), LayoutHelper.createLinear(0, 44, 1f));
+                    }
+                }
+            }
+        }
+    }
+
 
     // ---------------------------------------------------------------- row (entinyGram MenuOrderRow)
 
@@ -340,21 +654,31 @@ public class ReorderMenuActivity extends BaseFragment {
                 text.setText(spec.label(entry));
                 switchView.setVisibility(VISIBLE);
                 switchView.setChecked(spec.isShown(entry), false);
-                if (spec.canCompact(entry) && spec.isCompact(entry) && spec.isShown(entry)) {
-                    subtitle.setText(LocaleController.getString(R.string.MenuInQuickRow));
-                    subtitle.setVisibility(VISIBLE);
-                    setMoveBack(() -> {
-                        spec.setCompact(entry, false);
-                        if (holder != null && holder.getAdapterPosition() != RecyclerView.NO_POSITION) {
-                            adapter.notifyItemChanged(holder.getAdapterPosition());
-                        }
-                    });
-                } else {
-                    subtitle.setVisibility(GONE);
-                    setMoveBack(null);
-                }
+                bindSubtitle(entry);
             }
             invalidate();
+        }
+
+        /** "Quick actions row" (+ move back button) or the "Hidden" hint of a switched-off item on reorder pages. */
+        void bindSubtitle(String entry) {
+            if (spec.canCompact(entry) && spec.isCompact(entry) && spec.isShown(entry)) {
+                subtitle.setText(LocaleController.getString(R.string.MenuInQuickRow));
+                subtitle.setVisibility(VISIBLE);
+                setMoveBack(() -> {
+                    spec.setCompact(entry, false);
+                    if (holder != null && holder.getAdapterPosition() != RecyclerView.NO_POSITION) {
+                        adapter.notifyItemChanged(holder.getAdapterPosition());
+                    }
+                    refreshPreview();
+                });
+            } else if (spec.reorderable() && !spec.isShown(entry)) {
+                subtitle.setText(LocaleController.getString(R.string.ReorderHiddenHint));
+                subtitle.setVisibility(VISIBLE);
+                setMoveBack(null);
+            } else {
+                subtitle.setVisibility(GONE);
+                setMoveBack(null);
+            }
         }
 
         void setChecked(boolean checked) {
@@ -415,6 +739,7 @@ public class ReorderMenuActivity extends BaseFragment {
         @Override
         public int getItemViewType(int position) {
             if (position == rInfo) return TYPE_INFO;
+            if (position == rPreview) return TYPE_PREVIEW;
             if (position == rHeader) return TYPE_HEADER;
             if (entryIndex(position) >= 0) return TYPE_ITEM;
             if (position == rAddGap || position == rReset) return TYPE_BUTTON;
@@ -444,6 +769,17 @@ public class ReorderMenuActivity extends BaseFragment {
                 case TYPE_INFO:
                     view = new TextInfoPrivacyCell(context);
                     break;
+                case TYPE_PREVIEW: {
+                    // its own tinted card, outside the white section cards
+                    view = new PreviewCell(context);
+                    view.setTag(RecyclerListView.TAG_NOT_SECTION);
+                    RecyclerView.LayoutParams lp = new RecyclerView.LayoutParams(RecyclerView.LayoutParams.MATCH_PARENT, RecyclerView.LayoutParams.WRAP_CONTENT);
+                    lp.leftMargin = lp.rightMargin = dp(PREVIEW_MARGIN);
+                    lp.topMargin = dp(2);
+                    lp.bottomMargin = dp(16);
+                    view.setLayoutParams(lp);
+                    return new RecyclerListView.Holder(view);
+                }
                 default:
                     view = new ShadowSectionCell(context);
                     break;
@@ -475,6 +811,8 @@ public class ReorderMenuActivity extends BaseFragment {
                     cell.setFixedSize(0);
                     cell.setText(info);
                 }
+            } else if (type == TYPE_PREVIEW) {
+                ((PreviewCell) holder.itemView).rebuild();
             } else if (type == TYPE_HEADER) {
                 ((HeaderCell) holder.itemView).setText(spec.reorderable() ? LocaleController.getString(R.string.ReorderItems) : spec.title());
             } else if (type == TYPE_BUTTON) {
@@ -548,7 +886,10 @@ public class ReorderMenuActivity extends BaseFragment {
             viewHolder.itemView.setPressed(false);
             viewHolder.itemView.setBackground(null);
             save();
-            listView.post(() -> adapter.notifyItemRangeChanged(rFirstEntry, entries.size()));
+            listView.post(() -> {
+                adapter.notifyItemRangeChanged(rFirstEntry, entries.size());
+                refreshPreview();
+            });
         }
     }
 }
