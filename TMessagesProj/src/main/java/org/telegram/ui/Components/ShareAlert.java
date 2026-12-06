@@ -3311,7 +3311,10 @@ public class ShareAlert extends BottomSheet implements NotificationCenter.Notifi
                 case 1:
                 default: {
                     view = new View(context);
-                    view.setLayoutParams(new RecyclerView.LayoutParams(RecyclerView.LayoutParams.MATCH_PARENT, ActionBar.getCurrentActionBarHeight()));
+                    // na: the spacer under the header must be as tall as the chats grid's one (header frame minus its 8dp top inset + 6dp gap):
+                    // with ActionBar height (56/48/64dp) the first topic row slid under the opaque header by (frame - 8 - 56)dp,
+                    // i.e. 36dp with the folder tabs strip (frame 100dp) and 47dp upstream in the dark sheet with two links (frame 111dp)
+                    view.setLayoutParams(new RecyclerView.LayoutParams(RecyclerView.LayoutParams.MATCH_PARENT, dp((darkTheme && linkToCopy[1] != null ? 109 : 56) + nkTabsHeight)));
                     break;
                 }
             }

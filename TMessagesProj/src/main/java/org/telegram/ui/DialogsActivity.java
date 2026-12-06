@@ -7697,6 +7697,9 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
 
     // Select every chat of the current list/tab (like "Select all chats" in other clients)
     private boolean selectAllLoading;
+    private boolean selectAllForForwardPicker;
+    private boolean forwardPickerSelectAllDone;
+    private long forwardPickerSelectAllDoneTab;
     private AlertDialog selectAllProgressDialog;
     private ActionBarMenuSubItem forwardPickerSelectAllItem;
 
@@ -7711,6 +7714,7 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
             return result;
         }
         final MessagesController mc = getMessagesController();
+        final HashSet<Long> added = new HashSet<>();
         for (int i = 0; i < dialogs.size(); i++) {
             TLRPC.Dialog dialog = dialogs.get(i);
             if (dialog == null || dialog instanceof DialogsHeader || dialog instanceof TLRPC.TL_dialogFolder || dialog.id == 0 || DialogObject.isFolderDialogId(dialog.id)) {
@@ -7724,7 +7728,7 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
             if (!canWriteSilently(did) || !passesSlowModeSilently(did)) {
                 continue;
             }
-            if (!result.contains(did)) {
+            if (added.add(did)) {
                 result.add(did);
             }
         }
@@ -7758,76 +7762,154 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
         return !(chat != null && !ChatObject.hasAdminRights(chat) && chat.slowmode_enabled);
     }
 
+    /** True when every chat of the forward picker's current tab that a tap could select is selected (and nothing is left to load, or a select-all run just finished). */
+    private boolean isForwardPickerAllSelected() {
+        if (selectedDialogs == null || selectedDialogs.isEmpty()) {
+            return false;
+        }
+        ArrayList<Long> selectable = getForwardPickerSelectableDialogs();
+        if (selectable.isEmpty()) {
+            return false;
+        }
+        HashSet<Long> selected = new HashSet<>(selectedDialogs);
+        for (int i = 0; i < selectable.size(); i++) {
+            if (!selected.contains(selectable.get(i))) {
+                return false;
+            }
+        }
+        return forwardPickerSelectAllDone && forwardPickerSelectAllDoneTab == getSelectAllTabKey() || isSelectAllListEndReached();
+    }
+
     private void toggleForwardPickerSelectAll() {
+        if (selectedDialogs == null || selectAllLoading) {
+            return;
+        }
+        if (isForwardPickerAllSelected()) {
+            ArrayList<Long> selectable = getForwardPickerSelectableDialogs();
+            selectedDialogs.removeAll(new HashSet<>(selectable));
+            forwardPickerSelectAllDone = false;
+            refreshDialogCellsChecked();
+            updateSelectedCount();
+            return;
+        }
+        // select every chat of the tab to the very end: load the missing pages first (same loop as the main list's Select all)
+        selectAllDialogs();
+    }
+
+    /** Adds the forward picker's selectable chats of the current tab to the selection. */
+    private void selectForwardPickerLoadedDialogs() {
         if (selectedDialogs == null) {
             return;
         }
         ArrayList<Long> selectable = getForwardPickerSelectableDialogs();
-        if (selectable.isEmpty()) {
-            return;
-        }
-        boolean allSelected = true;
+        HashSet<Long> selected = new HashSet<>(selectedDialogs);
+        boolean changed = false;
         for (int i = 0; i < selectable.size(); i++) {
-            if (!selectedDialogs.contains(selectable.get(i))) {
-                allSelected = false;
-                break;
+            long did = selectable.get(i);
+            if (selected.add(did)) {
+                selectedDialogs.add(did);
+                changed = true;
             }
         }
-        if (allSelected) {
-            selectedDialogs.removeAll(selectable);
-        } else {
-            for (int i = 0; i < selectable.size(); i++) {
-                long did = selectable.get(i);
-                if (!selectedDialogs.contains(did)) {
-                    selectedDialogs.add(did);
-                }
-            }
-        }
-        if (viewPages != null) {
-            for (int p = 0; p < viewPages.length; p++) {
-                if (viewPages[p] == null || viewPages[p].listView == null) {
-                    continue;
-                }
-                RecyclerListView list = viewPages[p].listView;
-                for (int a = 0, N = list.getChildCount(); a < N; a++) {
-                    View child = list.getChildAt(a);
-                    if (child instanceof DialogCell) {
-                        DialogCell cell = (DialogCell) child;
-                        cell.setChecked(selectedDialogs.contains(cell.getDialogId()), true);
-                    }
-                }
-            }
+        if (changed) {
+            refreshDialogCellsChecked();
         }
         updateSelectedCount();
+    }
+
+    private void refreshDialogCellsChecked() {
+        if (viewPages == null) {
+            return;
+        }
+        for (int p = 0; p < viewPages.length; p++) {
+            if (viewPages[p] == null || viewPages[p].listView == null) {
+                continue;
+            }
+            RecyclerListView list = viewPages[p].listView;
+            for (int a = 0, N = list.getChildCount(); a < N; a++) {
+                View child = list.getChildAt(a);
+                if (child instanceof DialogCell) {
+                    DialogCell cell = (DialogCell) child;
+                    cell.setChecked(selectedDialogs.contains(cell.getDialogId()), true);
+                }
+            }
+        }
     }
 
     private void updateForwardPickerSelectAllItem() {
         if (forwardPickerSelectAllItem == null || selectedDialogs == null) {
             return;
         }
-        boolean allSelected = false;
-        if (!selectedDialogs.isEmpty()) {
-            ArrayList<Long> selectable = getForwardPickerSelectableDialogs();
-            allSelected = !selectable.isEmpty();
-            for (int i = 0; i < selectable.size(); i++) {
-                if (!selectedDialogs.contains(selectable.get(i))) {
-                    allSelected = false;
-                    break;
-                }
-            }
+        if (selectedDialogs.isEmpty()) {
+            forwardPickerSelectAllDone = false;
         }
+        boolean allSelected = isForwardPickerAllSelected();
         forwardPickerSelectAllItem.setTextAndIcon(getString(allSelected ? R.string.DeselectAll : R.string.SelectAllChats), R.drawable.msg_select);
+    }
+
+    /** The current tab is a folder (filter) that also shows archived chats: the archive has to be loaded to its end too. */
+    private boolean selectAllNeedsArchive() {
+        if (folderId != 0 || viewPages == null || viewPages[0] == null) {
+            return false;
+        }
+        int type = viewPages[0].dialogsType;
+        if (type != DIALOGS_TYPE_FOLDER1 && type != DIALOGS_TYPE_FOLDER2) {
+            return false;
+        }
+        ArrayList<MessagesController.DialogFilter> dialogFilters = getMessagesController().getDialogFilters();
+        int selectedType = viewPages[0].selectedType;
+        if (selectedType < 0 || selectedType >= dialogFilters.size()) {
+            return false;
+        }
+        MessagesController.DialogFilter filter = dialogFilters.get(selectedType);
+        return filter != null && (filter.flags & MessagesController.DIALOG_FILTER_FLAG_EXCLUDE_ARCHIVED) == 0;
+    }
+
+    private boolean isSelectAllListEndReached() {
+        final MessagesController mc = getMessagesController();
+        if (!mc.isDialogsEndReached(folderId) || !mc.isServerDialogsEndReached(folderId)) {
+            return false;
+        }
+        return !selectAllNeedsArchive() || mc.isDialogsEndReached(1) && mc.isServerDialogsEndReached(1);
+    }
+
+    private long getSelectAllTabKey() {
+        if (viewPages == null || viewPages[0] == null) {
+            return 0;
+        }
+        return ((long) viewPages[0].dialogsType << 32) | (viewPages[0].selectedType & 0xffffffffL);
+    }
+
+    private void markForwardPickerSelectAllDone() {
+        forwardPickerSelectAllDone = true;
+        forwardPickerSelectAllDoneTab = getSelectAllTabKey();
+        updateSelectedCount();
+    }
+
+    /** One selection pass of the running Select all (main list action mode or the forward picker). */
+    private void selectAllPass() {
+        if (selectAllForForwardPicker) {
+            selectForwardPickerLoadedDialogs();
+        } else {
+            selectLoadedDialogs();
+        }
     }
 
     // "Select all chats": selects every chat of the list, also the ones that were not loaded yet
     // (like Plus Messenger). Missing pages are loaded first (cache, then server).
     private void selectAllDialogs() {
-        selectLoadedDialogs();
-        final MessagesController mc = getMessagesController();
-        if (mc.isDialogsEndReached(folderId) && mc.isServerDialogsEndReached(folderId)) {
+        if (selectAllLoading) {
             return;
         }
-        if (selectAllLoading || getParentActivity() == null) {
+        selectAllForForwardPicker = isForwardPickerMode();
+        selectAllPass();
+        if (isSelectAllListEndReached()) {
+            if (selectAllForForwardPicker) {
+                markForwardPickerSelectAllDone();
+            }
+            return;
+        }
+        if (getParentActivity() == null) {
             return;
         }
         selectAllLoading = true;
@@ -7853,23 +7935,38 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
         }
     }
 
+    private boolean isForwardPickerMode() {
+        return onlySelect && initialDialogsType == DIALOGS_TYPE_FORWARD && forwardPickerSelectAllItem != null;
+    }
+
     private void loadMoreForSelectAll(int iteration) {
-        if (!selectAllLoading || getParentActivity() == null || actionBar == null || !actionBar.isActionModeShowed()) {
+        if (!selectAllLoading || getParentActivity() == null || actionBar == null || isFinishing()
+                || (selectAllForForwardPicker ? !isForwardPickerMode() : !actionBar.isActionModeShowed())) {
             finishSelectAllLoading();
             return;
         }
         final MessagesController mc = getMessagesController();
-        final boolean cacheEnd = mc.isDialogsEndReached(folderId);
-        final boolean serverEnd = mc.isServerDialogsEndReached(folderId);
-        if ((cacheEnd && serverEnd) || iteration > 400) {
-            selectLoadedDialogs();
+        if (isSelectAllListEndReached() || iteration > 400) {
+            selectAllPass();
+            if (selectAllForForwardPicker) {
+                markForwardPickerSelectAllDone();
+            }
             finishSelectAllLoading();
             return;
         }
-        if (!mc.isLoadingDialogs(folderId)) {
-            mc.loadDialogs(folderId, -1, 100, !cacheEnd);
+        final boolean cacheEnd = mc.isDialogsEndReached(folderId);
+        final boolean serverEnd = mc.isServerDialogsEndReached(folderId);
+        if (!(cacheEnd && serverEnd)) {
+            if (!mc.isLoadingDialogs(folderId)) {
+                mc.loadDialogs(folderId, -1, 100, !cacheEnd);
+            }
+        } else if (selectAllNeedsArchive()) {
+            final boolean archiveCacheEnd = mc.isDialogsEndReached(1);
+            if (!mc.isLoadingDialogs(1)) {
+                mc.loadDialogs(1, -1, 100, !archiveCacheEnd);
+            }
         }
-        selectLoadedDialogs();
+        selectAllPass();
         AndroidUtilities.runOnUIThread(() -> loadMoreForSelectAll(iteration + 1), 250);
     }
 
