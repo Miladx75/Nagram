@@ -75,11 +75,11 @@ public final class KeepRemovedChats {
             HashSet<String> next = new HashSet<>(ids);
             next.add(id);
             store(account, next);
-        }
-        try {
-            // also remember it in the deleted dialogs table (restored on the next start if the list drops it)
-            DeletedDialogService.onDialogDeleted(account, -chat.id);
-        } catch (Throwable ignore) {
+            try {
+                // also remember it in the deleted dialogs table (restored on the next start if the list drops it)
+                DeletedDialogService.onDialogDeleted(account, -chat.id);
+            } catch (Throwable ignore) {
+            }
         }
         return true;
     }
