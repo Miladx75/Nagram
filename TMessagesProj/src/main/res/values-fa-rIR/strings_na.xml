@@ -470,4 +470,5 @@
     <string name="MenuInQuickRow">ردیف کنش‌های سریع</string>
     <string name="ChatMenuOrderInfo">موارد منوی سه‌نقطه گفتگو را مرتب یا پنهان کنید. برای جابه‌جایی بکشید، برای پنهان کردن کلید را تغییر دهید.</string>
     <string name="MessageMenuOrderInfo">موارد منوی زمینه پیام را مرتب یا پنهان کنید. برای جابه‌جایی بکشید، برای پنهان کردن ضربه بزنید.</string>
+    <string name="InuSendAsSticker">ارسال به‌عنوان استیکر</string>
 </resources>

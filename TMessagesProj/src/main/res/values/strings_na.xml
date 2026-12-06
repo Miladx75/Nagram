@@ -471,4 +471,5 @@
     <string name="MenuInQuickRow">Quick actions row</string>
     <string name="ChatMenuOrderInfo">Reorder or hide chat three-dots menu items. Drag to move, toggle to hide.</string>
     <string name="MessageMenuOrderInfo">Reorder or hide message context menu items. Drag to move, tap to hide.</string>
+    <string name="InuSendAsSticker">Send as sticker</string>
 </resources>

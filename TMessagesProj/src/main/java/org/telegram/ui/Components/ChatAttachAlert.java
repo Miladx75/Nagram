@@ -4007,6 +4007,18 @@ public class ChatAttachAlert extends AttachSheetDialog implements NotificationCe
                     }).show();
                 });
             }
+            if (editingMessageObject == null && (currentAttachLayout == photoLayout || currentAttachLayout == photoPreviewLayout) && xyz.nextalone.nagram.helper.StickerSendHelper.canSendSelected(this)) {
+                options.add(R.drawable.msg_sticker, getString(R.string.InuSendAsSticker), () -> {
+                    final long effectId = messageSendPreview != null ? messageSendPreview.getSelectedEffect() : 0;
+                    writeButton.setEffect(ChatAttachAlert.this.effectId = effectId);
+                    xyz.nextalone.nagram.helper.StickerSendHelper.arm();
+                    final boolean shownDialog = sendPressed(true, 0, 0, effectId, isCaptionAbove());
+                    if (messageSendPreview != null) {
+                        messageSendPreview.dismiss(!shownDialog);
+                        messageSendPreview = null;
+                    }
+                });
+            }
             if (editingMessageObject == null && !self) {
                 options.add(R.drawable.input_notify_off, getString(R.string.SendWithoutSound), () -> {
                     final long effectId = messageSendPreview != null ? messageSendPreview.getSelectedEffect() : 0;

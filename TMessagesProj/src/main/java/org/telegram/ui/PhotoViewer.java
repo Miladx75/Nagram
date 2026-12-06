@@ -7786,6 +7786,10 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
 
             final ItemOptions options = ItemOptions.makeOptions(containerView, new DarkThemeResourceProvider(), view)
                 .addIf(showSendAsFile, R.drawable.msg_sendfile, getString(multipleSelected ? R.string.SendAsFiles : R.string.SendAsFile), () -> sendPressed(true, 0, 0, false, true, false))
+                .addIf(!canEdit && xyz.nextalone.nagram.helper.StickerSendHelper.canSendPhoto(parentChatActivity, currentObject), R.drawable.msg_sticker, getString(R.string.InuSendAsSticker), () -> {
+                    xyz.nextalone.nagram.helper.StickerSendHelper.arm();
+                    sendPressed(true, 0, 0);
+                })
                 .addIf(canReplace, R.drawable.msg_send, getString(R.string.SendAsNewPhoto), () -> sendPressed(true, 0, 0))
                 .addIf(canReplace, R.drawable.msg_replace, getString(R.string.ReplacePhoto), this::replacePressed)
                 .addIf(showSchedule, R.drawable.msg_calendar2, getString(userIsSelf ? R.string.SetReminder : R.string.ScheduleMessage), this::showScheduleDatePickerDialog)
