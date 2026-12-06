@@ -61,6 +61,8 @@ import org.telegram.ui.Components.inset.WindowInsetsStateHolder;
 
 import java.io.File;
 import java.util.ArrayList;
+
+import xyz.nextalone.nagram.NaConfig;
 import java.util.List;
 import java.util.Objects;
 
@@ -480,7 +482,7 @@ public class AyuMessageHistory extends NekoDelegateFragment {
                         updateEmptyView(rowCount == 0);
                     }
                 } else if (option == OPTION_COPY) {
-                    String text = msg.messageOwner != null ? msg.messageOwner.message : null;
+                    String text = msg.ayuDiffOriginalText != null ? msg.ayuDiffOriginalText : msg.messageOwner != null ? msg.messageOwner.message : null;
                     if (text != null && !text.isEmpty()) {
                         AndroidUtilities.addToClipboard(text);
                         BulletinFactory.of(this).createCopyBulletin(getString(R.string.MessageCopied)).show();
@@ -748,7 +750,40 @@ public class AyuMessageHistory extends NekoDelegateFragment {
                 localFileFound = true;
             }
         }
+        // Nagram test21: inline diff against the next revision (or the current text), entinyGram WordDiff;
+        // copy/translate use this revision's own text (MessageObject.ayuDiffOriginalText)
+        String ayuOrigText = msg.message;
+        ArrayList<TLRPC.MessageEntity> ayuOrigEntities = msg.entities;
+        boolean ayuDiff = false;
+        if (NaConfig.INSTANCE.getEditHistoryDiff().Bool() && !TextUtils.isEmpty(ayuOrigText)) {
+            try {
+                String nextText = null;
+                ArrayList<TLRPC.MessageEntity> nextEntities = null;
+                int idx = messages != null ? messages.indexOf(editedMessage) : -1;
+                if (idx >= 0 && idx + 1 < messages.size()) {
+                    TLRPC.TL_message next = new TLRPC.TL_message();
+                    AyuMessageUtils.map(messages.get(idx + 1), next, currentAccount);
+                    nextText = next.message;
+                    nextEntities = next.entities;
+                } else if (idx >= 0 && messageObject.messageOwner != null) {
+                    nextText = messageObject.messageOwner.message;
+                    nextEntities = messageObject.messageOwner.entities;
+                }
+                kotlin.Pair<String, ArrayList<TLRPC.MessageEntity>> diff = xyz.nextalone.nagram.helper.diff.EditDiffHelper.buildDiff(ayuOrigText, nextText, ayuOrigEntities, nextEntities);
+                if (diff != null) {
+                    msg.message = diff.getFirst();
+                    msg.entities = diff.getSecond();
+                    ayuDiff = true;
+                }
+            } catch (Exception e) {
+                FileLog.e(e);
+            }
+        }
         MessageObject messageObj = new MessageObject(getCurrentAccount(), msg, false, true);
+        if (ayuDiff) {
+            // the owner keeps the merged text so later layouts keep the diff; copy and translate read this
+            messageObj.ayuDiffOriginalText = ayuOrigText;
+        }
         if (localFileFound && msg.attachPath != null) {
             messageObj.attachPathExists = true;
         }

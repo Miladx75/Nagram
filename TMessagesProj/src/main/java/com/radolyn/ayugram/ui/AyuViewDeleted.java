@@ -151,6 +151,14 @@ public class AyuViewDeleted extends NekoDelegateFragment {
         this.isEncrypted = DialogObject.isEncryptedDialog(dialogId);
     }
 
+    /** Nagram test21: opened from a reply to a deleted message, scrolls to that saved message when it is in the loaded page. */
+    private int targetMessageId;
+
+    public AyuViewDeleted(long dialogId, int targetMessageId) {
+        this(dialogId);
+        this.targetMessageId = targetMessageId;
+    }
+
     private void checkInsets() {
         if (listView != null) {
             applyMessageListNavigationBarInset(listView, windowInsetsStateHolder.getCurrentNavigationBarInset());
@@ -591,7 +599,21 @@ public class AyuViewDeleted extends NekoDelegateFragment {
         listView.post(updateFloatingDateRunnable);
 
         reloadDeletedMessages(() -> {
-            if (rowCount > 0 && listView != null) {
+            int targetPos = -1;
+            if (targetMessageId != 0) {
+                for (int i = 0; i < filteredMessages.size(); i++) {
+                    DeletedMessageFull f = filteredMessages.get(i);
+                    if (f != null && f.message != null && f.message.messageId == targetMessageId) {
+                        targetPos = i;
+                        break;
+                    }
+                }
+                targetMessageId = 0;
+            }
+            if (targetPos >= 0 && listView != null && listView.getLayoutManager() instanceof androidx.recyclerview.widget.LinearLayoutManager) {
+                ((androidx.recyclerview.widget.LinearLayoutManager) listView.getLayoutManager()).scrollToPositionWithOffset(targetPos, dp(96));
+                listView.post(this::updateVisibleMessageCells);
+            } else if (rowCount > 0 && listView != null) {
                 listView.scrollToPosition(rowCount - 1);
                 listView.post(this::updateVisibleMessageCells);
             }

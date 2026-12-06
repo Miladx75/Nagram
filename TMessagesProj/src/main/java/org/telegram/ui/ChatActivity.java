@@ -671,7 +671,6 @@ public class ChatActivity extends BaseFragment implements
 
     private HintView2 timeHint;
     private final java.util.HashSet<Long> ayuDeletedReplyMisses = new java.util.HashSet<>();
-    private int ayuPendingDeletedScrollId;
     private HintView2 savedMessagesHint;
 	private HintView2 savedMessagesSearchHint;
     private HintView2 savedMessagesTagHint;
@@ -44884,6 +44883,13 @@ public class ChatActivity extends BaseFragment implements
                     chatActivityDelegate.openReplyMessage(id);
                     finishFragment();
                 } else {
+                    // Nagram test21: reply to a saved deleted message that is not in the loaded history -> open it in View Deleted
+                    if (messageObject.replyMessageObject != null && messageObject.replyMessageObject.isAyuDeleted()
+                            && messageObject.replyMessageObject.getId() == id && messagesDict[0].get(id) == null
+                            && chatMode == 0 && NaConfig.INSTANCE.getShowDeletedReplyQuote().Bool()) {
+                        presentFragment(new com.radolyn.ayugram.ui.AyuViewDeleted(dialog_id, id));
+                        return;
+                    }
                     if (option_id != null) {
                         highlightPollOptionId = option_id;
                     } else if (task_id != null) {

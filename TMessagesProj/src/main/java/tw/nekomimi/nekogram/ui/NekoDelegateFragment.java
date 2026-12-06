@@ -451,7 +451,7 @@ public abstract class NekoDelegateFragment extends BaseFragment implements Notif
             return;
         }
 
-        final String originalText = messageObject.messageOwner.message;
+        final String originalText = messageObject.ayuDiffOriginalText != null ? messageObject.ayuDiffOriginalText : messageObject.messageOwner.message;
         if (TextUtils.isEmpty(originalText)) {
             return;
         }
@@ -570,7 +570,7 @@ public abstract class NekoDelegateFragment extends BaseFragment implements Notif
             onDone.run(AYU_TRANSLATE_SKIPPED, null);
             return;
         }
-        final String originalText = messageObject.messageOwner.message;
+        final String originalText = messageObject.ayuDiffOriginalText != null ? messageObject.ayuDiffOriginalText : messageObject.messageOwner.message;
         if (TextUtils.isEmpty(originalText)) {
             onDone.run(AYU_TRANSLATE_SKIPPED, null);
             return;

@@ -16960,6 +16960,16 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
                     if (name == null) {
                         name = getString("Loading", R.string.Loading);
                     }
+                    // Nagram test21: red deleted mark on the name of a quoted saved deleted message
+                    if (messageObject.replyMessageObject != null && messageObject.replyMessageObject.isAyuDeleted()
+                            && NaConfig.INSTANCE.getShowDeletedReplyQuote().Bool()) {
+                        SpannableStringBuilder ayuReplyMark = TimeStringHelper.getReplyDeletedSpan();
+                        if (ayuReplyMark != null) {
+                            name = TextUtils.concat(ayuReplyMark, " ", name);
+                        } else {
+                            name = TextUtils.concat("\uD83D\uDDD1 ", name);
+                        }
+                    }
                     if (messageObject.messageOwner.reply_to != null && (messageObject.messageOwner.reply_to.flags & 2048) != 0 && messageObject.replyMessageObject != null && MessageObject.getMedia(messageObject.replyMessageObject) instanceof TLRPC.TL_messageMediaToDo) {
                         TLRPC.TodoItem task = MessageObject.findTodoItem(messageObject.replyMessageObject, messageObject.messageOwner.reply_to.todo_item_id);
                         if (task != null) {

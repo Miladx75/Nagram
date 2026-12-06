@@ -77,6 +77,8 @@ public class TextStyleSpan extends MetricAffectingSpan {
             }
             if ((flags & FLAG_STYLE_STRIKE_RED) != 0) {
                 p.setColor(Theme.getColor(Theme.key_text_RedBold));
+            } else if ((flags & FLAG_STYLE_DIFF_GREEN) != 0) {
+                p.setColor(Theme.getColor(Theme.key_windowBackgroundWhiteGreenText));
             } else if ((flags & FLAG_STYLE_ACCENT) != 0) {
                 p.setColor(Theme.getColor(Theme.key_featuredStickers_addButton));
             }
@@ -120,6 +122,8 @@ public class TextStyleSpan extends MetricAffectingSpan {
     public final static int FLAG_STYLE_SUBSCRIPT   = 1 << 14;
     public final static int FLAG_STYLE_SUPERSCRIPT = 1 << 15;
     public final static int FLAG_STYLE_MARKED = 1 << 16;
+    /** Nagram: inserted text in the edit history diff, drawn green (with FLAG_STYLE_ACCENT). */
+    public final static int FLAG_STYLE_DIFF_GREEN = 1 << 24;
 
     public TextStyleSpan(TextStyleRun run) {
         this(run, 0, 0);

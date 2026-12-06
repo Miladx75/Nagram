@@ -4537,6 +4537,9 @@ public class MessageObject {
         return sponsoredId != null;
     }
 
+    /** Nagram: edit history diff, the revision's own text while messageOwner.message holds the merged diff text. */
+    public String ayuDiffOriginalText;
+
     public boolean isAyuDeleted() {
         return messageOwner != null && messageOwner.ayuDeleted;
     }
@@ -8528,6 +8531,9 @@ public class MessageObject {
                 newRun.urlEntity = entity;
             } else if (entity instanceof TLRPC.TL_messageEntityDiffInsert) {
                 newRun.flags = TextStyleSpan.FLAG_STYLE_ACCENT;
+                if (entity instanceof xyz.nextalone.nagram.helper.diff.EditDiffHelper.GreenDiffInsert) {
+                    newRun.flags |= TextStyleSpan.FLAG_STYLE_DIFF_GREEN;
+                }
             } else if (entity instanceof TLRPC.TL_messageEntityMentionName) {
                 if (!usernames) {
                     continue;

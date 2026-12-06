@@ -205,6 +205,33 @@ public class TimeStringHelper {
         return deletedSpan;
     }
 
+    private static SpannableStringBuilder replyDeletedSpan;
+    private static int replyDeletedColor;
+    private static int replyDeletedStyle = Integer.MIN_VALUE;
+
+    /** Nagram test21: red deleted mark put before the reply name when the quoted message is a saved deleted one. */
+    public static SpannableStringBuilder getReplyDeletedSpan() {
+        int style = getDeletedIconStyle();
+        int color = Theme.getColor(Theme.key_text_RedRegular);
+        if (replyDeletedSpan == null || replyDeletedColor != color || replyDeletedStyle != style) {
+            int resId = getDeletedIconRes(style == 0 ? 1 : style, false);
+            Drawable d = resId == 0 ? null : ContextCompat.getDrawable(ApplicationLoader.applicationContext, resId);
+            if (d == null) {
+                return null;
+            }
+            d = d.mutate();
+            d.setColorFilter(new PorterDuffColorFilter(color, PorterDuff.Mode.SRC_IN));
+            SpannableStringBuilder sb = new SpannableStringBuilder("\u200B");
+            ColoredImageSpan span = new ColoredImageSpan(d);
+            span.recolorDrawable = false;
+            sb.setSpan(span, 0, 1, 0);
+            replyDeletedSpan = sb;
+            replyDeletedColor = color;
+            replyDeletedStyle = style;
+        }
+        return replyDeletedSpan;
+    }
+
     public static String getDeletedMarkText() {
         String deletedStr = NaConfig.INSTANCE.getCustomDeletedMark().String();
         return TextUtils.isEmpty(deletedStr) ? getString(R.string.DeletedMessage) : deletedStr;
