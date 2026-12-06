@@ -72,7 +72,6 @@ import tw.nekomimi.nekogram.NekoConfig;
 import tw.nekomimi.nekogram.config.CellGroup;
 import tw.nekomimi.nekogram.config.cell.AbstractConfigCell;
 import tw.nekomimi.nekogram.config.cell.*;
-import tw.nekomimi.nekogram.settings.cell.ActionBarPreviewCell;
 import tw.nekomimi.nekogram.settings.cell.AvatarCornersPreviewCell;
 import xyz.nextalone.nagram.NaConfig;
 import xyz.nextalone.nagram.helper.AvatarCornersHelper;
@@ -166,24 +165,6 @@ private final AbstractConfigCell defaultHlsVideoQualityRow = cellGroup.appendCel
         }, null));
     private final AbstractConfigCell dividerConnection = cellGroup.appendCell(new ConfigCellDivider());
 
-    private final AbstractConfigCell headerActionBar = cellGroup.appendCell(new ConfigCellHeader(LocaleController.getString("ActionBar", R.string.ActionBar)));
-    private final AbstractConfigCell actionBarPreviewRow = cellGroup.appendCell(new ConfigCellCustom("ActionBar", ConfigCellCustom.CUSTOM_ITEM_ActionBarPreview, false));
-    private final AbstractConfigCell customTitleRow = cellGroup.appendCell(new ConfigCellTextInput(null, NaConfig.INSTANCE.getCustomTitle(),
-            LocaleController.getString("customTitleHint", R.string.CustomTitleHint), null,
-            (input) -> input.isEmpty() ? (String) NaConfig.INSTANCE.getCustomTitle().defaultValue : input));
-    private final AbstractConfigCell customTitleUserNameRow = cellGroup.appendCell(new ConfigCellTextCheck(NaConfig.INSTANCE.getCustomTitleUserName()));
-    private final AbstractConfigCell useSystemFontInTitleRow = cellGroup.appendCell(new ConfigCellTextCheck(NaConfig.INSTANCE.getUseSystemFontInTitle()));
-    private final AbstractConfigCell alwaysShowDownloadIconRow = cellGroup.appendCell(new ConfigCellTextCheck(NaConfig.INSTANCE.getAlwaysShowDownloadIcon()));
-    private final AbstractConfigCell actionBarDecorationRow = cellGroup.appendCell(new ConfigCellSelectBox(null, NekoConfig.actionBarDecoration, new String[]{
-            LocaleController.getString("DependsOnDate", R.string.DependsOnDate),
-            LocaleController.getString("Snowflakes", R.string.Snowflakes),
-            LocaleController.getString("Fireworks", R.string.Fireworks),
-            LocaleController.getString("DecorationNone", R.string.DecorationNone),
-    }, null));
-    private final AbstractConfigCell newYearRow = cellGroup.appendCell(new ConfigCellTextCheck(NekoConfig.newYear));
-    private final AbstractConfigCell appBarShadowRow = cellGroup.appendCell(new ConfigCellTextCheck(NekoConfig.disableAppBarShadow));
-    private final AbstractConfigCell dividerActionBar = cellGroup.appendCell(new ConfigCellDivider());
-
     private final AbstractConfigCell headerFolder = cellGroup.appendCell(new ConfigCellHeader(LocaleController.getString("Folder")));
     private final AbstractConfigCell filterTabsPreviewRow = cellGroup.appendCell(new ConfigCellCustom("Folder", ConfigCellCustom.CUSTOM_ITEM_FilterTabsPreview, false));
     private final AbstractConfigCell hideAllTabRow = cellGroup.appendCell(new ConfigCellTextCheck(NekoConfig.hideAllTab, LocaleController.getString("HideAllTabAbout")));
@@ -235,7 +216,6 @@ private final AbstractConfigCell defaultHlsVideoQualityRow = cellGroup.appendCel
                     LocaleController.getString(R.string.CommunityAvatarTapActionArrow),
             }, null));
     private final AbstractConfigCell openArchiveOnPullRow = cellGroup.appendCell(new ConfigCellTextCheck(NekoConfig.openArchiveOnPull));
-    private final AbstractConfigCell disablePullDownSearchRow = cellGroup.appendCell(new ConfigCellTextCheck(NekoConfig.disablePullDownSearch));
     private final AbstractConfigCell hideFilterMuteAllRow = cellGroup.appendCell(new ConfigCellTextCheck(NaConfig.INSTANCE.getHideFilterMuteAll()));
     private final AbstractConfigCell divider4 = cellGroup.appendCell(new ConfigCellDivider());
 
@@ -270,18 +250,7 @@ private final AbstractConfigCell defaultHlsVideoQualityRow = cellGroup.appendCel
     private final AbstractConfigCell header_chatblur = cellGroup.appendCell(new ConfigCellHeader(LocaleController.getString("ChatBlurAlphaValue")));
     private final AbstractConfigCell chatBlurAlphaValueRow = cellGroup.appendCell(new ConfigCellCustom("ChatBlurAlphaValue", ConfigCellCustom.CUSTOM_ITEM_CharBlurAlpha, NekoConfig.forceBlurInChat.Bool()));
 
-    private final AbstractConfigCell disableDialogsFloatingButtonRow = cellGroup.appendCell(new ConfigCellTextCheck(NaConfig.INSTANCE.getDisableDialogsFloatingButton()));
     private final AbstractConfigCell disablePredictiveBackAnimationRow = cellGroup.appendCell(new ConfigCellTextCheck(NaConfig.INSTANCE.getDisablePredictiveBackAnimation()));
-    // Nagram XF: "Customize Bottom Tabs" replaces the old main tabs style picker (titles and Show/Hide/Floating live there)
-    private final AbstractConfigCell mainTabsCustomizeRow = cellGroup.appendCell(new ConfigCellCustom("MainTabsCustomize", CellGroup.ITEM_TYPE_TEXT_SETTINGS_CELL, true));
-    private final AbstractConfigCell hideTabBarPermissionWarningsRow = cellGroup.appendCell(new ConfigCellTextCheck(NaConfig.INSTANCE.getHideTabBarPermissionWarnings()));
-    private final AbstractConfigCell showRecentChatsOnTabLongPressRow = cellGroup.appendCell(new ConfigCellTextCheck(NaConfig.INSTANCE.getShowRecentChatsOnTabLongPress()));
-    private final AbstractConfigCell customDialogsMenuRow = cellGroup.appendCell(new ConfigCellSelectBox(NaConfig.INSTANCE.getCustomDialogsMenu().getKey(), null, null, () -> {
-        if (getParentActivity() == null) return;
-        // full editor: on/off, order and gaps of the main screen ⋮ menu
-        presentFragment(new ReorderMenuActivity(tw.nekomimi.nekogram.helpers.DialogsMenuLayout.spec()));
-    }).setLinkIcon(R.drawable.entiny_compact_view));
-    private final AbstractConfigCell sidebarSettingsActivityRow = cellGroup.appendCell(new ConfigCellTextCheck(NaConfig.INSTANCE.getSidebarSettingsActivity()));
     private final AbstractConfigCell switchStyleRow = cellGroup.appendCell(new ConfigCellSelectBox(null, NaConfig.INSTANCE.getSwitchStyle(), new String[]{
             LocaleController.getString(R.string.SwitchStyleTelegram),
             LocaleController.getString(R.string.SwitchStyleModern)
@@ -303,6 +272,7 @@ private final AbstractConfigCell defaultHlsVideoQualityRow = cellGroup.appendCel
     private final AbstractConfigCell useSystemUnlockRow = cellGroup.appendCell(new ConfigCellTextCheck(NaConfig.INSTANCE.getUseSystemUnlock()));
     private final AbstractConfigCell disableUndoRow = cellGroup.appendCell(new ConfigCellTextCheck(NekoConfig.disableUndo));
     private final AbstractConfigCell showIdAndDcRow = cellGroup.appendCell(new ConfigCellTextCheck(NekoConfig.showIdAndDc));
+    private final AbstractConfigCell contactOriginalNameSettingsRow = cellGroup.appendCell(new ConfigCellCustom("ContactOriginalNameSettings", CellGroup.ITEM_TYPE_TEXT_SETTINGS_CELL, true));
     private final AbstractConfigCell inappCameraRow = cellGroup.appendCell(new ConfigCellTextCheck(NekoConfig.inappCamera));
     private final AbstractConfigCell autoPauseVideoRow = cellGroup.appendCell(new ConfigCellTextCheck(NekoConfig.autoPauseVideo, LocaleController.getString("AutoPauseVideoAbout")));
     private final AbstractConfigCell disableNumberRoundingRow = cellGroup.appendCell(new ConfigCellTextCheck(NekoConfig.disableNumberRounding, "4.8K -> 4777"));
@@ -340,7 +310,6 @@ private final AbstractConfigCell defaultHlsVideoQualityRow = cellGroup.appendCel
 
     private ChatBlurAlphaSeekBar chatBlurAlphaSeekbar;
     private FilterTabsPreviewCell filterTabsPreviewCell;
-    private ActionBarPreviewCell actionBarPreviewCell;
     private AvatarCornersPreviewCell avatarCornersPreviewCell;
 
     // true: "Translator" page (ported from NagramX) that only shows the translation section;
@@ -418,6 +387,10 @@ private final AbstractConfigCell defaultHlsVideoQualityRow = cellGroup.appendCel
                 }
             } else if (a instanceof ConfigCellCustom) { // Custom OnClick
                 if (position == cellGroup.rows.indexOf(filterTabsPreviewRow)) {
+                    return;
+                }
+                if (position == cellGroup.rows.indexOf(contactOriginalNameSettingsRow)) {
+                    presentFragment(new NekoContactOriginalNameSettingsActivity());
                     return;
                 }
                 if (position == cellGroup.rows.indexOf(pgpAppRow)) {
@@ -516,8 +489,6 @@ private final AbstractConfigCell defaultHlsVideoQualityRow = cellGroup.appendCel
                     });
                 } else if (position == cellGroup.rows.indexOf(llmSettingsRow)) {
                     presentFragment(new NekoLLMSettingsActivity());
-                } else if (position == cellGroup.rows.indexOf(mainTabsCustomizeRow)) {
-                    presentFragment(new MainTabsCustomizeActivity());
                 } else if (position == cellGroup.rows.indexOf(doNotTranslateRow)) {
                     presentFragment(new org.telegram.ui.RestrictedLanguagesSelectActivity());
                 } else if (position == cellGroup.rows.indexOf(nameOrderRow)) {
@@ -565,28 +536,15 @@ private final AbstractConfigCell defaultHlsVideoQualityRow = cellGroup.appendCel
                         MessagesController.getInstance(a).onCommunityChatGroupingChanged();
                     }
                 }
-            } else if (key.equals(NekoConfig.actionBarDecoration.getKey())) {
-                if (actionBarPreviewCell != null) {
-                    actionBarPreviewCell.updatePreview();
-                }
-                tooltip.showWithAction(0, UndoView.ACTION_NEED_RESATRT, null, null);
             } else if (key.equals(NaConfig.INSTANCE.getNotificationIcon().getKey())) {
                 tooltip.showWithAction(0, UndoView.ACTION_NEED_RESATRT, null, null);
             } else if (key.equals(NekoConfig.tabletMode.getKey())) {
-                tooltip.showWithAction(0, UndoView.ACTION_NEED_RESATRT, null, null);
-            } else if (key.equals(NekoConfig.newYear.getKey())) {
-                if (actionBarPreviewCell != null) {
-                    actionBarPreviewCell.updatePreview();
-                }
                 tooltip.showWithAction(0, UndoView.ACTION_NEED_RESATRT, null, null);
             } else if (key.equals(NekoConfig.usePersianCalendar.getKey())) {
                 tooltip.showWithAction(0, UndoView.ACTION_NEED_RESATRT, null, null);
             } else if (key.equals(NekoConfig.displayPersianCalendarByLatin.getKey())) {
                 tooltip.showWithAction(0, UndoView.ACTION_NEED_RESATRT, null, null);
-            } else if (key.equals(NekoConfig.typeface.getKey()) || key.equals(NaConfig.INSTANCE.getUseSystemFontInTitle().getKey())) {
-                if (actionBarPreviewCell != null) {
-                    actionBarPreviewCell.updateTitle();
-                }
+            } else if (key.equals(NekoConfig.typeface.getKey())) {
                 tooltip.showWithAction(0, UndoView.ACTION_NEED_RESATRT, null, null);
             } else if (key.equals(NekoConfig.disableSystemAccount.getKey())) {
                 if ((boolean) newValue) {
@@ -603,12 +561,6 @@ private final AbstractConfigCell defaultHlsVideoQualityRow = cellGroup.appendCel
                 getNotificationCenter().postNotificationName(NotificationCenter.mainUserInfoChanged);
             } else if (key.equals(NekoConfig.avatarBackgroundDarken.getKey())) {
                 getNotificationCenter().postNotificationName(NotificationCenter.mainUserInfoChanged);
-            } else if (key.equals(NekoConfig.disableAppBarShadow.getKey())) {
-                ActionBarLayout.headerShadowDrawable = (boolean) newValue ? null : parentLayout.getParentActivity().getResources().getDrawable(R.drawable.header_shadow).mutate();
-                parentLayout.rebuildFragments(INavigationLayout.REBUILD_FLAG_REBUILD_LAST | INavigationLayout.REBUILD_FLAG_REBUILD_ONLY_LAST);
-                if (actionBarPreviewCell != null) {
-                    actionBarPreviewCell.updateShadow();
-                }
             } else if (NekoConfig.forceBlurInChat.getKey().equals(key)) {
                 boolean enabled = (Boolean) newValue;
                 if (chatBlurAlphaSeekbar != null)
@@ -642,25 +594,6 @@ private final AbstractConfigCell defaultHlsVideoQualityRow = cellGroup.appendCel
             } else if (key.equals(NaConfig.INSTANCE.getPushServiceTypeUnifiedGateway().getKey())) {
                 tooltip.showWithAction(0, UndoView.ACTION_NEED_RESATRT, null, null);
             } else if (key.equals(NaConfig.INSTANCE.getSentryAnalytics().getKey())) {
-                tooltip.showWithAction(0, UndoView.ACTION_NEED_RESATRT, null, null);
-            } else if (key.equals(NaConfig.INSTANCE.getCustomTitleUserName().getKey())) {
-                boolean enabled = (Boolean) newValue;
-                ((ConfigCellTextInput) customTitleRow).setEnabled(!enabled);
-                listAdapter.notifyItemChanged(cellGroup.rows.indexOf(customTitleRow));
-                if (actionBarPreviewCell != null) {
-                    actionBarPreviewCell.updateTitle();
-                }
-                tooltip.showWithAction(0, UndoView.ACTION_NEED_RESATRT, null, null);
-            } else if (key.equals(NaConfig.INSTANCE.getCustomTitle().getKey())) {
-                if (actionBarPreviewCell != null) {
-                    actionBarPreviewCell.updateTitle();
-                }
-            } else if (key.equals(NaConfig.INSTANCE.getAlwaysShowDownloadIcon().getKey())) {
-                if (actionBarPreviewCell != null) {
-                    actionBarPreviewCell.updateDownloadsIcon((Boolean) newValue);
-                }
-            } else if (key.equals(NaConfig.INSTANCE.getSidebarSettingsActivity().getKey())
-                    || key.equals(NaConfig.INSTANCE.getMainTabsStyle().getKey())) {
                 tooltip.showWithAction(0, UndoView.ACTION_NEED_RESATRT, null, null);
             } else if (key.equals(NaConfig.INSTANCE.getTabStyleStroke().getKey())) {
                 getNotificationCenter().postNotificationName(NotificationCenter.dialogFiltersUpdated);
@@ -774,7 +707,7 @@ private final AbstractConfigCell defaultHlsVideoQualityRow = cellGroup.appendCel
     @Override
     public ArrayList<ThemeDescription> getThemeDescriptions() {
         ArrayList<ThemeDescription> themeDescriptions = new ArrayList<>();
-        themeDescriptions.add(new ThemeDescription(listView, ThemeDescription.FLAG_CELLBACKGROUNDCOLOR, new Class[]{EmptyCell.class, TextSettingsCell.class, TextCheckCell.class, HeaderCell.class, TextDetailSettingsCell.class, NotificationsCheckCell.class, FilterTabsPreviewCell.class, ActionBarPreviewCell.class, AvatarCornersPreviewCell.class}, null, null, null, Theme.key_windowBackgroundWhite));
+        themeDescriptions.add(new ThemeDescription(listView, ThemeDescription.FLAG_CELLBACKGROUNDCOLOR, new Class[]{EmptyCell.class, TextSettingsCell.class, TextCheckCell.class, HeaderCell.class, TextDetailSettingsCell.class, NotificationsCheckCell.class, FilterTabsPreviewCell.class, AvatarCornersPreviewCell.class}, null, null, null, Theme.key_windowBackgroundWhite));
         themeDescriptions.add(new ThemeDescription(fragmentView, ThemeDescription.FLAG_BACKGROUND, null, null, null, null, Theme.key_windowBackgroundGray));
 
         themeDescriptions.add(new ThemeDescription(listView, ThemeDescription.FLAG_SELECTOR, null, null, null, null, Theme.key_listSelector));
@@ -875,15 +808,13 @@ private final AbstractConfigCell defaultHlsVideoQualityRow = cellGroup.appendCel
                             textCell.setTextAndValue(LocaleController.getString(R.string.TransInputToLang), NekoXConfig.formatLang(NekoConfig.translateInputLang.String()), divider);
                         } else if (position == cellGroup.rows.indexOf(llmSettingsRow)) {
                             textCell.setTextAndValue(LocaleController.getString("LLMTranslatorSettings", R.string.LLMTranslatorSettings), "", divider);
-                        } else if (position == cellGroup.rows.indexOf(mainTabsCustomizeRow)) {
-                            textCell.setTextAndValue(LocaleController.getString(R.string.MainTabsCustomize), "", divider);
                         } else if (position == cellGroup.rows.indexOf(doNotTranslateRow)) {
                             textCell.setTextAndValue(LocaleController.getString(R.string.DoNotTranslate), "", divider);
+                        } else if (position == cellGroup.rows.indexOf(contactOriginalNameSettingsRow)) {
+                            textCell.setTextAndValue(LocaleController.getString(R.string.ContactOriginalNameSettings), "", divider);
                         }
                     } else if (holder.itemView instanceof FilterTabsPreviewCell) {
                         ((FilterTabsPreviewCell) holder.itemView).updateTabs(false);
-                    } else if (holder.itemView instanceof ActionBarPreviewCell) {
-                        ((ActionBarPreviewCell) holder.itemView).updatePreview();
                     } else if (holder.itemView instanceof AvatarCornersPreviewCell) {
                         ((AvatarCornersPreviewCell) holder.itemView).updatePreview();
                     }
@@ -904,9 +835,6 @@ private final AbstractConfigCell defaultHlsVideoQualityRow = cellGroup.appendCel
             }
             if (viewType == ConfigCellCustom.CUSTOM_ITEM_FilterTabsPreview) {
                 view = filterTabsPreviewCell = new FilterTabsPreviewCell(mContext, currentAccount);
-            }
-            if (viewType == ConfigCellCustom.CUSTOM_ITEM_ActionBarPreview) {
-                view = actionBarPreviewCell = new ActionBarPreviewCell(mContext, currentAccount);
             }
             if (viewType == ConfigCellCustom.CUSTOM_ITEM_LiquidGlassAngle) {
                 view = new LiquidGlassSeekBar(mContext, true);
@@ -930,9 +858,6 @@ private final AbstractConfigCell defaultHlsVideoQualityRow = cellGroup.appendCel
 
         if (NekoConfig.useOSMDroidMap.Bool())
             ((ConfigCellTextCheck) mapDriftingFixForGoogleMapsRow).setEnabled(false);
-
-        if (NaConfig.INSTANCE.getCustomTitleUserName().Bool())
-            ((ConfigCellTextInput) customTitleRow).setEnabled(false);
 
         if (NekoConfig.useTelegramTranslateInChat.Bool())
             ((ConfigCellCustom) translationProviderRow).setEnabled(false);

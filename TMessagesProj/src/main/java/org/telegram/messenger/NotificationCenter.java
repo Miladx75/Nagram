@@ -388,7 +388,6 @@ public class NotificationCenter {
     public static final int tlSchemeParseException = totalEvents++;
     public static final int memoryLeakFoundException = totalEvents++;
     public static final int callTabsVisibleToggled = totalEvents++;
-    public static final int mainTabsLayoutChanged = totalEvents++; // Nagram XF bottom tabs
     public static final int contactsPermissionBadgeCheck = totalEvents++;
     public static final int guardBotDecisionResult = totalEvents++;
     public static final int webBrowserSettingsUpdate = totalEvents++;
@@ -403,6 +402,7 @@ public class NotificationCenter {
     public static final int updateUserStatus = totalEvents++;
     public static final int updateLoginToken = totalEvents++;
     public static final int regexFiltersUpdated = totalEvents++; // Nagram XF message filters
+    public static final int homeLayoutUpdated = totalEvents++;
 
 
     private final SparseArray<ArrayList<NotificationCenterDelegate>> observers = new SparseArray<>();

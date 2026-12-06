@@ -93,6 +93,7 @@ public class NekoSettingsActivity extends BaseNekoSettingsActivity {
     private int generalRow;
     private int translatorRow;
     private int ayuMomentsRow;
+    private int homeLayoutRow;
     private int accountRow;
     private int chatRow;
     private int passcodeRow;
@@ -341,6 +342,8 @@ public class NekoSettingsActivity extends BaseNekoSettingsActivity {
     protected void onItemClick(View view, int position, float x, float y) {
         if (position == generalRow) {
             presentFragment(new NekoGeneralSettingsActivity());
+        } else if (position == homeLayoutRow) {
+            presentFragment(new HomeLayoutSettingsActivity());
         } else if (position == ayuMomentsRow) {
             presentFragment(new NekoAyuMomentsSettingsActivity());
         } else if (position == translatorRow) {
@@ -408,6 +411,7 @@ public class NekoSettingsActivity extends BaseNekoSettingsActivity {
 
         categoriesRow = addRow("categories");
         generalRow = addRow("general");
+        homeLayoutRow = addRow("home_layout");
         ayuMomentsRow = addRow("ayumoments");
         translatorRow = addRow("translator");
         accountRow = addRow("account");
@@ -484,6 +488,8 @@ public class NekoSettingsActivity extends BaseNekoSettingsActivity {
                     TextCell textCell = (TextCell) holder.itemView;
                     if (position == generalRow) {
                         textCell.setTextAndIcon(LocaleController.getString(R.string.General), R.drawable.msg_media, divider);
+                    } else if (position == homeLayoutRow) {
+                        textCell.setTextAndIcon(LocaleController.getString(R.string.HomeLayout), R.drawable.tabs_reorder, divider);
                     } else if (position == ayuMomentsRow) {
                         textCell.setTextAndIcon(LocaleController.getString(R.string.AyuMoments), R.drawable.msg2_reactions2, divider);
                     } else if (position == translatorRow) {

@@ -16,6 +16,7 @@ on:
       - entiny-ui
       - send-sticker
       - deleted-extras
+      - upstream-merge
   workflow_dispatch:
     inputs:
       apk:
@@ -71,7 +72,7 @@ jobs:
 
   apk:
     name: Build APK (artifact only)
-    if: (github.event_name == 'push' && github.ref != 'refs/heads/ayumoments-wip' && github.ref != 'refs/heads/bottom-tabs-wip' && github.ref != 'refs/heads/entiny-archive' && github.ref != 'refs/heads/ux-archive-select' && github.ref != 'refs/heads/ayu-media' && github.ref != 'refs/heads/entiny-ui' && github.ref != 'refs/heads/send-sticker' && github.ref != 'refs/heads/deleted-extras') || github.event.inputs.apk == 'y'
+    if: (github.event_name == 'push' && github.ref != 'refs/heads/ayumoments-wip' && github.ref != 'refs/heads/bottom-tabs-wip' && github.ref != 'refs/heads/entiny-archive' && github.ref != 'refs/heads/ux-archive-select' && github.ref != 'refs/heads/ayu-media' && github.ref != 'refs/heads/entiny-ui' && github.ref != 'refs/heads/send-sticker' && github.ref != 'refs/heads/deleted-extras' && github.ref != 'refs/heads/upstream-merge') || github.event.inputs.apk == 'y'
     runs-on: ubuntu-latest
     env:
       CCACHE_COMPILERCHECK: "%compiler% -dumpmachine; %compiler% -dumpversion"

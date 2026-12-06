@@ -18,6 +18,7 @@ import java.util.Map;
 import tw.nekomimi.nekogram.ChatHistoryActivity;
 import tw.nekomimi.nekogram.settings.BaseNekoSettingsActivity;
 import tw.nekomimi.nekogram.settings.BaseNekoXSettingsActivity;
+import tw.nekomimi.nekogram.settings.HomeLayoutSettingsActivity;
 import tw.nekomimi.nekogram.settings.NekoChatSettingsActivity;
 import tw.nekomimi.nekogram.settings.NekoAccountSettingsActivity;
 import tw.nekomimi.nekogram.settings.NekoDebugSettingsActivity;
@@ -26,7 +27,6 @@ import tw.nekomimi.nekogram.settings.NekoExperimentalSettingsActivity;
 import tw.nekomimi.nekogram.settings.NekoAyuMomentsSettingsActivity;
 import tw.nekomimi.nekogram.settings.NekoAyuSpySettingsActivity;
 import tw.nekomimi.nekogram.settings.GhostModeActivity;
-import tw.nekomimi.nekogram.settings.MainTabsCustomizeActivity;
 import tw.nekomimi.nekogram.filters.RegexFiltersSettingActivity;
 import tw.nekomimi.nekogram.settings.NekoGeneralSettingsActivity;
 import tw.nekomimi.nekogram.settings.NekoPasscodeSettingsActivity;
@@ -85,7 +85,7 @@ public class SettingsHelper {
                 case "maintabs":
                 case "main_tabs":
                 case "tabs":
-                    fragment = nekox_fragment = new MainTabsCustomizeActivity();
+                    fragment = nekox_fragment = new HomeLayoutSettingsActivity(); // our old Customize Bottom Tabs page lives in Home Layout now
                     break;
                 case "ayuspy":
                 case "spy":
@@ -105,6 +105,11 @@ public class SettingsHelper {
                 case "translator":
                 case "t":
                     fragment = nekox_fragment = new NekoGeneralSettingsActivity(true);
+                    break;
+                case "home":
+                case "home_layout":
+                case "homelayout":
+                    fragment = nekox_fragment = new HomeLayoutSettingsActivity();
                     break;
                 case "network_logs":
                 case "n":
@@ -160,10 +165,10 @@ public class SettingsHelper {
         fragments.add(new NekoAyuMomentsSettingsActivity());
         fragments.add(new NekoAyuSpySettingsActivity());
         fragments.add(new GhostModeActivity());
-        fragments.add(new MainTabsCustomizeActivity());
         fragments.add(new NekoChatSettingsActivity());
         fragments.add(new NekoExperimentalSettingsActivity());
         fragments.add(new NekoDebugSettingsActivity());
+        fragments.add(new HomeLayoutSettingsActivity());
         String n_title = LocaleController.getString(R.string.N_Config);
         for (BaseNekoXSettingsActivity fragment: fragments) {
             int uid = fragment.getBaseGuid();
@@ -201,8 +206,8 @@ public class SettingsHelper {
                             f = new NekoAyuSpySettingsActivity();
                         } else if (fragmentClass == GhostModeActivity.class) {
                             f = new GhostModeActivity();
-                        } else if (fragmentClass == MainTabsCustomizeActivity.class) {
-                            f = new MainTabsCustomizeActivity();
+                        } else if (fragmentClass == HomeLayoutSettingsActivity.class) {
+                            f = new HomeLayoutSettingsActivity();
                         } else if (fragmentClass == NekoDebugSettingsActivity.class) {
                             f = new NekoDebugSettingsActivity();
                         } else {
