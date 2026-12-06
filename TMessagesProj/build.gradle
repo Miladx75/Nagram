@@ -39,6 +39,8 @@ idea {
 
 def verName = APP_VERSION_NAME
 def verCode = 1266
+// GitHub release suffix of this build: tag v<verName>-<verCode>[.<patch>] (patch 1 = no suffix). Bump APP_RELEASE_PATCH in gradle.properties per release, or set NAGRAM_RELEASE_PATCH in CI.
+def releasePatch = (System.getenv("NAGRAM_RELEASE_PATCH") ?: (project.findProperty("APP_RELEASE_PATCH") ?: "1")).toString().trim().toInteger()
 
 
 def officialVer = APP_VERSION_NAME
@@ -329,6 +331,7 @@ android {
 
         buildConfigField "String", "BUILD_VERSION_STRING", "\"" + verName + "\""
         buildConfigField "long", "BUILD_TIMESTAMP", APP_BUILD_TIMESTAMP + ""
+        buildConfigField "int", "RELEASE_PATCH", releasePatch + ""
         buildConfigField "String", "OFFICIAL_VERSION", "\"" + officialVer + "\""
         buildConfigField "int", "OFFICIAL_VERSION_CODE", officialCode + ""
         buildConfigField "int", "APP_ID", appId

@@ -107,6 +107,22 @@ public final class ApkInstaller {
         if (apk == null) {
             return;
         }
+        installApkFile(context, apk);
+    }
+
+    // GitHub release update (GithubUpdateHelper): same install flow for a downloaded APK file
+    public static void installUpdateFile(Activity context, File apk) {
+        if (context == null || apk == null || !apk.exists()) {
+            return;
+        }
+        if (XiaomiUtilities.isMIUI()) {
+            AndroidUtilities.openForView(apk, apk.getName(), "application/vnd.android.package-archive", context, null, false);
+            return;
+        }
+        installApkFile(context, apk);
+    }
+
+    private static void installApkFile(Activity context, File apk) {
         if (dialog != null && dialog.isShowing()) {
             return;
         }

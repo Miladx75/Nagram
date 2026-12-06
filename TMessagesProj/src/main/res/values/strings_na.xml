@@ -472,4 +472,7 @@
     <string name="ChatMenuOrderInfo">Reorder or hide chat three-dots menu items. Drag to move, toggle to hide.</string>
     <string name="MessageMenuOrderInfo">Reorder or hide message context menu items. Drag to move, tap to hide.</string>
     <string name="InuSendAsSticker">Send as sticker</string>
+    <string name="NagramUpdateTitle">Update available</string>
+    <string name="NagramUpdateInstalled">Installed: %1$s</string>
+    <string name="NagramUpdateReleasePage">Release page</string>
 </resources>

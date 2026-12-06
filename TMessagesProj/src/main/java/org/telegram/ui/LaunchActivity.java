@@ -6362,36 +6362,31 @@ public class LaunchActivity extends BasePermissionsActivity implements INavigati
         }
         final int accountNum = currentAccount;
         if (progress != null) progress.init();
-        UpdateHelper.getInstance().checkNewVersionAvailable((res, error) -> {
+        // Miladx75/Nagram: GitHub releases instead of the upstream update channel
+        tw.nekomimi.nekogram.helpers.remote.GithubUpdateHelper.check(force, updateAlways, (release, error) -> {
             SharedConfig.lastUpdateCheckTime = System.currentTimeMillis();
             SharedConfig.saveConfig();
-            AndroidUtilities.runOnUIThread(() -> {
-                if (res != null) {
-                    SharedConfig.setNewAppVersionAvailable(res);
-                    if (res.can_not_skip) {
-                        showUpdateActivity(accountNum, res, false);
-                    } else {
-                        ApplicationLoader.applicationLoaderInstance.showUpdateAppPopup(LaunchActivity.this, res, accountNum);
-                    }
-                } else {
-                    if (force) {
-                        BaseFragment fragment = getLastFragment();
-                        if (fragment != null) {
-                            if (error == null) {
-                                BulletinFactory.of(fragment).createSimpleBulletin(R.raw.chats_infotip, LocaleController.getString(R.string.YourVersionIsLatest)).show();
-                            } else {
-                                AlertsCreator.createSimpleAlert(this, LocaleController.getString("ErrorOccurred", R.string.ErrorOccurred) + "\n" + error).show();
-                            }
+            if (release != null) {
+                SharedConfig.setNewAppVersionAvailable(null);
+                tw.nekomimi.nekogram.helpers.remote.GithubUpdateHelper.showUpdateDialog(LaunchActivity.this, release);
+            } else {
+                if (force) {
+                    BaseFragment fragment = getLastFragment();
+                    if (fragment != null) {
+                        if (error == null) {
+                            BulletinFactory.of(fragment).createSimpleBulletin(R.raw.chats_infotip, LocaleController.getString(R.string.YourVersionIsLatest)).show();
+                        } else {
+                            AlertsCreator.createSimpleAlert(this, LocaleController.getString("ErrorOccurred", R.string.ErrorOccurred) + "\n" + error).show();
                         }
                     }
-                    SharedConfig.setNewAppVersionAvailable(null);
                 }
-                NotificationCenter.getGlobalInstance().postNotificationName(NotificationCenter.appUpdateAvailable);
-                if (progress != null) {
-                    progress.end();
-                }
-            });
-        }, updateAlways);
+                SharedConfig.setNewAppVersionAvailable(null);
+            }
+            NotificationCenter.getGlobalInstance().postNotificationName(NotificationCenter.appUpdateAvailable);
+            if (progress != null) {
+                progress.end();
+            }
+        });
         if (progress != null) {
             progress.init();
         }
