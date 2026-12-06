@@ -262,6 +262,9 @@ public class AyuMessagesController {
 
         AyuMessageUtils.map(prefs, deletedMessage);
         AyuMessageUtils.mapMedia(prefs, deletedMessage, true);
+        if (prefs.isRescued()) {
+            deletedMessage.ayuFlags |= DeletedMessage.AYU_FLAG_RESCUED;
+        }
 
         Long fakeMsgId = withDaoRetry(
                 "onMessageDeletedInner#insert",

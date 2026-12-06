@@ -1849,6 +1849,37 @@ object NaConfig {
             ConfigItem.configTypeBool,
             true
         )
+    // test21 anti-delete extras (each acts only while Save Deleted Messages is on)
+    val showDeletedReplyQuote =
+        addConfig(
+            "ShowDeletedReplyQuote",
+            ConfigItem.configTypeBool,
+            true
+        )
+    val showDeletionTime =
+        addConfig(
+            "ShowDeletionTime",
+            ConfigItem.configTypeBool,
+            true
+        )
+    val editHistoryDiff =
+        addConfig(
+            "EditHistoryDiff",
+            ConfigItem.configTypeBool,
+            true
+        )
+    val rescueFromNotifications =
+        addConfig(
+            "RescueFromNotifications",
+            ConfigItem.configTypeBool,
+            true
+        )
+    val keepDeletedNotifications =
+        addConfig(
+            "KeepDeletedNotifications",
+            ConfigItem.configTypeBool,
+            true
+        )
     val regexFiltersMaskMessages =
         addConfig(
             "RegexFiltersMaskMessages",

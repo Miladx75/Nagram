@@ -643,6 +643,7 @@ public class NotificationsController extends BaseController implements Notificat
         ArrayList<MessageObject> popupArrayRemove = new ArrayList<>(0);
         notificationsQueue.postRunnable(() -> {
             int old_unread_count = total_unread_count;
+            boolean ayuKeptChanged = false;
             SharedPreferences preferences = getAccountInstance().getNotificationsSettings();
             for (int a = 0; a < deletedMessages.size(); a++) {
                 long key = deletedMessages.keyAt(a);
@@ -658,6 +659,14 @@ public class NotificationsController extends BaseController implements Notificat
                         if (messageObject.isStoryReactionPush)
                             continue;
                         if (isReactions && !messageObject.isReactionPush) {
+                            continue;
+                        }
+                        // --- AyuGram (re:extera): the sender deleted it but it is saved, keep the notification and mark it
+                        if (!isReactions && com.radolyn.ayugram.messages.AyuNotifications.shouldKeep(currentAccount, messageObject)) {
+                            if (messageObject.ayuNotificationDeletedDate == 0) {
+                                messageObject.ayuNotificationDeletedDate = getConnectionsManager().getCurrentTime();
+                                ayuKeptChanged = true;
+                            }
                             continue;
                         }
                         long dialogId = messageObject.getDialogId();
@@ -707,6 +716,9 @@ public class NotificationsController extends BaseController implements Notificat
                     }
                     NotificationCenter.getGlobalInstance().postNotificationName(NotificationCenter.pushMessagesUpdated);
                 });
+            }
+            if (ayuKeptChanged && old_unread_count == total_unread_count) {
+                showOrUpdateNotification(false);
             }
             if (old_unread_count != total_unread_count) {
                 if (!notifyCheck) {
@@ -4453,6 +4465,7 @@ public class NotificationsController extends BaseController implements Notificat
                 if (message == null) {
                     return;
                 }
+                message = lastMessage = com.radolyn.ayugram.messages.AyuNotifications.decorate(lastMessageObject, message);
                 if (replace) {
                     if (chat != null && allowSummary) {
                         message = message.replace(" @ " + name, "");
@@ -4481,6 +4494,7 @@ public class NotificationsController extends BaseController implements Notificat
                     if (message == null || !messageObject.isStoryPush && (messageObject.messageOwner.date <= dismissDate && NaConfig.INSTANCE.getPushServiceType().Int() != 3)) {
                         continue;
                     }
+                    message = com.radolyn.ayugram.messages.AyuNotifications.decorate(messageObject, message);
                     if (silent == 2) {
                         lastMessage = message;
                         silent = isSilentMessage(messageObject) ? 1 : 0;
@@ -5450,6 +5464,7 @@ public class NotificationsController extends BaseController implements Notificat
                         }
                         continue;
                     }
+                    message = com.radolyn.ayugram.messages.AyuNotifications.decorate(messageObject, message);
                     if (text.length() > 0) {
                         text.append("\n\n");
                     }

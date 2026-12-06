@@ -43,7 +43,7 @@ import com.radolyn.ayugram.database.entities.LastSeenEntity;
 }, version = AyuDatabase.VERSION)
 public abstract class AyuDatabase extends RoomDatabase {
     public static final int MIN_SUPPORTED_VERSION = 21;
-    public static final int VERSION = 29;
+    public static final int VERSION = 30;
     /** Last version whose schema is shared with upstream NagramX/AyuGram builds (safe to replace with). */
     public static final int MAX_SHARED_VERSION = 26;
 

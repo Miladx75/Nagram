@@ -83,7 +83,7 @@
     <string name="MediaSizeNoLimit">بدون محدودیت</string>
     <string name="AttachmentFolderSizeLimitInfo">وقتی حجم پوشه پیوست‌های ذخیره‌شده از سقف بیشتر شود، قدیمی‌ترین فایل‌ها پاک می‌شوند. متن پیام‌ها باقی می‌ماند.</string>
     <string name="KeepDeletedDialogs">نگه‌داشتن گفتگوهای حذف‌شده</string>
-    <string name="KeepDeletedDialogsHint">گفتگوهایی که طرف مقابل حذف کرده در فهرست گفتگوها می‌مانند</string>
+    <string name="KeepDeletedDialogsHint">گفتگوهایی که طرف مقابل حذف کرده و گروه‌ها یا کانال‌هایی که شما را حذف یا مسدود کرده‌اند، با پیام‌های ذخیره‌شده‌شان در فهرست گفتگوها می‌مانند</string>
     <!-- entinyGram one-time media -->
     <string name="OneTimeHeader">رسانه یک‌بارمصرف</string>
     <string name="OneTimePeek">علامت‌گذاری نشود به‌عنوان دیده‌شده</string>
@@ -306,4 +306,18 @@
     <string name="AyuViewDeletedDeleteConfirm">%1$d پیام انتخاب‌شده از پیام‌های حذف‌شدهٔ ذخیره‌شده پاک شود؟ فایل‌های ذخیره‌شدهٔ آن‌ها هم حذف می‌شود. این کار برگشت‌پذیر نیست.</string>
     <string name="AyuViewDeletedDeletedCount">%1$d پیام از آرشیو حذف شد</string>
     <string name="AyuTranslateSameLanguage">این متن از قبل به زبان مقصد است</string>
+    <!-- test21 anti-delete extras -->
+    <string name="ShowDeletedReplyQuote">نمایش پیام حذف‌شدهٔ پاسخ‌داده‌شده</string>
+    <string name="ShowDeletedReplyQuoteHint">پاسخ به پیام حذف‌شده، به‌جای «پیام حذف‌شده»، فرستنده و متن ذخیره‌شدهٔ پیام اصلی را با نشان سطل زباله نشان می‌دهد</string>
+    <string name="ShowDeletionTime">زمان حذف در اطلاعات پیام</string>
+    <string name="ShowDeletionTimeHint">با زدن روی ساعت پیام حذف‌شده، زمان حذف آن هم نمایش داده می‌شود</string>
+    <string name="EditHistoryDiff">برجسته کردن تغییرات</string>
+    <string name="EditHistoryDiffHint">در تاریخچه ویرایش، کلمات حذف‌شده با خط قرمز و کلمات افزوده‌شده با رنگ سبز نشان داده می‌شوند</string>
+    <string name="RescueFromNotifications">نجات از اعلان‌ها</string>
+    <string name="RescueFromNotificationsHint">پیام‌هایی که پیش از همگام‌سازی برنامه حذف شده‌اند از روی اعلانشان ذخیره می‌شوند (فقط متن)</string>
+    <string name="KeepDeletedNotifications">نگه‌داشتن اعلان پیام‌های حذف‌شده</string>
+    <string name="KeepDeletedNotificationsHint">وقتی فرستنده پیامی را حذف می‌کند، اعلان آن باقی می‌ماند و حذف‌شدنش را نشان می‌دهد</string>
+    <string name="AyuNotificationDeletedBySender">حذف‌شده توسط فرستنده در %1$s</string>
+    <string name="AyuRescuedFromNotification">بازیابی‌شده از اعلان</string>
+    <string name="KeepRemovedChatsOpened">شما از این گفتگو حذف شده‌اید. آنچه روی این دستگاه ذخیره شده نمایش داده می‌شود.</string>
 </resources>

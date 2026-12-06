@@ -195,6 +195,7 @@ public final class DeletedDialogService {
                 FileLog.e(e);
             }
             message.ayuDeleted = true;
+            message.ayuDeletedDate = full.message.entityCreateDate;
             AndroidUtilities.runOnUIThread(() -> {
                 try {
                     MessageObject messageObject = new MessageObject(account, message, false, false);

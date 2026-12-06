@@ -16187,6 +16187,8 @@ public class MessagesController extends BaseController implements NotificationCe
 
     protected void deleteMessagesByPush(long dialogId, ArrayList<Integer> ids, long channelId) {
         getMessagesStorage().getStorageQueue().postRunnable(() -> {
+            // --- AyuGram: save what this push deletes (cached messages, and messages that only exist as notification rows)
+            com.radolyn.ayugram.messages.AyuPushRescue.beforePushDelete(currentAccount, dialogId, channelId, ids);
             AndroidUtilities.runOnUIThread(() -> {
                 getNotificationCenter().postNotificationName(NotificationCenter.messagesDeleted, ids, channelId, false);
                 if (channelId == 0) {
@@ -16212,7 +16214,9 @@ public class MessagesController extends BaseController implements NotificationCe
                     }
                 }
             });
-            getMessagesStorage().deletePushMessages(dialogId, ids);
+            if (!com.radolyn.ayugram.messages.AyuNotifications.isKeepEnabled()) {
+                getMessagesStorage().deletePushMessages(dialogId, ids);
+            }
             ArrayList<Long> dialogIds = getMessagesStorage().markMessagesAsDeleted(dialogId, ids, false, true, 0, 0);
             getMessagesStorage().updateDialogsWithDeletedMessages(dialogId, channelId, ids, dialogIds);
         });
@@ -18411,6 +18415,7 @@ public class MessagesController extends BaseController implements NotificationCe
                     if (dialogIds.isEmpty()) {
                         dialogIds.add(possibleDialogId);
                     }
+                    var ayuSavedIds = new java.util.HashSet<Integer>();
                     for (var dialogId : dialogIds) {
                         var messagesToSave = MessageHelper.getInstance(currentAccount).getMessagesStorageMessages(dialogId, messageIds);
                         if (messagesToSave != null && !messagesToSave.isEmpty()) {
@@ -18418,9 +18423,20 @@ public class MessagesController extends BaseController implements NotificationCe
                                 var topicId = MessageObject.getTopicId(currentAccount, msg, isForum(dialogId));
                                 var prefs = new AyuSavePreferences(msg, currentAccount, dialogId, topicId, msg.id, (int)(currentTime / 1000));
                                 ayuMessagesController.onMessageDeleted(prefs);
+                                ayuSavedIds.add(msg.id);
                             }
                         }
                         notificationsToSend.put(dialogId, messageIds);
+                    }
+                    // messages that never reached the chat (deleted before it synced) may still exist as notification rows
+                    if (ayuSavedIds.size() < messageIds.size()) {
+                        var ayuRest = new ArrayList<Integer>();
+                        for (var ayuMid : messageIds) {
+                            if (!ayuSavedIds.contains(ayuMid)) {
+                                ayuRest.add(ayuMid);
+                            }
+                        }
+                        com.radolyn.ayugram.messages.AyuPushRescue.rescueFromPushRows(currentAccount, possibleDialogId, ayuRest, (int) (currentTime / 1000));
                     }
                 }
                 if (!notificationsToSend.isEmpty()) {

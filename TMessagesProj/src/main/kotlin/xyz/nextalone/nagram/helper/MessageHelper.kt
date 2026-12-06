@@ -367,6 +367,27 @@ object MessageHelper {
             text.append(' ')
             text.append(formatTime(messageObject.messageOwner.fwd_from.date))
         }
+        // Nagram test21: when the deletion was caught (Ayu DB entityCreateDate), same row style with the deleted mark icon
+        val owner = messageObject.messageOwner
+        if (owner != null && owner.ayuDeleted && owner.ayuDeletedDate > 0 && NaConfig.showDeletionTime.Bool()) {
+            text.append("\n")
+            val style = tw.nekomimi.nekogram.helpers.TimeStringHelper.getDeletedIconStyle()
+            val res = tw.nekomimi.nekogram.helpers.TimeStringHelper.getDeletedIconRes(if (style == 0) 1 else style, false)
+            val drawable = androidx.core.content.ContextCompat.getDrawable(ApplicationLoader.applicationContext, res)
+            if (drawable != null) {
+                val icon = SpannableStringBuilder("\u200B")
+                val span = ColoredImageSpan(drawable.mutate())
+                span.setSize(AndroidUtilities.dp(13f))
+                icon.setSpan(span, 0, 1, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+                text.append(icon)
+                text.append(' ')
+            }
+            text.append(formatTime(owner.ayuDeletedDate))
+            if (owner.ayuRescued) {
+                text.append("\n")
+                text.append(LocaleController.getString(R.string.AyuRescuedFromNotification))
+            }
+        }
         return text
     }
 

@@ -83,7 +83,7 @@
     <string name="MediaSizeNoLimit">No limit</string>
     <string name="AttachmentFolderSizeLimitInfo">When the Saved Attachments folder gets bigger than the limit, the oldest files are removed. The text of the messages stays.</string>
     <string name="KeepDeletedDialogs">Keep Deleted Chats</string>
-    <string name="KeepDeletedDialogsHint">Chats deleted by the other side stay in the chat list</string>
+    <string name="KeepDeletedDialogsHint">Chats deleted by the other side, and groups or channels that removed or banned you, stay in the chat list with their saved messages</string>
     <!-- entinyGram one-time media -->
     <string name="OneTimeHeader">One-time media</string>
     <string name="OneTimePeek">Do not mark as viewed</string>
@@ -306,4 +306,18 @@
     <string name="AyuViewDeletedDeleteConfirm">Delete %1$d selected messages from the saved deleted messages? Their saved files are removed too. This cannot be undone.</string>
     <string name="AyuViewDeletedDeletedCount">%1$d messages deleted from the archive</string>
     <string name="AyuTranslateSameLanguage">This text is already in the translation language</string>
+    <!-- test21 anti-delete extras -->
+    <string name="ShowDeletedReplyQuote">Show replied deleted messages</string>
+    <string name="ShowDeletedReplyQuoteHint">A reply to a deleted message shows the saved original (sender and text) with a trash mark instead of “Deleted message”</string>
+    <string name="ShowDeletionTime">Deletion time in message info</string>
+    <string name="ShowDeletionTimeHint">Tapping the time of a deleted message also shows when it was deleted</string>
+    <string name="EditHistoryDiff">Highlight changes</string>
+    <string name="EditHistoryDiffHint">In edit history, removed words are struck out in red and added words are shown in green</string>
+    <string name="RescueFromNotifications">Rescue from notifications</string>
+    <string name="RescueFromNotificationsHint">Messages deleted before the app synced are saved from their notification (text only)</string>
+    <string name="KeepDeletedNotifications">Keep notifications of deleted messages</string>
+    <string name="KeepDeletedNotificationsHint">When the sender deletes a message, its notification stays and shows that it was deleted</string>
+    <string name="AyuNotificationDeletedBySender">Deleted by sender at %1$s</string>
+    <string name="AyuRescuedFromNotification">Rescued from notification</string>
+    <string name="KeepRemovedChatsOpened">You were removed from this chat. Showing what is saved on this device.</string>
 </resources>

@@ -60010,6 +60010,8 @@ public class TLRPC {
         public boolean hide; // custom
         // ayuGram
         public boolean ayuDeleted; // custom
+        public int ayuDeletedDate; // custom: when the deletion was caught (unix seconds), 0 = unknown
+        public boolean ayuRescued; // custom: saved from a notification (push row), not from the chat
 
         private static Message fromConstructor(int constructor) {
             switch (constructor) {

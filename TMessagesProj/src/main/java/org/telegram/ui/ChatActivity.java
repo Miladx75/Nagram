@@ -670,6 +670,8 @@ public class ChatActivity extends BaseFragment implements
     private AlertDialog scheduleNowDialog;
 
     private HintView2 timeHint;
+    private final java.util.HashSet<Long> ayuDeletedReplyMisses = new java.util.HashSet<>();
+    private int ayuPendingDeletedScrollId;
     private HintView2 savedMessagesHint;
 	private HintView2 savedMessagesSearchHint;
     private HintView2 savedMessagesTagHint;
@@ -26055,8 +26057,24 @@ public class ChatActivity extends BaseFragment implements
                         if (messageObject.getReplyMsgId() != 0 && (messageObject.replyMessageObject == null || messageObject.replyMessageObject.messageOwner instanceof TLRPC.TL_messageEmpty)) {
                             int replyId = messageObject.getReplyMsgId();
                             MessageObject replyMessage = loadedMessagesMap.get(replyId);
+                            if (replyMessage == null && NaConfig.INSTANCE.getShowDeletedReplyQuote().Bool() && messageObject.getRealId() > 0) {
+                                // Nagram XF: not in this batch, the replied message may be a saved deleted one;
+                                // cross-chat replies are looked up in their own dialog (reply_to_peer_id)
+                                long replyDialogId = MessageObject.getReplyToDialogId(messageObject.messageOwner);
+                                if (replyDialogId == 0) {
+                                    replyDialogId = messageObject.getDialogId();
+                                }
+                                long missKey = (replyDialogId << 32) ^ (replyId & 0xffffffffL);
+                                if (!ayuDeletedReplyMisses.contains(missKey)) {
+                                    replyMessage = AyuHistoryHook.findDeletedReply(currentAccount, replyDialogId, replyId);
+                                    if (replyMessage == null) {
+                                        ayuDeletedReplyMisses.add(missKey);
+                                    }
+                                }
+                            }
                             if (replyMessage != null) {
                                 messageObject.replyMessageObject = replyMessage;
+                                messageObject.applyTimestampsHighlightForReplyMsg();
                                 addReplyMessageOwner(messageObject, 0);
                             }
                         }
@@ -27282,6 +27300,9 @@ public class ChatActivity extends BaseFragment implements
                 MessageObject currentMessage = messagesDict[0].get(mid);
                 if (currentMessage != null) {
                     currentMessage.messageOwner.ayuDeleted = true;
+                    if (currentMessage.messageOwner.ayuDeletedDate == 0) {
+                        currentMessage.messageOwner.ayuDeletedDate = getConnectionsManager().getCurrentTime();
+                    }
                     chatAdapter.updateRowWithMessageObject(currentMessage, false, false);
                 }
             }

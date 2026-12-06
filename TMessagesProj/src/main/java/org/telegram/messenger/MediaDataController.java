@@ -6493,6 +6493,9 @@ public class MediaDataController extends BaseController {
             LongSparseArray<SparseArray<ArrayList<MessageObject>>> replyMessageOwners = new LongSparseArray<>();
             LongSparseArray<ArrayList<Integer>> dialogReplyMessagesIds = new LongSparseArray<>();
             LongSparseArray<ArrayList<MessageObject>> messagesWithUnknownStories = null;
+            // --- AyuGram: replies whose cached target (replydata) may be a deleted message saved in the Ayu DB
+            final boolean ayuReplies = !scheduled && NaConfig.INSTANCE.getEnableSaveDeletedMessages().Bool() && NaConfig.INSTANCE.getShowDeletedReplyQuote().Bool();
+            final SparseArray<ArrayList<MessageObject>> ayuReplyCheck = ayuReplies ? new SparseArray<>() : null;
             Timer.Task t2 = Timer.start(logLogger, "loadReplyMessagesForMessages: filling replies from the same array");
             for (int a = 0; a < messages.size(); a++) {
                 MessageObject messageObject = messages.get(a);
@@ -6580,6 +6583,16 @@ public class MediaDataController extends BaseController {
                         channelId = messageObject.messageOwner.peer_id.channel_id;
                     }
 
+                    if (ayuReplyCheck != null && messageObject.replyMessageObject != null && messageObject.replyMessageObject.messageOwner != null
+                            && !messageObject.replyMessageObject.isAyuDeleted()
+                            && (messageObject.messageOwner.reply_to.reply_to_peer_id == null || DialogObject.getPeerDialogId(messageObject.messageOwner.reply_to.reply_to_peer_id) == dialogId)) {
+                        ArrayList<MessageObject> ayuOwners = ayuReplyCheck.get(messageId);
+                        if (ayuOwners == null) {
+                            ayuOwners = new ArrayList<>();
+                            ayuReplyCheck.put(messageId, ayuOwners);
+                        }
+                        ayuOwners.add(messageObject);
+                    }
                     if (messageObject.replyMessageObject != null) {
                         if (messageObject.replyMessageObject.messageOwner == null || messageObject.replyMessageObject.messageOwner.peer_id == null || messageObject.messageOwner instanceof TLRPC.TL_messageEmpty) {
                             continue;
@@ -6649,7 +6662,7 @@ public class MediaDataController extends BaseController {
                 }
             }
             Timer.done(t3);
-            if (replyMessageOwners.isEmpty() && messagesWithUnknownStories == null) {
+            if (replyMessageOwners.isEmpty() && messagesWithUnknownStories == null && (ayuReplyCheck == null || ayuReplyCheck.size() == 0)) {
                 if (callback != null) {
                     callback.run();
                 }
@@ -6670,6 +6683,33 @@ public class MediaDataController extends BaseController {
                             }
                         }
                     }, classGuid, logLogger);
+                    // --- AyuGram: cached reply targets that are saved deleted messages -> the deleted copy (marked)
+                    ArrayList<TLRPC.Message> ayuFoundReplies = new ArrayList<>();
+                    if (ayuReplyCheck != null && ayuReplyCheck.size() > 0) {
+                        ArrayList<Integer> ayuIds = new ArrayList<>();
+                        for (int k = 0; k < ayuReplyCheck.size(); k++) {
+                            ayuIds.add(ayuReplyCheck.keyAt(k));
+                        }
+                        for (TLRPC.Message ayuMsg : com.radolyn.ayugram.proprietary.AyuHistoryHook.loadDeletedRepliesForLoad(currentAccount, dialogId, ayuIds)) {
+                            ArrayList<MessageObject> ayuOwners = ayuReplyCheck.get(ayuMsg.id);
+                            if (ayuOwners == null) {
+                                continue;
+                            }
+                            ayuMsg.dialog_id = dialogId;
+                            SparseArray<ArrayList<MessageObject>> ownersOfDialog = replyMessageOwners.get(dialogId);
+                            if (ownersOfDialog == null) {
+                                ownersOfDialog = new SparseArray<>();
+                                replyMessageOwners.put(dialogId, ownersOfDialog);
+                            }
+                            ArrayList<MessageObject> list = ownersOfDialog.get(ayuMsg.id);
+                            if (list == null) {
+                                ownersOfDialog.put(ayuMsg.id, new ArrayList<>(ayuOwners));
+                            } else {
+                                list.addAll(ayuOwners);
+                            }
+                            ayuFoundReplies.add(ayuMsg);
+                        }
+                    }
                     if (replyMessageOwners.isEmpty()) {
                         Timer.log(logLogger, "loadReplyMessagesForMessages: empty replyMessageOwners");
                         if (requestsCount.decrementAndGet() == 0) {
@@ -6749,6 +6789,33 @@ public class MediaDataController extends BaseController {
                         }
                     }
 
+                    // --- AyuGram (Nagram XF loadDeletedRepliesForLoad): targets missing from the cache may be saved deleted messages
+                    if (ayuReplies && !dialogReplyMessagesIds.isEmpty()) {
+                        for (int k = dialogReplyMessagesIds.size() - 1; k >= 0; k--) {
+                            long replyChannelId = dialogReplyMessagesIds.keyAt(k);
+                            long replyDialogId = replyChannelId != 0 ? -replyChannelId : dialogId;
+                            if (replyDialogId != dialogId) {
+                                continue; // owners are matched by the current dialog only
+                            }
+                            ArrayList<Integer> mids = dialogReplyMessagesIds.valueAt(k);
+                            if (mids == null || mids.isEmpty()) {
+                                continue;
+                            }
+                            for (TLRPC.Message ayuMsg : com.radolyn.ayugram.proprietary.AyuHistoryHook.loadDeletedRepliesForLoad(currentAccount, replyDialogId, new ArrayList<>(mids))) {
+                                ayuMsg.dialog_id = dialogId;
+                                MessagesStorage.addUsersAndChatsFromMessage(ayuMsg, usersToLoad, chatsToLoad, null);
+                                result.add(ayuMsg);
+                                mids.remove((Integer) ayuMsg.id);
+                            }
+                            if (mids.isEmpty()) {
+                                dialogReplyMessagesIds.removeAt(k);
+                            }
+                        }
+                    }
+                    for (TLRPC.Message ayuMsg : ayuFoundReplies) {
+                        MessagesStorage.addUsersAndChatsFromMessage(ayuMsg, usersToLoad, chatsToLoad, null);
+                        result.add(ayuMsg);
+                    }
                     if (!usersToLoad.isEmpty()) {
                         getMessagesStorage().getUsersInternal(usersToLoad, users);
                     }

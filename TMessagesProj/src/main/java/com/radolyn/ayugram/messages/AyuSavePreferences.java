@@ -36,6 +36,7 @@ public class AyuSavePreferences {
     private long topicId = -1;
     private int messageId = -1;
     private int requestCatchTime = -1;
+    private boolean rescued;
 
     public AyuSavePreferences(TLRPC.Message msg, int accountId, long dialogId, long topicId, int messageId, int requestCatchTime) {
         this.message = msg;
@@ -159,6 +160,15 @@ public class AyuSavePreferences {
 
     public int getRequestCatchTime() {
         return requestCatchTime;
+    }
+
+    /** Nagram: the message is rebuilt from its notification (push row), see AyuPushRescue. */
+    public void setRescued(boolean rescued) {
+        this.rescued = rescued;
+    }
+
+    public boolean isRescued() {
+        return rescued;
     }
 
     public long getFromUserId() {

@@ -146,6 +146,14 @@ public class AyuData {
         }
     };
 
+    // Nagram test21: DeletedMessage.ayuFlags (rescued from notification), schema 30
+    private static final Migration MIGRATION_29_30 = new Migration(29, 30) {
+        @Override
+        public void migrate(SupportSQLiteDatabase database) {
+            database.execSQL("ALTER TABLE `DeletedMessage` ADD COLUMN `ayuFlags` INTEGER NOT NULL DEFAULT 0");
+        }
+    };
+
     static {
         create();
     }
@@ -223,7 +231,7 @@ public class AyuData {
         return Room.databaseBuilder(ApplicationLoader.applicationContext, AyuDatabase.class, name)
                 .allowMainThreadQueries()
                 .fallbackToDestructiveMigrationOnDowngrade()
-                .addMigrations(MIGRATION_21_22, MIGRATION_22_23, MIGRATION_23_24, MIGRATION_24_25, MIGRATION_25_26, MIGRATION_26_27, MIGRATION_27_28, MIGRATION_28_29)
+                .addMigrations(MIGRATION_21_22, MIGRATION_22_23, MIGRATION_23_24, MIGRATION_24_25, MIGRATION_25_26, MIGRATION_26_27, MIGRATION_27_28, MIGRATION_28_29, MIGRATION_29_30)
                 .build();
     }
 
@@ -381,6 +389,9 @@ public class AyuData {
             if (version >= AyuDatabase.MIN_SUPPORTED_VERSION && version <= AyuDatabase.MAX_SHARED_VERSION || version == 27 && isOwnV27(imported)) { // this fork before AyuMoments, migrates to 28
                 return true;
             }
+            if ((version == 28 || version == 29) && isOwnV28Plus(imported)) { // this fork's older schemas, migrated up by Room
+                return true;
+            }
             if (version != AyuDatabase.VERSION) {
                 return false;
             }
@@ -399,6 +410,11 @@ public class AyuData {
     /** This fork's schema 27 (LastSeenEntity + DeletedDialog), not Nagram XF's own 27. */
     private static boolean isOwnV27(SQLiteDatabase db) {
         return hasTable(db, "LastSeenEntity") && hasTable(db, "DeletedDialog") && !hasTable(db, "SpyLastSeen");
+    }
+
+    /** This fork's schema 28/29 (LastSeenEntity + spy read tables), not Nagram XF's numbering. */
+    private static boolean isOwnV28Plus(SQLiteDatabase db) {
+        return hasTable(db, "LastSeenEntity") && hasTable(db, "DeletedDialog") && hasTable(db, "SpyMessageRead") && !hasTable(db, "SpyLastSeen");
     }
 
     private static boolean hasTable(SQLiteDatabase db, String name) {

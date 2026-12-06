@@ -240,6 +240,7 @@ public class MessageObject {
     public int dateKeyInt;
     public String monthKey;
     public boolean deleted;
+    public int ayuNotificationDeletedDate; // AyuGram: the notification of this message is kept after the sender deleted it
     public boolean deletedByThanos;
     public float audioProgress;
     public float forceSeekTo = -1;

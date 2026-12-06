@@ -116,6 +116,13 @@ public class NekoAyuSpySettingsActivity extends BaseNekoXfSettingsActivity {
     // AyuGram 2026-10 (as ported in Nagram XF): saved deleted messages show up in the chat search and the profile's shared media
     private final AbstractConfigCell showDeletedInChatSearchRow = cellGroup.appendCell(new ConfigCellTextCheck(NaConfig.INSTANCE.getShowDeletedInChatSearch()));
     private final AbstractConfigCell showDeletedInSharedMediaRow = cellGroup.appendCell(new ConfigCellTextCheck(NaConfig.INSTANCE.getShowDeletedInSharedMedia(), getString(R.string.ShowDeletedInSharedMediaHint)));
+    // test21: reply previews of deleted messages (Nagram XF), deletion time in the time hint, edit history diff (entinyGram WordDiff),
+    // rescue from push rows (entinyGram), kept notifications of deleted messages (re:extera)
+    private final AbstractConfigCell showDeletedReplyQuoteRow = cellGroup.appendCell(new ConfigCellTextCheck(NaConfig.INSTANCE.getShowDeletedReplyQuote(), getString(R.string.ShowDeletedReplyQuoteHint)));
+    private final AbstractConfigCell showDeletionTimeRow = cellGroup.appendCell(new ConfigCellTextCheck(NaConfig.INSTANCE.getShowDeletionTime(), getString(R.string.ShowDeletionTimeHint)));
+    private final AbstractConfigCell editHistoryDiffRow = cellGroup.appendCell(new ConfigCellTextCheck(NaConfig.INSTANCE.getEditHistoryDiff(), getString(R.string.EditHistoryDiffHint)));
+    private final AbstractConfigCell rescueFromNotificationsRow = cellGroup.appendCell(new ConfigCellTextCheck(NaConfig.INSTANCE.getRescueFromNotifications(), getString(R.string.RescueFromNotificationsHint)));
+    private final AbstractConfigCell keepDeletedNotificationsRow = cellGroup.appendCell(new ConfigCellTextCheck(NaConfig.INSTANCE.getKeepDeletedNotifications(), getString(R.string.KeepDeletedNotificationsHint)));
     // entinyGram Anti-deletion > One-time media
     private final AbstractConfigCell dividerOneTime = cellGroup.appendCell(new ConfigCellDivider());
     private final AbstractConfigCell headerOneTime = cellGroup.appendCell(new ConfigCellHeader(getString(R.string.OneTimeHeader)));
@@ -212,6 +219,9 @@ public class NekoAyuSpySettingsActivity extends BaseNekoXfSettingsActivity {
             if (key.equals(NaConfig.INSTANCE.getEnableSaveDeletedMessages().getKey())
                     || key.equals(NaConfig.INSTANCE.getEnableSaveEditsHistory().getKey())) {
                 checkSaveExclusionsRow();
+            }
+            if (key.equals(NaConfig.INSTANCE.getKeepDeletedDialogs().getKey()) && NaConfig.INSTANCE.getKeepDeletedDialogs().Bool()) {
+                DeletedDialogService.loadAndRestore(currentAccount);
             }
         };
 

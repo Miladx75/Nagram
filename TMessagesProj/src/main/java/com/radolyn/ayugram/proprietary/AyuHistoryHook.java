@@ -442,6 +442,8 @@ public abstract class AyuHistoryHook {
             }
         }
         tlMessage.ayuDeleted = true;
+        tlMessage.ayuDeletedDate = deletedMessageFull.message.entityCreateDate;
+        tlMessage.ayuRescued = (deletedMessageFull.message.ayuFlags & com.radolyn.ayugram.database.entities.DeletedMessage.AYU_FLAG_RESCUED) != 0;
         AyuMessageUtils.mapMedia(deletedMessageFull.message, tlMessage, accountId);
         return tlMessage;
     }
@@ -451,6 +453,63 @@ public abstract class AyuHistoryHook {
         messageObj.setIsRead();
         messageObj.setContentIsRead();
         return messageObj;
+    }
+
+    /**
+     * Nagram XF (Keeperorowner/NagramXF AyuHistoryHook.loadDeletedRepliesForLoad, GPL-3.0): reply targets that only
+     * exist in the deleted-messages table, so a reply to a deleted message shows the saved original.
+     */
+    public static ArrayList<TLRPC.Message> loadDeletedRepliesForLoad(int currentAccount, long dialogId, List<Integer> messageIds) {
+        ArrayList<TLRPC.Message> result = new ArrayList<>();
+        if (messageIds == null || messageIds.isEmpty() || dialogId == 0
+                || !xyz.nextalone.nagram.NaConfig.INSTANCE.getEnableSaveDeletedMessages().Bool()) {
+            return result;
+        }
+        try {
+            long clientUserId = UserConfig.getInstance(currentAccount).clientUserId;
+            List<DeletedMessageFull> found = AyuMessagesController.getInstance().getMessagesByIds(clientUserId, dialogId, new ArrayList<>(messageIds));
+            if (found == null || found.isEmpty()) {
+                return result;
+            }
+            Set<Integer> seen = new HashSet<>();
+            for (DeletedMessageFull full : found) {
+                if (!hasContent(full)) {
+                    continue;
+                }
+                try {
+                    TLRPC.TL_message msg = map(full, currentAccount);
+                    if (msg.dialog_id == 0) {
+                        msg.dialog_id = dialogId;
+                    }
+                    if (seen.add(msg.id)) {
+                        result.add(msg);
+                    }
+                } catch (Exception e) {
+                    FileLog.e("AyuHistoryHook.loadDeletedRepliesForLoad", e);
+                }
+            }
+        } catch (Exception e) {
+            FileLog.e("AyuHistoryHook.loadDeletedRepliesForLoad", e);
+        }
+        return result;
+    }
+
+    /** Nagram XF AyuHistoryHook.findDeletedReply: one deleted message by id as a MessageObject (UI side reply fallback), or null. */
+    public static MessageObject findDeletedReply(int currentAccount, long dialogId, int messageId) {
+        if (messageId == 0) {
+            return null;
+        }
+        try {
+            long clientUserId = UserConfig.getInstance(currentAccount).clientUserId;
+            DeletedMessageFull full = AyuMessagesController.getInstance().getMessage(clientUserId, dialogId, messageId);
+            if (!hasContent(full)) {
+                return null;
+            }
+            return new MessageObject(currentAccount, map(full, currentAccount), false, false);
+        } catch (Exception e) {
+            FileLog.e("AyuHistoryHook.findDeletedReply", e);
+            return null;
+        }
     }
 
     private static boolean hasContent(DeletedMessageFull messageFull) {

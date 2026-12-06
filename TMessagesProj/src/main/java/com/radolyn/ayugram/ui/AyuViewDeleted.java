@@ -1961,6 +1961,10 @@ public class AyuViewDeleted extends NekoDelegateFragment {
         }
 
         tl.ayuDeleted = true;
+        if (deletedMessageFull.message != null) {
+            tl.ayuDeletedDate = deletedMessageFull.message.entityCreateDate;
+            tl.ayuRescued = (deletedMessageFull.message.ayuFlags & com.radolyn.ayugram.database.entities.DeletedMessage.AYU_FLAG_RESCUED) != 0;
+        }
         return new MessageObject(getCurrentAccount(), tl, false, true);
     }
 

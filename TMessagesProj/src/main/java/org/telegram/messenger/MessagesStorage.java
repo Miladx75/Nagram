@@ -4770,6 +4770,9 @@ public class MessagesStorage extends BaseController {
                             final int is_reaction = cursor.intValue(10);
                             messageObject.isReactionPush = is_reaction == 1;
                             messageObject.isStoryReactionPush = is_reaction == 2;
+                            if (is_reaction == 0) {
+                                com.radolyn.ayugram.messages.AyuNotifications.markIfDeleted(currentAccount, messageObject);
+                            }
                             pushMessages.add(messageObject);
                             addUsersAndChatsFromMessage(message, usersToLoad, chatsToLoad, null);
                         }
