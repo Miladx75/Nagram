@@ -8444,6 +8444,7 @@ public class MessagesController extends BaseController implements NotificationCe
     }
 
     protected void deleteDialog(long did, int first, int onlyHistory, int max_id, boolean revoke, TLRPC.InputPeer peer, long taskId) {
+        com.radolyn.ayugram.messages.KeepRemovedChats.forget(currentAccount, did, onlyHistory);
         if (onlyHistory == 3 && NaConfig.INSTANCE.getEnableSaveDeletedMessages().Bool()) {
             // the other side removed the chat (or its whole history): remember it so it can be put back later
             com.radolyn.ayugram.messages.DeletedDialogService.onDialogDeleted(currentAccount, did);
@@ -11989,14 +11990,14 @@ public class MessagesController extends BaseController implements NotificationCe
                         if (!chat.megagroup) {
                             allowCheck = false;
                         }
-                        if (ChatObject.isNotInChat(chat) && (promoDialogId == 0 || promoDialogId != d.id)) {
+                        if (com.radolyn.ayugram.messages.KeepRemovedChats.notInChat(currentAccount, chat) && (promoDialogId == 0 || promoDialogId != d.id)) {
                             continue;
                         }
                     }
                     channelsPts.put(-d.id, d.pts);
                 } else if (DialogObject.isChatDialog(d.id)) {
                     TLRPC.Chat chat = chatsDict.get(-d.id);
-                    if (chat != null && (chat.migrated_to != null || ChatObject.isNotInChat(chat))) {
+                    if (chat != null && (chat.migrated_to != null || com.radolyn.ayugram.messages.KeepRemovedChats.notInChat(currentAccount, chat))) {
                         continue;
                     }
                 }
@@ -12565,12 +12566,12 @@ public class MessagesController extends BaseController implements NotificationCe
                 if (promoDialogId == 0 || promoDialogId != message.dialog_id) {
                     if (message.peer_id != null && message.peer_id.channel_id != 0) {
                         TLRPC.Chat chat = chatsDict.get(message.peer_id.channel_id);
-                        if (chat != null && ChatObject.isNotInChat(chat)) {
+                        if (chat != null && com.radolyn.ayugram.messages.KeepRemovedChats.notInChat(currentAccount, chat)) {
                             continue;
                         }
                     } else if (message.peer_id != null && message.peer_id.chat_id != 0) {
                         TLRPC.Chat chat = chatsDict.get(message.peer_id.chat_id);
-                        if (chat != null && (chat.migrated_to != null || ChatObject.isNotInChat(chat))) {
+                        if (chat != null && (chat.migrated_to != null || com.radolyn.ayugram.messages.KeepRemovedChats.notInChat(currentAccount, chat))) {
                             continue;
                         }
                     }
@@ -12593,12 +12594,12 @@ public class MessagesController extends BaseController implements NotificationCe
                 if (promoDialogId == 0 || promoDialogId != d.id) {
                     if (DialogObject.isChannel(d)) {
                         TLRPC.Chat chat = chatsDict.get(-d.id);
-                        if (chat != null && ChatObject.isNotInChat(chat)) {
+                        if (chat != null && com.radolyn.ayugram.messages.KeepRemovedChats.notInChat(currentAccount, chat)) {
                             continue;
                         }
                     } else if (DialogObject.isChatDialog(d.id)) {
                         TLRPC.Chat chat = chatsDict.get(-d.id);
-                        if (chat != null && (chat.migrated_to != null || ChatObject.isNotInChat(chat))) {
+                        if (chat != null && (chat.migrated_to != null || com.radolyn.ayugram.messages.KeepRemovedChats.notInChat(currentAccount, chat))) {
                             continue;
                         }
                     }
@@ -18982,9 +18983,10 @@ public class MessagesController extends BaseController implements NotificationCe
                         if (chat != null) {
                             if (dialog == null && chat instanceof TLRPC.TL_channel && !chat.left) {
                                 Utilities.stageQueue.postRunnable(() -> getChannelDifference(update.channel_id, 1, 0, null));
-                            } else if (ChatObject.isNotInChat(chat) && dialog != null && !isNewsOnlyDialog(dialog.id) && (promoDialog == null || promoDialog.id != dialog.id)) {
+                            } else if (ChatObject.isNotInChat(chat) && dialog != null && !isNewsOnlyDialog(dialog.id) && (promoDialog == null || promoDialog.id != dialog.id) && !com.radolyn.ayugram.messages.KeepRemovedChats.keep(currentAccount, chat)) {
                                 deleteDialog(dialog.id, 0);
                             }
+                            com.radolyn.ayugram.messages.KeepRemovedChats.onChatUpdated(currentAccount, chat);
                             if (chat instanceof TLRPC.TL_channelForbidden || chat.kicked) {
                                 ChatObject.Call call = getGroupCall(chat.id, false);
                                 if (call != null) {
@@ -19021,10 +19023,11 @@ public class MessagesController extends BaseController implements NotificationCe
                                 }
                             }
                             TLRPC.Dialog dialog = dialogs_dict.get(-chat.id);
-                            if (dialog != null) {
+                            if (dialog != null && !com.radolyn.ayugram.messages.KeepRemovedChats.keep(currentAccount, chat)) {
                                 deleteDialog(dialog.id, 0);
                             }
                         }
+                        com.radolyn.ayugram.messages.KeepRemovedChats.onChatUpdated(currentAccount, chat);
                         updateMask |= UPDATE_MASK_CHAT;
                         loadFullChat(update.chat_id, 0, true);
                     } else if (baseUpdate instanceof TL_update.TL_updateChatDefaultBannedRights) {

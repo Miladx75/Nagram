@@ -23559,7 +23559,7 @@ public class ChatActivity extends BaseFragment implements
                     if (!messages.isEmpty() && load_type != 1) { // for loading uppermore
                         startId = minVal;
                         endId = AyuUtils.getMinRealId(messages);
-                    } else if (DialogObject.isUserDialog(ayuDialogId)) { // empty(new) user dialog, so load as much as we can
+                    } else if (DialogObject.isUserDialog(ayuDialogId) || ayuDialogId < 0 && com.radolyn.ayugram.messages.KeepRemovedChats.isKept(currentAccount, getMessagesController().getChat(-ayuDialogId))) { // empty(new) user dialog (or kept removed group/channel), so load as much as we can
                         startId = minVal;
                         endId = maxVal;
                     }
@@ -25338,6 +25338,7 @@ public class ChatActivity extends BaseFragment implements
         } else if (id == NotificationCenter.chatInfoCantLoad) {
             long chatId = (Long) args[0];
             if (currentChat != null && currentChat.id == chatId) {
+                if (com.radolyn.ayugram.messages.KeepRemovedChats.onCantLoad(this, currentChat)) return;
                 int reason = (Integer) args[1];
                 if (getParentActivity() == null || closeChatDialog != null) {
                     return;
